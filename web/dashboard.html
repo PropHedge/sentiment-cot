@@ -1,0 +1,2578 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sentiment &amp; COT Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --tint: 255,255,255;
+    --bg: #0a0e1c;
+    --surface: rgba(var(--tint),0.035);
+    --surface-2: rgba(var(--tint),0.05);
+    --raise: rgba(var(--tint),0.08);
+    --line: rgba(var(--tint),0.07);
+    --line-2: rgba(var(--tint),0.13);
+    --text: #eef1fb;
+    --text-dim: #9aa3c0;
+    --faint: #626b8a;
+    --accent: #8b93ff;
+    --accent-2: #5eead4;
+    --accent-ink: #0a0e1c;
+    --buy: #34d399;
+    --buy-soft: rgba(52,211,153,0.13);
+    --sell: #fb7185;
+    --sell-soft: rgba(251,113,133,0.13);
+    --buy-forte: #34d399;
+    --buy-debole: #8ee6c3;
+    --sell-debole: #fda4b2;
+    --sell-forte: #fb7185;
+    --sans: 'Plus Jakarta Sans', 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
+    --mono: 'DM Mono', 'Cascadia Mono', Consolas, monospace;
+    --r: 14px;
+  }
+  *{ box-sizing:border-box; }
+  ::selection{ background: rgba(214,165,76,0.3); }
+
+  ::-webkit-scrollbar{ width: 10px; height: 10px; }
+  ::-webkit-scrollbar-track{ background: var(--bg); }
+  ::-webkit-scrollbar-thumb{ background: #262a31; border-radius: 8px; border: 3px solid var(--bg); background-clip: padding-box; }
+  ::-webkit-scrollbar-thumb:hover{ background: #353a43; background-clip: padding-box; }
+  html{ scrollbar-color: #262a31 var(--bg); scrollbar-width: thin; }
+
+  body{
+    margin:0; background: var(--bg); color: var(--text);
+    font-family: var(--sans); font-size: 14px; line-height: 1.5;
+    font-feature-settings: 'cv11', 'ss01', 'tnum';
+    -webkit-font-smoothing: antialiased;
+    padding: 0 28px 64px;
+  }
+  .wrap{ max-width: 1200px; margin: 0 auto; }
+  b, strong{ font-weight: 600; }
+
+  /* ---------- header ---------- */
+  header{
+    display:flex; justify-content:space-between; align-items:center; gap:16px; flex-wrap:wrap;
+    padding: 22px 0 18px; border-bottom: 1px solid var(--line);
+    position: sticky; top: 0; z-index: 20;
+    background: rgba(11,12,14,0.88); backdrop-filter: blur(10px);
+  }
+  .brand{ display:flex; align-items:center; gap:12px; }
+  .brand-mark{
+    width:30px; height:30px; border-radius:8px; display:grid; place-items:center;
+    background: linear-gradient(145deg, #e2b25a, #b6852f); color: var(--accent-ink);
+    font: 700 13px/1 var(--mono); letter-spacing:-0.04em;
+  }
+  header h1{ margin:0; font-size: 15px; font-weight: 600; letter-spacing: -0.005em; color: var(--text); }
+  header .meta{ color: var(--text-dim); font-size: 12px; display:flex; align-items:center; gap:7px; margin-top:2px; }
+  .header-actions{ display:flex; flex-direction:column; align-items:flex-end; gap:8px; }
+  .header-actions-row{ display:flex; gap:6px; flex-wrap:wrap; }
+  .app-refresh-btn{
+    background: transparent; color: var(--text-dim); border: 1px solid var(--line-2);
+    padding: 7px 12px; border-radius: 8px; font: 500 12.5px var(--sans); cursor:pointer;
+    transition: color .15s, border-color .15s, background .15s;
+  }
+  .app-refresh-btn:hover:not(:disabled){ color: var(--text); border-color: #3a404b; background: var(--surface); }
+  .app-refresh-btn:disabled{ opacity:0.55; cursor:default; }
+  .app-refresh-btn.primary{ background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight:600; }
+  .app-refresh-btn.primary:hover:not(:disabled){ background:#e0b05a; color: var(--accent-ink); }
+  #status-dot{ display:inline-block; width:6px; height:6px; border-radius:50%; background:#555; }
+  #status-dot.ok{ background: var(--buy); box-shadow: 0 0 0 3px rgba(61,187,140,0.15); }
+  #status-dot.stale{ background: var(--accent); }
+  #status-dot.loading{ background: #5b9be6; animation: pulse 1s infinite; }
+  @keyframes pulse{ 0%,100%{opacity:1;} 50%{opacity:.3;} }
+
+  /* ---------- tabs ---------- */
+  nav.tabs{ display:flex; gap:2px; margin: 0 0 26px; border-bottom: 1px solid var(--line); overflow-x:auto; scrollbar-width:none; }
+  nav.tabs::-webkit-scrollbar{ display:none; }
+  .table-scroll{ overflow-x:auto; margin: 0 -4px; padding: 0 4px; }
+  nav.tabs button{
+    background: none; border: none; color: var(--text-dim); cursor:pointer;
+    padding: 14px 14px 12px; font: 500 13px var(--sans); position:relative; white-space:nowrap;
+    transition: color .15s;
+  }
+  nav.tabs button:hover{ color: var(--text); }
+  nav.tabs button.active{ color: var(--text); }
+  nav.tabs button.active::after{ content:''; position:absolute; left:10px; right:10px; bottom:-1px; height:2px; border-radius:2px; background: var(--accent); }
+
+  section{ display:none; }
+  section.active{ display:block; animation: fadeIn .2s ease; }
+  @keyframes fadeIn{ from{opacity:0; transform:translateY(3px);} to{opacity:1; transform:none;} }
+
+  /* ---------- panels ---------- */
+  .panel{
+    background: var(--surface); border: 1px solid var(--line);
+    border-radius: 14px; padding: 22px 24px; margin-bottom: 16px;
+  }
+  .panel h2{ margin: 0 0 6px; font-size: 16px; font-weight: 600; letter-spacing:-0.01em; display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .panel .sub{ color: var(--text-dim); font-size: 13px; margin-bottom: 18px; line-height: 1.6; max-width: 82ch; }
+  .meta{ color: var(--text-dim); font-size: 12px; }
+  h3.sec{ font: 600 11px var(--sans); margin: 26px 0 12px; color: var(--faint); text-transform: uppercase; letter-spacing: .09em; display:flex; align-items:center; gap:10px; }
+  h3.sec::after{ content:''; flex:1; height:1px; background: var(--line); }
+
+  /* ---------- currency chip (al posto delle bandiere emoji) ---------- */
+  .ccy{ display:inline-flex; align-items:center; gap:6px; font: 600 12.5px var(--mono); letter-spacing:.02em; }
+  .ccy::before{ content:''; width:8px; height:8px; border-radius:2px; background: var(--c, #888); }
+
+  /* ---------- ranking rows ---------- */
+  .rank-list{ display:flex; flex-direction:column; gap:6px; }
+  .rank-row{
+    display:grid; grid-template-columns: 34px 1fr 108px; align-items:center; gap:16px;
+    border:1px solid var(--line); border-radius: var(--r); padding: 12px 14px; background: var(--surface-2);
+    transition: border-color .15s;
+  }
+  .rank-row:hover{ border-color: var(--line-2); }
+  .rank-row.hot{ border-color: rgba(232,98,91,0.35); }
+  .hot-fire{ display:inline-block; font: 600 9.5px var(--sans); color: var(--sell); border:1px solid rgba(232,98,91,0.4); padding: 1px 5px; border-radius: 4px; letter-spacing:.06em; margin-right:4px; vertical-align: 1px; }
+  .rank-num{ color: var(--faint); font: 500 12px var(--mono); text-align:center; }
+  .rank-name{ display:flex; align-items:center; gap:8px; font-weight:600; font-size:13.5px; color: var(--text); }
+  .rank-bar-wrap{ display:flex; flex-direction:column; gap:7px; }
+  .rank-pct{ font: 12px var(--mono); color: var(--text-dim); display:flex; justify-content:space-between; align-items:center; }
+  .rank-track{ height: 5px; border-radius: 3px; background: var(--sell); opacity:.9; overflow:hidden; }
+  .rank-fill{ height:100%; background: var(--buy); border-right: 2px solid var(--surface-2); }
+  .badge{ justify-self:end; font: 600 10.5px var(--sans); padding: 4px 9px; border-radius: 6px; white-space:nowrap; letter-spacing:.06em; text-transform: uppercase; }
+  .badge.bull{ background: var(--buy-soft); color: var(--buy); }
+  .badge.bear{ background: var(--sell-soft); color: var(--sell); }
+
+  /* ---------- selettori ---------- */
+  .cot-select-row{ display:flex; gap:6px; flex-wrap:wrap; margin-bottom: 18px; }
+  .cot-select-row button{
+    background: transparent; color: var(--text-dim); border:1px solid var(--line-2);
+    padding: 6px 11px; border-radius: 7px; font: 500 12px var(--mono); cursor:pointer; transition: all .15s;
+  }
+  .cot-select-row button:hover{ color: var(--text); border-color:#3a404b; }
+  .cot-select-row button.active{ color: var(--accent-ink); border-color: var(--accent); background: var(--accent); }
+  .cot-select-row button.hot:not(.active){ border-color: rgba(232,98,91,0.5); color: var(--sell); }
+  .cot-period-row button{ font-family: var(--sans); }
+  .cot-current{ display:flex; align-items:center; gap:14px; margin-bottom: 10px; flex-wrap:wrap; }
+  .cot-current .zone{ font: 600 12px var(--sans); padding: 5px 11px; border-radius: 6px; letter-spacing:.05em; }
+  .zone.buy-forte{ background: var(--buy-soft); color: var(--buy-forte); }
+  .zone.buy-debole{ background: rgba(134,205,176,0.1); color: var(--buy-debole); }
+  .zone.sell-debole{ background: rgba(233,161,156,0.1); color: var(--sell-debole); }
+  .zone.sell-forte{ background: var(--sell-soft); color: var(--sell-forte); }
+  .cot-current .val{ color: var(--text-dim); font: 12.5px var(--mono); }
+
+  .pair-select{
+    background: var(--surface-2); color: var(--text); border:1px solid var(--line-2);
+    padding: 6px 30px 6px 10px; border-radius: 8px; font: 600 13px var(--mono); cursor:pointer;
+    appearance:none; -webkit-appearance:none;
+    background-image: linear-gradient(45deg, transparent 50%, var(--text-dim) 50%), linear-gradient(135deg, var(--text-dim) 50%, transparent 50%);
+    background-position: calc(100% - 15px) 52%, calc(100% - 10px) 52%; background-size: 5px 5px; background-repeat:no-repeat;
+  }
+  .pair-select:focus{ outline:none; border-color: var(--accent); }
+
+  .cot-chart-wrap{ position:relative; }
+  svg.cot-chart{ width:100%; height: 300px; display:block; cursor:crosshair; }
+  .tv-chart-wrap{ border-radius: var(--r); overflow:hidden; border:1px solid var(--line); }
+  #tv-chart-container{ height: 520px; width: 100%; }
+  .cot-tooltip{
+    position:absolute; pointer-events:none; opacity:0; transform: translate(-50%, -100%);
+    background: var(--raise); border:1px solid var(--line-2); border-radius:8px;
+    padding:6px 10px; font: 12px var(--mono); color:var(--text);
+    white-space:nowrap; box-shadow: 0 8px 24px -10px rgba(0,0,0,0.8); transition: opacity .1s ease; z-index: 5;
+  }
+  .cot-tooltip.visible{ opacity:1; }
+  .cot-tooltip .tt-date{ color: var(--text-dim); margin-bottom:2px; }
+  .cot-tooltip .tt-val{ font-weight:600; }
+  .cot-axis-label{ position:absolute; left:8px; font: 600 13px var(--mono); letter-spacing:.04em; pointer-events:none; }
+  .cot-axis-label.top{ top: 6px; color: var(--buy-forte); }
+  .cot-axis-label.bottom{ bottom: 26px; color: var(--sell-forte); }
+
+  .legend{ display:flex; gap:18px; flex-wrap:wrap; margin-top:14px; font-size:12px; color:var(--text-dim); }
+  .legend span{ display:inline-flex; align-items:center; gap:7px; }
+  .legend i{ width:12px; height:3px; display:inline-block; border-radius:2px; }
+
+  footer{ color: var(--faint); font-size: 12px; text-align:center; margin-top: 32px; }
+  .empty-msg{ color: var(--text-dim); font-size:13px; padding: 28px 16px; text-align:center; border: 1px dashed var(--line-2); border-radius: var(--r); }
+  .empty-msg code{ background: var(--raise); padding:2px 6px; border-radius:4px; font-family: var(--mono); }
+
+  /* ---------- form ---------- */
+  .grid2{ display:grid; grid-template-columns: 1fr 1fr; gap:14px; }
+  .grid3{ display:grid; grid-template-columns: repeat(3,1fr); gap:14px; }
+  .fld{ display:flex; flex-direction:column; gap:6px; }
+  .fld label{ font-size:12px; color:var(--text-dim); font-weight:500; }
+  .fld input, .fld select, .fld textarea{
+    background: var(--surface-2); color:var(--text); border:1px solid var(--line-2);
+    border-radius:8px; padding:9px 11px; font: 13.5px var(--sans); transition: border-color .15s;
+  }
+  .fld textarea{ min-height:64px; resize:vertical; line-height:1.5; }
+  .fld input::placeholder, .fld textarea::placeholder{ color: var(--faint); }
+  .fld input:focus, .fld select:focus, .fld textarea:focus{ outline:none; border-color: var(--accent); }
+
+  /* ---------- box informativi ---------- */
+  .info-box{ background: var(--surface-2); border:1px solid var(--line); border-radius: var(--r); padding: 14px 16px; font-size:13px; line-height:1.65; margin-bottom:14px; }
+  .info-box b{ color: var(--text); }
+  .info-box a{ color: #8fb7ef; text-decoration: none; border-bottom: 1px solid rgba(143,183,239,0.3); }
+  .stat-label{ font: 600 10.5px var(--sans); text-transform: uppercase; letter-spacing:.09em; color: var(--faint); margin-bottom:6px; display:block; }
+  .stat-big{ font: 600 22px var(--mono); letter-spacing:-0.02em; color: var(--text); display:block; margin-bottom:4px; }
+  .risk-box{ background: rgba(232,98,91,0.06); border:1px solid rgba(232,98,91,0.22); border-left: 3px solid var(--sell); border-radius: var(--r); padding: 12px 16px; font-size:13px; line-height:1.6; margin-bottom:14px; }
+
+  /* ---------- verdetto ---------- */
+  .verdict{ border-radius: 12px; padding: 18px 20px; margin-bottom: 18px; border:1px solid var(--line); border-left-width: 3px; background: var(--surface-2); }
+  .verdict .big{ font-size: 18px; font-weight: 650; letter-spacing:-0.01em; margin-bottom: 6px; }
+  .verdict.bull{ border-left-color: var(--buy); } .verdict.bull .big{ color: var(--buy); }
+  .verdict.bear{ border-left-color: var(--sell); } .verdict.bear .big{ color: var(--sell); }
+  .verdict.neutral{ border-left-color: var(--line-2); } .verdict.neutral .big{ color: var(--text-dim); }
+
+  /* ---------- conferme ---------- */
+  .conf-list{ display:flex; flex-direction:column; gap:6px; margin-bottom:16px; }
+  .conf{ display:grid; grid-template-columns: 20px 210px 1fr 230px; gap:14px; align-items:center; font-size:13px;
+    background: var(--surface-2); border:1px solid var(--line); border-radius: var(--r); padding: 11px 14px; }
+  .conf .nm{ font-weight:600; }
+  .conf .nm small{ display:block; font: 500 10.5px var(--sans); color: var(--faint); text-transform:uppercase; letter-spacing:.08em; margin-top:2px; }
+  .conf .ds{ color:var(--text-dim); font-size:12.5px; line-height:1.5; }
+  .conf .when{ font-size:12px; color: var(--text-dim); text-align:right; line-height:1.45; }
+  .conf select{ margin-top:6px; background: var(--raise); color:var(--text); border:1px solid var(--line-2); border-radius:6px; padding:4px 8px; font: 12px var(--sans); }
+  .st{ width:10px; height:10px; border-radius:50%; justify-self:center; }
+  .st.ok{ background: var(--buy); box-shadow: 0 0 0 3px rgba(61,187,140,0.16); }
+  .st.no{ background: var(--sell); box-shadow: 0 0 0 3px rgba(232,98,91,0.16); }
+  .st.na{ background: transparent; border: 1.5px solid var(--faint); }
+  .st.up{ background: var(--buy); clip-path: polygon(50% 0,100% 100%,0 100%); border-radius:0; }
+  .st.down{ background: var(--sell); clip-path: polygon(0 0,100% 0,50% 100%); border-radius:0; }
+
+  /* variazione conferme */
+  .delta{ display:inline-flex; align-items:center; gap:5px; font: 600 11.5px var(--sans); padding: 3px 8px; border-radius: 6px; white-space:nowrap; }
+  .delta.up{ background: var(--buy-soft); color: var(--buy); }
+  .delta.down{ background: var(--sell-soft); color: var(--sell); }
+  .delta.same{ background: var(--raise); color: var(--text-dim); }
+  .delta.new{ background: rgba(214,165,76,0.12); color: var(--accent); }
+  .age{ font: 500 11.5px var(--sans); color: var(--text-dim); }
+  .age.old{ color: var(--accent); }
+  .conf-summary{ display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin: -4px 0 14px; font-size:13px; color: var(--text-dim); }
+  .conf-summary .count{ font: 600 20px var(--mono); color: var(--text); }
+
+  .checks label{ display:flex; gap:10px; align-items:flex-start; font-size:13.5px; padding:6px 0; cursor:pointer; color: var(--text); }
+  .checks input{ margin-top:3px; accent-color: var(--accent); width:15px; height:15px; }
+
+  /* ---------- tabelle ---------- */
+  .score-table{ width:100%; border-collapse:collapse; font-size:13px; }
+  .score-table th{ text-align:left; color: var(--faint); font: 600 10.5px var(--sans); text-transform:uppercase; letter-spacing:.08em; padding: 0 10px 10px; border-bottom:1px solid var(--line); white-space:nowrap; }
+  .score-table td{ padding: 10px; border-bottom:1px solid var(--line); font: 12.5px var(--mono); vertical-align: middle; white-space: nowrap; }
+  .score-table td .st{ display:inline-block; vertical-align:-1px; margin-right:6px; }
+  .score-table td.txt{ font-family: var(--sans); font-size: 13px; white-space: normal; }
+  .score-table tr:last-child td{ border-bottom: none; }
+  .score-table tr.clk{ cursor:pointer; } .score-table tr.clk:hover td{ background: var(--surface-2); }
+  .pos{ color:var(--buy); } .neg{ color:var(--sell); } .dim{ color:var(--text-dim); }
+
+  .case-grid{ display:grid; grid-template-columns: repeat(2,1fr); gap:8px; }
+  .case{ border:1px solid var(--line); border-radius: var(--r); padding: 12px 14px; font-size:13px; line-height:1.55; background: var(--surface-2); color: var(--text-dim); }
+  .case b{ display:block; margin-bottom:4px; color: var(--text); font-weight:600; }
+  .save-note{ font-size:12px; color:var(--text-dim); margin-left:12px; }
+
+  /* ---------- home ---------- */
+  .home-head{ display:flex; justify-content:space-between; align-items:flex-end; gap:24px; flex-wrap:wrap; margin-bottom: 6px; }
+  .home-title{ margin: 0 0 4px; font-size: 24px; font-weight: 650; letter-spacing: -0.02em; }
+  .strength{ display:flex; gap:4px; align-items:flex-end; }
+  .strength .bar{ display:flex; flex-direction:column; align-items:center; gap:5px; width:40px; cursor:default; }
+  .strength .col{ width:100%; border-radius:4px 4px 2px 2px; background: var(--raise); position:relative; height:54px; overflow:hidden; }
+  .strength .col i{ position:absolute; left:0; right:0; bottom:0; border-radius:3px; }
+  .strength .lbl{ font: 600 11px var(--mono); color: var(--text-dim); }
+  .strength .val{ font: 500 10.5px var(--mono); color: var(--faint); }
+  .card-grid{ display:grid; grid-template-columns: repeat(3, 1fr); gap:12px; margin-bottom: 16px; }
+  .pcard{ background: var(--surface); border:1px solid var(--line); border-radius: 14px; padding: 18px 18px 16px; cursor:pointer; transition: border-color .15s, transform .15s; position:relative; }
+  .pcard:hover{ border-color: var(--line-2); transform: translateY(-1px); }
+  .pcard .top{ display:flex; justify-content:space-between; align-items:flex-start; margin-bottom: 12px; }
+  .pcard .pair{ font: 600 19px var(--mono); letter-spacing:-0.02em; }
+  .pcard .dirtag{ font: 600 11px var(--sans); text-transform:uppercase; letter-spacing:.07em; padding: 4px 9px; border-radius: 6px; }
+  .pcard .dirtag.long{ background: var(--buy-soft); color: var(--buy); }
+  .pcard .dirtag.short{ background: var(--sell-soft); color: var(--sell); }
+  .pcard .why{ font-size: 12.5px; color: var(--text-dim); line-height:1.55; margin-bottom: 14px; min-height: 38px; }
+  .pcard .row{ display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:12px; color: var(--text-dim); }
+  .pcard .dots{ display:flex; align-items:center; gap:10px; }
+  .pcard .dots span{ display:inline-flex; align-items:center; gap:5px; }
+  .pcard .foot{ border-top: 1px solid var(--line); margin-top: 12px; padding-top: 10px; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; }
+  .pcard.operative::before{ content:'OPERATIVO'; position:absolute; top:-8px; left:16px; font: 700 9.5px var(--sans); letter-spacing:.1em; background: var(--accent); color: var(--accent-ink); padding: 2px 7px; border-radius: 4px; }
+  .home-cols{ display:grid; grid-template-columns: 1fr 1fr; gap:16px; }
+  .home-cols .panel{ margin-bottom: 16px; }
+  .list-row{ display:flex; align-items:center; justify-content:space-between; gap:10px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 13px; cursor:pointer; }
+  .list-row:last-child{ border-bottom:none; }
+  .list-row:hover .lr-main{ color: var(--accent); }
+  .lr-main{ font: 600 13px var(--mono); transition: color .15s; }
+  @media (max-width: 1000px){ .card-grid{ grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 760px){ .card-grid, .home-cols{ grid-template-columns: 1fr; } }
+
+  @media (max-width: 860px){ .conf{ grid-template-columns: 20px 1fr; } .conf .ds, .conf .when{ grid-column: 2; text-align:left; } }
+  @media (max-width: 760px){ .grid2, .grid3, .case-grid{ grid-template-columns:1fr; } }
+  @media (max-width: 560px){
+    body{ padding: 0 14px 50px; }
+    .header-actions{ align-items:flex-start; }
+    .rank-row{ grid-template-columns: 24px 1fr 90px; gap:10px; padding:10px; }
+  }
+
+  /* =====================================================================
+     TEMA "MODERNO E ARIOSO": blu notte, vetro, gerarchia forte
+     ===================================================================== */
+  html{ background: var(--bg); }
+  body{
+    background:
+      radial-gradient(900px 520px at 8% -8%, rgba(110,120,255,0.20), transparent 60%),
+      radial-gradient(760px 480px at 100% 0%, rgba(94,234,212,0.10), transparent 60%),
+      radial-gradient(900px 700px at 50% 120%, rgba(139,92,246,0.10), transparent 60%),
+      var(--bg);
+    background-attachment: fixed;
+    font-size: 14.5px; letter-spacing: -0.003em;
+    padding: 0 36px 72px;
+  }
+  ::selection{ background: rgba(139,147,255,0.35); }
+  ::-webkit-scrollbar-track{ background: transparent; }
+  ::-webkit-scrollbar-thumb{ background: rgba(var(--tint),0.10); border-color: var(--bg); }
+  .wrap{ max-width: 1240px; }
+
+  header{ background: transparent; backdrop-filter: none; position: static; border-bottom-color: transparent; padding: 22px 0 16px; }
+  .brand-mark{ width:36px; height:36px; border-radius:11px; background: linear-gradient(135deg, #8b93ff 0%, #5eead4 100%); color:#0a0e1c; font: 800 13px var(--sans); box-shadow: 0 8px 24px -8px rgba(139,147,255,0.7); }
+  header h1{ font-size: 16px; font-weight: 700; }
+  header .meta{ font-size: 12.5px; }
+  .app-refresh-btn{ border-radius: 999px; padding: 8px 15px; border-color: var(--line-2); background: rgba(var(--tint),0.03); font-weight:600; }
+  .app-refresh-btn:hover:not(:disabled){ background: rgba(var(--tint),0.08); border-color: rgba(var(--tint),0.2); }
+  .app-refresh-btn.primary{ background: linear-gradient(135deg, #8b93ff, #6d78f5); border-color: transparent; color: #fff; box-shadow: 0 8px 20px -10px rgba(139,147,255,0.9); }
+  .app-refresh-btn.primary:hover:not(:disabled){ background: linear-gradient(135deg, #9aa1ff, #7a84ff); color:#fff; }
+
+  /* tab a pillola */
+  nav.tabs{ border-bottom: none; gap: 4px; padding: 5px; margin: 6px 0 34px; background: rgba(var(--tint),0.035); border: 1px solid var(--line); border-radius: 999px; width: fit-content; max-width: 100%; }
+  nav.tabs button{ padding: 9px 18px; border-radius: 999px; font-weight: 600; font-size: 13.5px; }
+  nav.tabs button.active{ background: rgba(var(--tint),0.10); color: #fff; box-shadow: inset 0 0 0 1px rgba(var(--tint),0.10); }
+  nav.tabs button.active::after{ display:none; }
+
+  /* pannelli in vetro */
+  .panel{ background: linear-gradient(180deg, rgba(var(--tint),0.05), rgba(var(--tint),0.025)); border: 1px solid var(--line); border-radius: 22px; padding: 26px 28px; margin-bottom: 20px; backdrop-filter: blur(14px); box-shadow: 0 30px 60px -40px rgba(0,0,0,0.8); }
+  .panel h2{ font-size: 19px; font-weight: 700; letter-spacing: -0.02em; }
+  .panel .sub{ font-size: 13.5px; color: var(--text-dim); }
+  h3.sec{ font-size: 12px; color: var(--text-dim); letter-spacing: .12em; margin: 32px 0 16px; }
+  h3.sec::after{ background: linear-gradient(90deg, var(--line-2), transparent); }
+  .stat-label{ color: var(--text-dim); font-size: 11px; letter-spacing: .12em; }
+  .empty-msg{ border-radius: 16px; border-color: var(--line-2); }
+
+  /* chip valuta: pillola colorata */
+  .ccy{ font: 700 12px var(--sans); letter-spacing: .02em; padding: 2px 8px 2px 6px; border-radius: 999px; background: color-mix(in srgb, var(--c) 16%, transparent); color: color-mix(in srgb, var(--c) 70%, white); }
+  .ccy::before{ width:7px; height:7px; border-radius:50%; }
+
+  /* tabelle */
+  .score-table th{ color: var(--text-dim); font-size: 11px; }
+  .score-table td{ font-family: var(--mono); font-size: 13px; padding: 13px 10px; }
+  .score-table td b{ font-family: var(--sans); font-weight: 700; color: var(--text); }
+  .score-table tr.clk:hover td{ background: rgba(var(--tint),0.04); }
+  .score-table tr.clk:hover td:first-child{ border-radius: 10px 0 0 10px; }
+  .score-table tr.clk:hover td:last-child{ border-radius: 0 10px 10px 0; }
+
+  /* form */
+  .fld input, .fld select, .fld textarea{ background: rgba(var(--tint),0.04); border-color: var(--line-2); border-radius: 12px; padding: 11px 13px; }
+  .fld input:focus, .fld select:focus, .fld textarea:focus{ border-color: var(--accent); box-shadow: 0 0 0 4px rgba(139,147,255,0.15); }
+  .pair-select{ background-color: rgba(var(--tint),0.06); border-radius: 12px; font: 700 14px var(--sans); padding: 8px 34px 8px 14px; }
+  .pair-select option, .fld select option{ background: #141a2e; }
+  .info-box{ background: rgba(var(--tint),0.035); border-color: var(--line); border-radius: 16px; padding: 16px 18px; }
+  .stat-big{ font: 700 28px var(--sans); letter-spacing: -0.03em; }
+  .risk-box{ background: rgba(251,113,133,0.06); border-color: rgba(251,113,133,0.18); border-left-color: var(--sell); border-radius: 16px; }
+
+  /* verdetto: grande e colorato */
+  .verdict{ border: none; border-radius: 20px; padding: 24px 26px; position:relative; overflow:hidden; background: rgba(var(--tint),0.04); }
+  .verdict .big{ font-size: 24px; font-weight: 800; letter-spacing: -0.03em; }
+  .verdict.bull{ background: linear-gradient(135deg, rgba(52,211,153,0.16), rgba(52,211,153,0.03) 60%); box-shadow: inset 0 0 0 1px rgba(52,211,153,0.22); }
+  .verdict.bear{ background: linear-gradient(135deg, rgba(251,113,133,0.16), rgba(251,113,133,0.03) 60%); box-shadow: inset 0 0 0 1px rgba(251,113,133,0.22); }
+
+  /* conferme */
+  .conf{ background: rgba(var(--tint),0.03); border-color: var(--line); border-radius: 16px; padding: 14px 18px; }
+  .conf-summary .count{ font: 800 30px var(--sans); letter-spacing: -0.03em; }
+  .delta{ border-radius: 999px; padding: 4px 10px; font-weight: 700; }
+  .rank-row{ background: rgba(var(--tint),0.03); border-radius: 14px; }
+  .badge, .zone{ border-radius: 999px !important; }
+  .cot-select-row button{ border-radius: 999px; font-family: var(--sans); font-weight: 600; padding: 7px 14px; }
+  .cot-select-row button.active{ background: rgba(139,147,255,0.18); color: #fff; border-color: rgba(139,147,255,0.6); }
+  .case{ background: rgba(var(--tint),0.03); border-radius: 16px; }
+
+  /* ---------- HOME: gerarchia ---------- */
+  .home-head{ margin-bottom: 8px; align-items: center; }
+  .home-title{ font-size: 40px; font-weight: 800; letter-spacing: -0.045em; line-height: 1.05; margin: 6px 0 10px;
+    background: linear-gradient(90deg, #ffffff 0%, #c7ccff 60%, #8ff0dd 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  #home-sub{ font-size: 14.5px !important; color: var(--text-dim); }
+  #home-sub b{ color: var(--text); }
+
+  /* forza valute: barre divergenti con linea dello zero */
+  .strength{ gap: 6px; padding: 14px 16px; border-radius: 20px; background: rgba(var(--tint),0.035); border: 1px solid var(--line); }
+  .strength .bar{ width: 42px; }
+  .strength .col{ height: 74px; background: none; overflow: visible; }
+  .strength .col::after{ content:''; position:absolute; left:-3px; right:-3px; top:50%; height:1px; background: var(--line-2); }
+  .strength .col i{ left: 9px; right: 9px; border-radius: 6px; }
+  .strength .lbl{ font: 700 11.5px var(--sans); color: var(--text); }
+  .strength .val{ font: 500 11px var(--mono); color: var(--text-dim); }
+
+  .card-grid{ gap: 16px; margin-bottom: 26px; }
+  .pcard{ border-radius: 22px; padding: 22px 22px 18px; background: linear-gradient(180deg, rgba(var(--tint),0.05), rgba(var(--tint),0.02)); border: 1px solid var(--line); backdrop-filter: blur(12px); }
+  .pcard:hover{ transform: translateY(-3px); border-color: var(--line-2); box-shadow: 0 24px 40px -28px rgba(0,0,0,0.9); }
+  .pcard .pair{ font: 800 24px var(--sans); letter-spacing: -0.04em; }
+  .pcard .dirtag{ border-radius: 999px; padding: 5px 11px; font-weight: 700; }
+  .pcard .why{ font-size: 13px; min-height: 42px; }
+  .pcard .foot{ border-top-color: var(--line); }
+  /* gerarchia: 3/3 risalta, 2/3 normale, 1/3 attenuato */
+  .pcard.lvl-3{ background: linear-gradient(160deg, var(--glow, rgba(52,211,153,0.16)), rgba(var(--tint),0.02) 55%); border-color: var(--glow-b, rgba(52,211,153,0.35)); }
+  .pcard.lvl-3.short{ --glow: rgba(251,113,133,0.16); --glow-b: rgba(251,113,133,0.35); }
+  .pcard.lvl-1{ opacity: .62; }
+  .pcard.lvl-1:hover{ opacity: 1; }
+  .pcard .score{ font: 800 34px var(--sans); letter-spacing: -0.05em; color: var(--text); line-height: 1; }
+  .pcard .score small{ font-size: 15px; color: var(--text-dim); font-weight: 600; letter-spacing: 0; }
+  .pcard.operative::before{ content: attr(data-label); background: linear-gradient(135deg, #8b93ff, #5eead4); color: #0a0e1c; border-radius: 999px; padding: 3px 10px; top: -10px; letter-spacing: .12em; font-weight: 800; }
+  .pcard .meter{ display:flex; gap:4px; margin-top: 10px; }
+  .pcard .meter i{ flex:1; height: 5px; border-radius: 3px; background: rgba(var(--tint),0.08); }
+  .pcard .meter i.on{ background: var(--mcol, var(--buy)); }
+  .pcard.short .meter i.on{ --mcol: var(--sell); }
+  .pcard .meter i.no{ background: rgba(251,113,133,0.25); }
+
+  .home-cols{ gap: 20px; }
+  .list-row{ padding: 13px 4px; border-bottom-color: var(--line); border-radius: 10px; }
+  .list-row:hover{ background: rgba(var(--tint),0.03); }
+  .lr-main{ font: 700 14px var(--sans); }
+  .hero-kpis{ display:flex; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
+  .kpi{ padding: 10px 16px; border-radius: 16px; background: rgba(var(--tint),0.04); border: 1px solid var(--line); }
+  .kpi b{ display:block; font: 800 24px var(--sans); letter-spacing: -0.04em; color: var(--text); line-height: 1.1; }
+  .kpi span{ font-size: 12px; color: var(--text-dim); }
+
+  /* ---------- barra finestra (frameless) ---------- */
+  body{ padding-top: 40px; }
+  .titlebar{ position: fixed; top:0; left:0; right:0; height: 40px; z-index: 100; display:flex; align-items:center; justify-content:space-between;
+    padding: 0 6px 0 18px; background: linear-gradient(180deg, rgba(10,14,28,0.85), rgba(10,14,28,0)); user-select:none; }
+  .tb-title{ font: 600 12px var(--sans); color: var(--faint); letter-spacing: .02em; flex:1; height:100%; display:flex; align-items:center; }
+  .tb-controls{ display:flex; gap:2px; }
+  .tb-btn{ width: 40px; height: 30px; border: none; border-radius: 9px; background: transparent; color: var(--text-dim); cursor:pointer; display:grid; place-items:center; transition: background .15s, color .15s; }
+  .tb-btn svg{ width: 12px; height: 12px; fill:none; stroke: currentColor; stroke-width: 1.3; stroke-linecap: round; }
+  .tb-btn:hover{ background: rgba(var(--tint),0.08); color: var(--text); }
+  .tb-btn.close:hover{ background: #e5484d; color: #fff; }
+  body.browser .tb-controls{ display:none; }
+
+  /* ---------- animazioni ---------- */
+  @keyframes rise{ from{ opacity:0; transform: translateY(14px) scale(.985); filter: blur(3px); } to{ opacity:1; transform:none; filter:none; } }
+  @keyframes fadeIn{ from{ opacity:0; } to{ opacity:1; } }
+  @keyframes growX{ from{ transform: scaleX(0); } to{ transform: scaleX(1); } }
+  @keyframes growY{ from{ transform: scaleY(0); } to{ transform: scaleY(1); } }
+  @keyframes introMark{ 0%{ opacity:0; transform: scale(.6) rotate(-8deg); } 60%{ opacity:1; transform: scale(1.06) rotate(0); } 100%{ opacity:1; transform: scale(1); } }
+  @keyframes introOut{ to{ opacity:0; visibility:hidden; } }
+  @keyframes glowPulse{ 0%,100%{ box-shadow: 0 0 0 0 rgba(139,147,255,0.0), 0 20px 60px -10px rgba(139,147,255,0.6); } 50%{ box-shadow: 0 0 0 14px rgba(139,147,255,0.08), 0 20px 60px -10px rgba(139,147,255,0.8); } }
+
+  /* intro all'apertura */
+  .intro{ position: fixed; inset: 0; z-index: 200; display:grid; place-items:center; background: var(--bg);
+    animation: introOut .5s ease 1.05s forwards; pointer-events:none; }
+  .intro-mark{ width: 72px; height: 72px; border-radius: 22px; display:grid; place-items:center;
+    background: linear-gradient(135deg, #8b93ff, #5eead4); color: #0a0e1c; font: 800 24px var(--sans); letter-spacing:-0.04em;
+    animation: introMark .7s cubic-bezier(.2,.8,.2,1) both, glowPulse 1.4s ease .3s; }
+
+  /* contenuto che entra dopo l'intro */
+  header, nav.tabs{ animation: rise .6s cubic-bezier(.2,.8,.2,1) both; }
+  header{ animation-delay: 1.05s; }
+  nav.tabs{ animation-delay: 1.15s; }
+  body.ready header, body.ready nav.tabs{ animation: none; }
+
+  /* cambio tab: la sezione entra e i suoi blocchi arrivano a cascata */
+  section.active{ animation: fadeIn .25s ease both; }
+  section.active > .panel, section.active > .home-head, section.active > h3.sec, section.active > .home-cols > .panel,
+  section.active .pcard{ animation: rise .55s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--i, 0) * 55ms + var(--d, 0ms)); }
+  body:not(.ready) section.active > *, body:not(.ready) section.active .pcard{ --d: 1250ms; }
+  section.active .pcard .meter i.on, section.active .pcard .meter i.no{ transform-origin: left; animation: growX .7s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--i,0) * 55ms + 300ms + var(--d,0ms)); }
+  section.active .strength .col i{ animation: growY .8s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--i,0) * 50ms + 200ms + var(--d,0ms)); }
+  section.active .rank-fill{ transform-origin: left; animation: growX .8s cubic-bezier(.2,.8,.2,1) both; }
+  section.active .rank-row{ animation: rise .45s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--i,0) * 35ms); }
+
+  /* indicatore che scivola sotto le tab */
+  nav.tabs{ position: relative; }
+  nav.tabs button{ position: relative; z-index: 1; transition: color .25s; }
+  nav.tabs button.active{ background: transparent !important; box-shadow: none !important; }
+  .tab-pill{ position:absolute; top:5px; bottom:5px; left:0; width:0; border-radius:999px; background: rgba(var(--tint),0.10);
+    box-shadow: inset 0 0 0 1px rgba(var(--tint),0.10); transition: left .35s cubic-bezier(.3,.9,.3,1), width .35s cubic-bezier(.3,.9,.3,1); z-index:0; }
+
+  /* micro-interazioni */
+  .app-refresh-btn, .tb-btn, .pcard, .list-row{ will-change: transform; }
+  .app-refresh-btn:active, .pcard:active{ transform: scale(.97); }
+  .pcard{ transition: border-color .2s, transform .25s cubic-bezier(.2,.8,.2,1), box-shadow .25s, opacity .2s; }
+  .app-refresh-btn:disabled{ position:relative; }
+
+  section.settled, section.settled *{ animation: none !important; }
+
+  /* logo: stesso disegno dell'icona dell'app (make_icon.py) */
+  .brand-mark, .intro-mark{ background: linear-gradient(135deg, #635bff 0%, #2dd4bf 100%) !important; position: relative; overflow: hidden; }
+  .brand-mark::before, .intro-mark::before{ content:''; position:absolute; inset:-40% 20% 40% -40%; background: radial-gradient(closest-side, rgba(255,255,255,0.28), transparent); }
+  .brand-mark{ border-radius: 11px !important; }
+  .mark-svg{ width: 70%; height: 70%; position: relative; filter: drop-shadow(0 2px 3px rgba(20,16,60,0.35)); }
+  .intro-mark{ width: 84px !important; height: 84px !important; border-radius: 24px !important; }
+  .intro-mark .mark-svg polyline{ stroke-dasharray: 90; stroke-dashoffset: 90; animation: drawLine .7s cubic-bezier(.6,0,.2,1) .25s forwards; }
+  .intro-mark .mark-svg circle{ transform-origin: 75px 34px; transform: scale(0); animation: popDot .35s cubic-bezier(.2,1.6,.4,1) .85s forwards; }
+  @keyframes drawLine{ to{ stroke-dashoffset: 0; } }
+  @keyframes popDot{ to{ transform: scale(1); } }
+
+  #src-pill{ margin-right:8px; padding:2px 10px; border-radius:999px; border:1px solid var(--line-2); background: rgba(var(--tint),0.05);
+    color: var(--text-dim); font: 600 11.5px var(--sans); cursor:pointer; vertical-align:middle; }
+  #src-pill:hover{ color: var(--text); background: rgba(var(--tint),0.10); }
+  #src-pill.on{ color: var(--accent-2); border-color: rgba(94,234,212,0.35); }
+  #src-pill.err{ color: var(--sell); border-color: rgba(251,113,133,0.35); }
+  #next-refresh{ display:inline-flex; align-items:center; gap:6px; margin-left:10px; padding:2px 9px; border-radius:999px;
+    background: rgba(var(--tint),0.06); color: var(--text-dim); font-size:11.5px; white-space:nowrap; vertical-align:middle; }
+  #next-refresh b{ font-family: var(--mono); color: var(--text); font-weight:600; }
+  #next-refresh svg{ width:12px; height:12px; fill:none; stroke:currentColor; stroke-width:1.3; stroke-linecap:round; }
+  .nr-spin{ width:9px; height:9px; border-radius:50%; border:1.5px solid var(--accent); border-right-color:transparent; animation: nrSpin .8s linear infinite; }
+  @keyframes nrSpin{ to{ transform: rotate(360deg); } }
+  /* ---------- NOTIFICHE A COMPARSA ---------- */
+  #toasts{ position:fixed; right:18px; bottom:18px; z-index:2000; display:flex; flex-direction:column; gap:10px; width:340px; pointer-events:none; }
+  .toast{ pointer-events:auto; display:flex; gap:12px; align-items:flex-start; padding:13px 14px; border-radius:16px;
+    background: rgba(16,20,38,.97); border:1px solid var(--line-2); backdrop-filter: blur(16px);
+    box-shadow: 0 20px 44px -18px rgba(0,0,0,.55); animation: toastIn .38s cubic-bezier(.2,.9,.3,1.2); }
+  .toast.out{ opacity:0; transform: translateX(30px); transition: opacity .25s, transform .25s; }
+  @keyframes toastIn{ from{ opacity:0; transform: translateY(16px) scale(.96); } to{ opacity:1; transform:none; } }
+  .toast .t-dot{ width:10px; height:10px; border-radius:50%; margin-top:5px; flex:none; background: var(--accent); }
+  .toast.in .t-dot{ background: var(--buy); box-shadow: 0 0 0 4px var(--buy-soft); }
+  .toast.out-sig .t-dot{ background: var(--sell); }
+  .toast.in{ border-color: color-mix(in srgb, var(--buy) 40%, transparent); }
+  .toast.out-sig{ border-color: color-mix(in srgb, var(--sell) 40%, transparent); }
+  .toast .t-body{ flex:1; min-width:0; display:flex; flex-direction:column; gap:3px; }
+  .toast .t-body b{ font-size:13.5px; color: var(--text); }
+  .toast .t-body span{ font-size:12px; color: var(--text-dim); }
+  .toast .t-x{ border:none; background:transparent; color: var(--faint); font-size:18px; line-height:1; cursor:pointer; padding:0 2px; }
+  /* ---------- COSA È CAMBIATO ---------- */
+  .chg-feed{ position:relative; display:flex; flex-direction:column; }
+  .chg-feed::before{ content:''; position:absolute; left:5px; top:10px; bottom:10px; width:1px; background: var(--line-2); }
+  .chg{ position:relative; display:flex; gap:14px; padding:10px 10px 10px 0; border-radius:12px; cursor:pointer; }
+  .chg:hover{ background: rgba(var(--tint),0.03); }
+  .chg-dot{ width:11px; height:11px; border-radius:50%; margin-top:5px; flex:none; background: var(--faint); box-shadow: 0 0 0 3px var(--bg); z-index:1; }
+  .chg-dot.in, .chg-dot.up{ background: var(--buy); } .chg-dot.out, .chg-dot.down{ background: var(--sell); } .chg-dot.flip{ background: var(--accent); }
+  .chg-body{ flex:1; min-width:0; }
+  .chg-top{ display:flex; align-items:center; gap:8px; }
+  .chg-top .age{ margin-left:auto; font-size:11.5px; color:var(--faint); }
+  .chg-tag{ font-size:10.5px; font-weight:700; letter-spacing:.04em; padding:2px 8px; border-radius:999px; background: rgba(var(--tint),0.06); color: var(--text-dim); }
+  .chg-tag.in{ background: var(--buy-soft); color: var(--buy); } .chg-tag.out{ background: var(--sell-soft); color: var(--sell); }
+  .chg-tag.flip{ background: rgba(139,147,255,0.14); color: var(--accent); }
+  .chg-move{ display:flex; align-items:center; gap:8px; margin-top:6px; font-size:12.5px; font-weight:600; }
+  .chg-meter{ display:inline-flex; gap:3px; }
+  .chg-meter i{ width:14px; height:5px; border-radius:3px; background: rgba(var(--tint),0.10); }
+  .chg-meter i.l{ background: var(--buy); } .chg-meter i.s{ background: var(--sell); }
+  .chg-why{ font-size:12px; color: var(--text-dim); margin-top:5px; }
+  .tb-menu input.txt{ width:100%; margin-top:6px; padding:7px 9px; border-radius:9px; border:1px solid var(--line-2); background: rgba(var(--tint),0.04); color: var(--text); font: 12px var(--mono); }
+  .tb-menu .mini{ border:none; border-radius:8px; padding:5px 10px; font:600 11.5px var(--sans); cursor:pointer; background: rgba(var(--tint),0.08); color: var(--text); margin-top:6px; }
+  /* ---------- PERFORMANCE ---------- */
+  .perf-card{ display:grid; grid-template-columns: minmax(0,1.7fr) minmax(240px,1fr); gap:26px; }
+  .perf-top{ display:flex; align-items:flex-start; justify-content:space-between; gap:12px; margin-bottom:12px; }
+  .perf-tot{ font-size:30px; font-weight:800; letter-spacing:-0.03em; line-height:1; }
+  .perf-tot small{ font-size:13px; font-weight:600; color:var(--text-dim); }
+  .perf-sub{ font-size:12px; color:var(--text-dim); margin-top:6px; }
+  .perf-right{ border-left:1px solid var(--line); padding-left:22px; display:flex; flex-direction:column; gap:2px; max-height:260px; overflow:auto; }
+  .perf-row{ display:flex; align-items:center; gap:10px; padding:8px 10px; border-radius:10px; cursor:pointer; font-size:13.5px; }
+  .perf-row:hover{ background: rgba(var(--tint),0.04); }
+  .perf-row .pp{ font-weight:700; }
+  .perf-row b{ margin-left:auto; font-family: var(--mono); font-weight:600; }
+  .perf-n{ color:var(--faint); font-size:11.5px; }
+  .perf-open{ font-size:10.5px; font-weight:700; letter-spacing:.04em; color:var(--accent); background: rgba(139,147,255,0.12); padding:2px 7px; border-radius:999px; }
+  .perf-grid{ display:grid; grid-template-columns: minmax(240px,1fr) minmax(0,2fr); gap:20px; align-items:start; }
+  .perf-table td{ font-size:13px; vertical-align:top; }
+  @media (max-width: 1000px){ .perf-card, .perf-grid{ grid-template-columns: 1fr; } .perf-right{ border-left:none; padding-left:0; } }
+  /* ---------- TEMA CHIARO ---------- */
+  html.light{ --tint: 15,23,42; --bg:#f4f6fb; --line: rgba(15,23,42,0.09); --line-2: rgba(15,23,42,0.16);
+    --text:#111735; --text-dim:#525b7a; --faint:#8a92ad; --accent:#5b5ff0; --accent-ink:#ffffff;
+    --buy:#059669; --buy-soft: rgba(5,150,105,0.12); --sell:#e11d48; --sell-soft: rgba(225,29,72,0.10);
+    --buy-forte:#059669; --buy-debole:#34b386; --sell-debole:#f06283; --sell-forte:#e11d48; scrollbar-color:#c9cedd var(--bg); }
+  html.light body{ background:
+      radial-gradient(900px 520px at 8% -8%, rgba(110,120,255,0.16), transparent 60%),
+      radial-gradient(760px 480px at 100% 0%, rgba(45,212,191,0.12), transparent 60%), var(--bg); background-attachment: fixed; }
+  html.light .panel, html.light .pcard{ background: rgba(255,255,255,0.75); box-shadow: 0 20px 40px -30px rgba(30,40,90,0.25); }
+  html.light .home-title{ background: linear-gradient(90deg, #111735 0%, #4f55e0 60%, #0d9488 100%); -webkit-background-clip:text; background-clip:text; }
+  html.light nav.tabs button.active{ color: var(--text); }
+  html.light .titlebar{ background: linear-gradient(180deg, rgba(244,246,251,0.9), rgba(244,246,251,0)); }
+  html.light .tb-menu, html.light .toast{ background: rgba(255,255,255,.98); }
+  html.light #intro{ background: var(--bg) !important; }
+  .tb-menu .row{ display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:10px; color:var(--text); }
+  .seg{ display:flex; gap:2px; padding:3px; border-radius:999px; background: rgba(var(--tint),0.06); }
+  .seg button{ border:none; background:transparent; color:var(--text-dim); font:600 12px var(--sans); padding:5px 11px; border-radius:999px; cursor:pointer; }
+  .seg button.on{ background: rgba(var(--tint),0.12); color: var(--text); }
+  body.no-anim *, body.no-anim *::before, body.no-anim *::after{ animation-duration:.01ms !important; animation-delay:0ms !important; transition-duration:.01ms !important; }
+  body.no-anim #intro{ display:none !important; }
+  .tb-set{ position:relative; display:flex; align-items:center; }
+  .tb-menu{ position:fixed; top:42px; right:14px; z-index:1000; width:300px; padding:12px 14px; border-radius:14px;
+    background:rgba(18,22,40,.97); border:1px solid rgba(var(--tint),.10); box-shadow:0 18px 40px rgba(0,0,0,.45); display:none; font-size:13px; }
+  .tb-menu.open{ display:block; }
+  .tb-menu label{ display:flex; align-items:center; justify-content:space-between; gap:12px; cursor:pointer; color:var(--text); }
+  /* animazioni finestra (riduci a icona / ingrandisci) */
+  html.win-out body{ opacity:0; transform: scale(.96) translateY(14px); transition: opacity .2s ease, transform .2s ease; }
+  html.win-in body{ animation: winIn .32s cubic-bezier(.2,.8,.2,1); }
+  @keyframes winIn{ from{ opacity:.35; transform: scale(.975); } to{ opacity:1; transform:none; } }
+  .tb-menu .hint{ color:#7c84a3; font-size:11.5px; margin-top:6px; }
+  @media (prefers-reduced-motion: reduce){
+    *, *::before, *::after{ animation-duration: .01ms !important; animation-delay: 0ms !important; transition-duration: .01ms !important; }
+  }
+</style>
+</head>
+<body>
+
+<!-- barra della finestra: si trascina da qui (frameless). Nel browser resta solo una fascia vuota -->
+<div class="titlebar pywebview-drag-region" id="titlebar">
+  <div class="tb-title pywebview-drag-region">Sentiment &amp; COT</div>
+  <div class="tb-set">
+    <button class="tb-btn" id="tb-settings" title="Impostazioni" type="button"><svg viewBox="0 0 12 12"><circle cx="6" cy="6" r="1.8"/><path d="M6 1v1.6M6 9.4V11M1 6h1.6M9.4 6H11M2.5 2.5l1.1 1.1M8.4 8.4l1.1 1.1M2.5 9.5l1.1-1.1M8.4 3.6l1.1-1.1"/></svg></button>
+    <div class="tb-menu" id="tb-menu">
+      <div class="row">Tema <div class="seg" id="set-theme"><button data-t="dark" type="button">Scuro</button><button data-t="light" type="button">Chiaro</button></div></div>
+      <label>Animazioni <input type="checkbox" id="set-anim" checked></label>
+      <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--line)">
+        <div style="color:var(--text)">Avvisi Discord</div>
+        <div class="hint" style="margin-top:2px">Webhook del canale: avvisa quando una coppia passa da 2/3 a 3/3 o viceversa.</div>
+        <input class="txt" id="set-discord" placeholder="https://discord.com/api/webhooks/…" spellcheck="false">
+        <button class="mini" id="set-discord-test" type="button">Invia messaggio di prova</button>
+        <span class="hint" id="set-discord-note"></span>
+      </div>
+      <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--line)">
+        <div class="row" style="margin-bottom:4px">Fonte dati <div class="seg" id="set-source"><button data-s="online" type="button">Online</button><button data-s="local" type="button">Locale</button></div></div>
+        <div class="hint" style="margin-top:2px">Repository aggiornato ogni ora da GitHub (es. <code>utente/sentiment-cot</code>). <b>Online</b>: dati e operazioni di GitHub, uguali per tutti. <b>Locale</b>: calcolati da questo PC.</div>
+        <input class="txt" id="set-shared" placeholder="utente/repository" spellcheck="false">
+        <span class="hint" id="set-shared-note"></span>
+      </div>
+      <div class="hint">Le scelte vengono salvate.</div>
+    </div>
+  </div>
+  <div class="tb-controls" id="tb-controls">
+    <button class="tb-btn" id="tb-min" title="Riduci a icona" type="button"><svg viewBox="0 0 12 12"><path d="M2 6.5h8"/></svg></button>
+    <button class="tb-btn" id="tb-max" title="Ingrandisci" type="button"><svg viewBox="0 0 12 12"><rect x="2.5" y="2.5" width="7" height="7" rx="1.5"/></svg></button>
+    <button class="tb-btn close" id="tb-close" title="Chiudi" type="button"><svg viewBox="0 0 12 12"><path d="M3 3l6 6M9 3l-6 6"/></svg></button>
+  </div>
+</div>
+
+<!-- schermata di apertura -->
+<div class="intro" id="intro"><div class="intro-mark"><svg viewBox="0 0 100 100" class="mark-svg"><polyline points="23,67 42,47 55,58 75,34" fill="none" stroke="#fff" stroke-width="8.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="75" cy="34" r="8.5" fill="#fff"/></svg></div></div>
+
+<div class="wrap">
+
+  <header>
+    <div class="brand">
+      <div class="brand-mark"><svg viewBox="0 0 100 100" class="mark-svg"><polyline points="23,67 42,47 55,58 75,34" fill="none" stroke="#fff" stroke-width="8.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="75" cy="34" r="8.5" fill="#fff"/></svg></div>
+      <div>
+        <h1>Sentiment &amp; COT Dashboard</h1>
+        <div class="meta"><span id="status-dot" class="loading"></span><span id="status-text">caricamento dati…</span></div>
+      </div>
+    </div>
+    <div class="header-actions">
+      <div class="header-actions-row">
+        <button id="refresh-sentiment-btn" class="app-refresh-btn" type="button">↻ Sentiment</button>
+        <button id="refresh-cot-btn" class="app-refresh-btn" type="button">↻ COT</button>
+        <button id="refresh-macro-btn" class="app-refresh-btn" type="button">↻ Macro</button>
+      </div>
+    </div>
+  </header>
+
+  <nav class="tabs">
+    <button data-tab="home" class="active">Home</button>
+    <button data-tab="currencies">Sentiment Valute</button>
+    <button data-tab="pairs">Sentiment Coppie</button>
+    <button data-tab="cot">COT Report</button>
+    <button data-tab="bias">Bias Macro</button>
+    <button data-tab="perf">Performance</button>
+    <button data-tab="schede">Schede Valute</button>
+    <button data-tab="metodo">Routine &amp; Checklist</button>
+  </nav>
+
+  <!-- TAB 1: sentiment per singola valuta -->
+  <section id="tab-home" class="active">
+    <div class="home-head">
+      <div>
+        <div class="stat-label">Oggi</div>
+        <h2 class="home-title" id="home-title">Le coppie più interessanti</h2>
+        <div class="dim" id="home-sub" style="font-size:13px;"></div>
+      </div>
+      <div class="strength" id="home-strength"></div>
+    </div>
+
+    <h3 class="sec">Bias con conferme</h3>
+    <div class="card-grid" id="home-top"></div>
+
+    <div class="home-cols">
+      <div class="panel">
+        <h2>Cosa è cambiato</h2>
+        <div class="sub" style="margin-bottom:12px;">Coppie passate da 2/3 a 3/3 o da 3/3 a 2/3 negli ultimi 7 giorni.</div>
+        <div id="home-changes"></div>
+      </div>
+      <div class="panel">
+        <h2>Prossimi catalizzatori</h2>
+        <div class="sub" style="margin-bottom:12px;">Eventi ad alto impatto delle prossime 72 ore.</div>
+        <div id="home-events"></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Da tenere d'occhio</h2>
+      <div class="sub" style="margin-bottom:12px;">Il posizionamento (2Y, COT e retail) punta tutto dalla stessa parte, ma la macro non dà ancora una direzione o va contro. Non sono bias: sono coppie dove la storia potrebbe girare.</div>
+      <div id="home-watch"></div>
+    </div>
+
+    <div id="home-perf"></div>
+  </section>
+
+  <section id="tab-perf">
+    <div id="perf-main"></div>
+  </section>
+
+  <section id="tab-currencies">
+    <div class="panel">
+      <h2>Sentiment retail per valuta</h2>
+      <div class="sub">Media del sentiment su tutte le combinazioni di pair in cui la valuta compare — ordinate dalla più comprata alla più venduta dai trader retail. Fonte: FXSSI, aggregato da più broker (nessun login).</div>
+      <div class="meta" id="sentiment-generated-at" style="margin-bottom:14px;"></div>
+      <div class="rank-list" id="currency-list">
+        <div class="empty-msg">In attesa di dati — premi "↻ Sentiment".</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2: sentiment per singola coppia + breakdown per paese -->
+  <section id="tab-pairs">
+    <div class="panel">
+      <h2>Sentiment retail per coppia</h2>
+      <div class="sub">Coppie ordinate dal bias BUY più forte al bias SELL più forte.</div>
+      <div class="rank-list" id="pair-list">
+        <div class="empty-msg">In attesa di dati — premi "↻ Sentiment".</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 3: COT report -->
+  <section id="tab-cot">
+    <div class="panel">
+      <h2>COT Report — posizionamento non-commercial (speculatori)</h2>
+      <div class="sub">COT Index settimanale (0-100 sul range storico) per ogni major pair, più oro (XAUUSD), S&amp;P 500 e Nasdaq. Per i pair valutari: in alto la valuta base, in basso la quote — più la linea sale, più la prima valuta è forte rispetto alla seconda. Per oro/indici la linea è il COT Index dello strumento da solo. Fonte: CFTC, aggiornato ogni venerdì.</div>
+      <div class="cot-select-row" id="cot-pair-select"></div>
+      <div class="cot-select-row cot-period-row" id="cot-period-select">
+        <button data-period="6m">6 mesi</button>
+        <button data-period="1y">1 anno</button>
+        <button data-period="all" class="active">Tutto il periodo</button>
+      </div>
+      <div class="cot-current" id="cot-current"></div>
+      <div class="cot-chart-wrap">
+        <div class="cot-axis-label top" id="cot-label-top"></div>
+        <div class="cot-axis-label bottom" id="cot-label-bottom"></div>
+        <svg class="cot-chart" id="cot-chart" viewBox="0 0 900 300" preserveAspectRatio="none"></svg>
+        <div class="cot-tooltip" id="cot-tooltip"></div>
+      </div>
+      <div class="legend">
+        <span><i style="background:var(--buy-forte)"></i>Buy Forte (&gt;80)</span>
+        <span><i style="background:var(--buy-debole)"></i>Buy Debole (50-80)</span>
+        <span><i style="background:var(--sell-debole)"></i>Sell Debole (20-50)</span>
+        <span><i style="background:var(--sell-forte)"></i>Sell Forte (&lt;20)</span>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Sentiment retail — <span id="pair-sentiment-title">—</span></h2>
+      <div class="sub">Stesso sentiment retail del tab "Sentiment Coppie" (fonte FXSSI), ma per la coppia COT che stai guardando sopra.</div>
+      <div id="pair-sentiment-content"></div>
+    </div>
+
+    <div class="panel">
+      <h2>Grafico — <span id="tv-chart-title">—</span></h2>
+      <div class="sub">Grafico TradingView, si aggiorna insieme al pair selezionato nel COT Report sopra. Richiede connessione internet.</div>
+      <div class="tv-chart-wrap">
+        <div id="tv-chart-container"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 4: costruttore del bias (metodo Radicia, cap. 31) -->
+  <section id="tab-bias">
+    <div class="panel">
+      <h2>Classifica bias — dove le due storie si sommano</h2>
+      <div class="sub">Per ogni coppia: <b>macro</b> = punteggio della valuta base − quote (dalle tue Schede Valute), <b>COT</b> = posizionamento speculatori, <b>retail</b> = sentiment contrarian (stare dalla parte opposta della maggioranza retail). Clicca una riga per aprire la tesi. Il punteggio macro è il motore; COT e retail sono conferme.</div>
+      <div id="bias-ranking"></div>
+    </div>
+
+    <div class="panel">
+      <h2>Tesi su <select class="pair-select" id="bias-pair"></select></h2>
+      <div class="sub">«Mi aspetto la valuta A più forte di B perché il percorso atteso dei tassi di A sta migliorando rispetto a B.» Due valute, una direzione, una ragione, un dato.</div>
+      <div id="bias-verdict"></div>
+
+      <h3 class="sec">Conferme (ne servono almeno 2 indipendenti)</h3>
+      <div class="conf-list" id="bias-confirmations"></div>
+
+      <div id="bias-risk"></div>
+
+      <h3 class="sec">Scrivi la tesi</h3>
+      <div class="grid2">
+        <div class="fld"><label>Scenario centrale (con il dato che lo sostiene)</label><textarea data-th="central"></textarea></div>
+        <div class="fld"><label>Scenario alternativo — quale evento cambierebbe idea?</label><textarea data-th="alt"></textarea></div>
+        <div class="fld"><label>Invalidazione — il dato che rende sbagliata la tesi</label><textarea data-th="invalid"></textarea></div>
+        <div class="fld"><label>Rischio nascosto (specifico, non generico)</label><textarea data-th="risk"></textarea></div>
+      </div>
+      <div class="grid3" style="margin-top:12px;">
+        <div class="fld"><label>Orizzonte</label><select data-th="horizon"><option value="">—</option><option>Intraday (sorpresa e reazione)</option><option>1-4 settimane (pricing, dati, sentiment)</option><option>1-3 mesi (ciclo monetario, flussi)</option></select></div>
+        <div class="fld"><label>Confidenza</label><select data-th="confidence"><option value="">—</option><option>Bassa</option><option>Media</option><option>Alta</option></select></div>
+        <div class="fld"><label>Ultimo aggiornamento</label><input data-th="updated" readonly></div>
+      </div>
+
+      <h3 class="sec">Prima di formulare un bias</h3>
+      <div class="checks" id="bias-checklist"></div>
+      <div style="margin-top:12px;"><button class="app-refresh-btn primary" id="bias-save">Salva tesi</button><span class="save-note" id="bias-save-note"></span></div>
+    </div>
+  </section>
+
+  <!-- TAB 5: scheda analitica per valuta (Appendice B) -->
+  <section id="tab-schede">
+    <div class="panel">
+      <h2>Scheda analitica — <select class="pair-select" id="scheda-cur"></select></h2>
+      <div class="sub">Appendice B del libro. I dati di mercato (tasso ufficiale, 2Y, inflazione, calendario) e i tre punteggi si aggiornano da soli; i campi di testo sono per le tue note dai report della banca.</div>
+      <div id="scheda-info"></div>
+      <h3 class="sec">Dati automatici</h3>
+      <div id="scheda-auto"></div>
+
+      <h3 class="sec">1 · Banca centrale</h3>
+      <div class="fld" style="margin-bottom:12px;"><label>«La banca vuole vedere...» (la frase del weekend)</label><input data-sc="wants" placeholder="es. il core PCE scendere ancora prima di tagliare di nuovo"></div>
+      <div class="grid3">
+        <div class="fld"><label>Ultimo tasso</label><input data-sc="rate"></div>
+        <div class="fld"><label>Ultimo voto</label><input data-sc="vote" placeholder="es. 7-2"></div>
+        <div class="fld"><label>Prossima riunione</label><input data-sc="nextMeeting" type="date"></div>
+        <div class="fld"><label>Inflazione prevista</label><input data-sc="inflProj"></div>
+        <div class="fld"><label>Crescita prevista</label><input data-sc="growthProj"></div>
+        <div class="fld"><label>Condizioni per la prossima mossa</label><input data-sc="conditions"></div>
+      </div>
+
+      <h3 class="sec">2 · Dati (precedente · atteso · effettivo)</h3>
+      <div class="grid3">
+        <div class="fld"><label>Ultimo CPI</label><input data-sc="cpi" placeholder="prec · att · eff"></div>
+        <div class="fld"><label>Lavoro</label><input data-sc="labour" placeholder="prec · att · eff"></div>
+        <div class="fld"><label>PIL / PMI</label><input data-sc="growth"></div>
+        <div class="fld"><label>Revisioni</label><input data-sc="revisions"></div>
+        <div class="fld"><label>Il dato che pesa di più</label><input data-sc="keyData"></div>
+        <div class="fld"><label>Risk-on / risk-off</label><select data-sc="riskEnv"><option value="">—</option><option>Risk-on</option><option>Neutro</option><option>Risk-off</option></select></div>
+      </div>
+
+      <h3 class="sec">3 · Mercato</h3>
+      <div class="grid3">
+        <div class="fld"><label>Prossima decisione prezzata</label><input data-sc="priced" placeholder="es. 70% taglio 25bp"></div>
+      </div>
+
+      <h3 class="sec">4 · Punteggio (alimenta il bias) — "Auto" usa i dati scaricati</h3>
+      <div class="grid3">
+        <div class="fld"><label>Ciclo / tono banca</label><select data-sc="tone" data-num="1">
+          <option value="auto" selected>Auto</option><option value="2">+2 Molto hawkish</option><option value="1">+1 Hawkish</option><option value="0">0 Neutra</option><option value="-1">−1 Dovish</option><option value="-2">−2 Molto dovish</option></select></div>
+        <div class="fld"><label>Dati (auto: tendenza inflazione)</label><select data-sc="surprise" data-num="1">
+          <option value="auto" selected>Auto</option><option value="1">+1 Sopra le attese</option><option value="0">0 In linea / misti</option><option value="-1">−1 Sotto le attese</option></select></div>
+        <div class="fld"><label>Repricing dei tassi (auto: 2Y a 4 settimane)</label><select data-sc="repricing" data-num="1">
+          <option value="auto" selected>Auto</option><option value="1">+1 Il mercato aggiunge rialzi / toglie tagli</option><option value="0">0 Stabile</option><option value="-1">−1 Il mercato aggiunge tagli / toglie rialzi</option></select></div>
+      </div>
+      <div class="fld" style="margin-top:12px;"><label>Note</label><textarea data-sc="notes"></textarea></div>
+      <div style="margin-top:12px;"><button class="app-refresh-btn primary" id="scheda-save">Salva scheda</button><span class="save-note" id="scheda-save-note"></span></div>
+    </div>
+
+    <div class="panel">
+      <h2>Le otto valute a colpo d'occhio</h2>
+      <div class="sub">Punteggio macro attuale dalle tue schede (−4 … +4) e frase «la banca vuole vedere».</div>
+      <div id="schede-overview"></div>
+    </div>
+  </section>
+
+  <!-- TAB 6: routine, checklist, 8 casi -->
+  <section id="tab-metodo">
+    <div class="panel">
+      <h2>Calendario della settimana</h2>
+      <div class="sub">Eventi ad impatto alto e medio delle 8 valute, con consenso e precedente (fonte ForexFactory). La sorpresa è effettivo − consenso: guarda soprattutto quelli rossi.</div>
+      <div id="week-calendar"></div>
+    </div>
+    <div class="panel">
+      <h2>Routine settimanale</h2>
+      <div class="sub">Circa due ore a settimana, più dieci minuti dopo ogni dato importante. Le spunte si azzerano ogni lunedì.</div>
+      <div class="checks" id="routine-checks"></div>
+    </div>
+    <div class="panel">
+      <h2>Dopo ogni dato</h2>
+      <div class="sub">Sorpresa = effettivo − consenso. Il mercato reagisce alla distanza tra il dato e ciò che si aspettava, e soprattutto a come cambia il percorso dei tassi.</div>
+      <div class="grid3" id="surprise-calc">
+        <div class="fld"><label>Precedente (annunciato)</label><input type="number" step="any" id="sc-prev"></div>
+        <div class="fld"><label>Precedente rivisto</label><input type="number" step="any" id="sc-rev"></div>
+        <div class="fld"><label>Consenso</label><input type="number" step="any" id="sc-cons"></div>
+        <div class="fld"><label>Effettivo</label><input type="number" step="any" id="sc-act"></div>
+        <div class="fld" style="grid-column: span 2;"><label>Risultato</label><div id="sc-out" class="info-box" style="margin:0;">Inserisci i valori.</div></div>
+      </div>
+      <h3 class="sec">Checklist</h3>
+      <div class="checks" id="after-data-checks"></div>
+    </div>
+    <div class="panel">
+      <h2>Otto situazioni da riconoscere</h2>
+      <div class="sub">Quando il mercato sembra fare il contrario, cerca il caso tipico. Se nessuno lo spiega: riduci e osserva.</div>
+      <div class="case-grid" id="eight-cases"></div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+// ordine convenzionale forex: EUR > GBP > AUD > NZD > USD > CAD > CHF > JPY
+const MAJORS = ["EUR","GBP","AUD","NZD","USD","CAD","CHF","JPY"];
+// le bandiere emoji su Windows diventano lettere ("EU", "US"): usiamo un
+// quadratino colorato per valuta + il codice in monospace
+const CCY_COLOR = {EUR:"#5b8def", GBP:"#c06bd6", AUD:"#e0a23b", NZD:"#3fb7b0", USD:"#4fbf7a", CAD:"#e35d5d", CHF:"#d8d4cc", JPY:"#ef7f9b"};
+const FLAGS = Object.fromEntries(Object.entries(CCY_COLOR).map(([c,col])=>[c, `<span class="ccy" style="--c:${col}">${c}</span>`]));
+let COT_DATA = null;
+let currentCotPair = null;
+let currentCotPeriod = 'all'; // 'all' | '1y' | '6m'
+const COT_PERIOD_WEEKS = { '6m': 26, '1y': 52, 'all': null };
+
+// --- Tabs ---
+// indicatore a pillola che scivola sotto la tab attiva
+const tabsNav = document.querySelector('nav.tabs');
+const tabPill = document.createElement('span');
+tabPill.className = 'tab-pill';
+tabsNav.prepend(tabPill);
+function moveTabPill(){
+  const a = tabsNav.querySelector('button.active');
+  if(!a) return;
+  tabPill.style.left = a.offsetLeft + 'px';
+  tabPill.style.width = a.offsetWidth + 'px';
+}
+// numera i blocchi di una sezione per l'entrata "a cascata"
+function stagger(section){
+  let i = 0;
+  section.querySelectorAll(':scope > .panel, :scope > .home-head, :scope > h3.sec, :scope > .home-cols > .panel, .pcard, .rank-row')
+    .forEach(el=>{ el.style.setProperty('--i', Math.min(i++, 12)); });
+}
+document.querySelectorAll('nav.tabs button').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    if(btn.classList.contains('active')) return;
+    document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('section').forEach(s=>s.classList.remove('active'));
+    btn.classList.add('active');
+    const sec = document.getElementById('tab-'+btn.dataset.tab);
+    document.querySelectorAll('section').forEach(s=>s.classList.remove('settled'));
+    stagger(sec);
+    sec.classList.add('active');
+    clearTimeout(window._settleT);
+    window._settleT = setTimeout(()=>sec.classList.add('settled'), 1400);
+    moveTabPill();
+    window.scrollTo({top:0, behavior:'smooth'});
+    if(btn.dataset.tab === 'home') countUpKpis();
+  });
+});
+window.addEventListener('resize', moveTabPill);
+if(document.fonts && document.fonts.ready) document.fonts.ready.then(moveTabPill);
+requestAnimationFrame(moveTabPill);
+
+// numeri della home che salgono fino al valore
+function countUpKpis(){
+  document.querySelectorAll('#home-sub .kpi b').forEach(b=>{
+    const node = b.firstChild; if(!node || node.nodeType !== 3) return;
+    const target = parseInt(node.textContent, 10); if(isNaN(target)) return;
+    const t0 = performance.now(), dur = 900;
+    const step = now=>{
+      const p = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - p, 3);
+      node.textContent = Math.round(target * e);
+      if(p < 1) requestAnimationFrame(step);
+    };
+    node.textContent = '0';
+    requestAnimationFrame(step);
+  });
+}
+
+// barra della finestra: pulsanti (solo dentro l'app desktop)
+function initTitlebar(){
+  const api = window.pywebview && window.pywebview.api;
+  if(!api){ document.body.classList.add('browser'); return; }
+  document.body.classList.remove('browser');
+  const H = document.documentElement;
+  const animOn = ()=>!document.body.classList.contains('no-anim');
+  const winIn = ()=>{ if(!animOn()) return; H.classList.remove('win-in'); void H.offsetWidth; H.classList.add('win-in'); setTimeout(()=>H.classList.remove('win-in'), 400); };
+  document.getElementById('tb-min').onclick = ()=>{
+    H.dataset.wasMin = '1';
+    if(!animOn()){ api.win_minimize(); return; }
+    H.classList.add('win-out');
+    setTimeout(()=>{ api.win_minimize(); setTimeout(()=>H.classList.remove('win-out'), 150); }, 190);
+  };
+  // quando la finestra torna visibile (da icona) rientra con l'animazione
+  document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) winIn(); });
+  window.addEventListener('focus', ()=>{ if(H.dataset.wasMin){ delete H.dataset.wasMin; winIn(); } });
+  document.getElementById('tb-close').onclick = ()=>api.win_close();
+  const toggle = ()=>{ api.win_toggle_maximize(); setTimeout(winIn, 30); };
+  document.getElementById('tb-max').onclick = toggle;
+  document.getElementById('titlebar').addEventListener('dblclick', e=>{ if(!e.target.closest('.tb-btn')) toggle(); });
+}
+if(!window.pywebview) document.body.classList.add('browser');
+
+// impostazioni (salvate nel file macro_journal.json + copia locale per applicarle subito)
+try{ if(localStorage.getItem('noAnim') === '1') document.body.classList.add('no-anim');
+     if(localStorage.getItem('theme') === 'light') document.documentElement.classList.add('light'); }catch(e){}
+function applyTheme(t){
+  document.documentElement.classList.toggle('light', t === 'light');
+  document.querySelectorAll('#set-theme button').forEach(b=>b.classList.toggle('on', b.dataset.t === t));
+  try{ localStorage.setItem('theme', t); }catch(e){}
+}
+function applyAnim(on){
+  document.body.classList.toggle('no-anim', !on);
+  if(!on){ const i = document.getElementById('intro'); if(i) i.remove(); }
+  try{ localStorage.setItem('noAnim', on ? '0' : '1'); }catch(e){}
+}
+function initSettings(){
+  MACRO.settings = MACRO.settings || {};
+  const on = MACRO.settings.animations !== false;
+  const cb = document.getElementById('set-anim');
+  cb.checked = on; applyAnim(on);
+  applyTheme(MACRO.settings.theme || 'dark');
+  document.querySelectorAll('#set-theme button').forEach(b=>b.onclick = ()=>{
+    MACRO.settings.theme = b.dataset.t; applyTheme(b.dataset.t); saveMacro();
+  });
+  const sh = document.getElementById('set-shared'), shNote = document.getElementById('set-shared-note');
+  sh.value = MACRO.settings.shared || '';
+  const paintSource = ()=>{
+    document.querySelectorAll('#set-source button').forEach(b=>b.classList.toggle('on', b.dataset.s === dataSource()));
+    sh.style.display = dataSource() === 'online' ? '' : 'none';
+  };
+  window.setDataSource = async (src)=>{
+    MACRO.settings.source = src; paintSource(); await saveMacro();
+    shNote.textContent = 'Carico…'; await loadDashboardData();
+    shNote.textContent = src === 'local' ? 'Dati calcolati da questo PC.' : !sharedRepo() ? 'Scrivi il repository qui sopra.' : SHARED_ON ? 'Collegato ✓' : 'Non raggiungibile: ' + (SHARED_INFO?.error || '');
+    toast('info', src === 'online' ? 'Fonte dati: Online (GitHub)' : 'Fonte dati: Locale (questo PC)', shNote.textContent);
+  };
+  document.querySelectorAll('#set-source button').forEach(b=>b.onclick = ()=>setDataSource(b.dataset.s));
+  paintSource();
+  sh.onchange = async ()=>{
+    MACRO.settings.shared = sh.value.trim(); await saveMacro();
+    shNote.textContent = 'Carico…'; await loadDashboardData();
+    shNote.textContent = !MACRO.settings.shared ? 'Calcolo su questo PC.' : SHARED_ON ? 'Collegato ✓' : 'Non raggiungibile: ' + (SHARED_INFO?.error || '');
+  };
+  const dc = document.getElementById('set-discord'), note = document.getElementById('set-discord-note');
+  dc.value = MACRO.settings.discord || '';
+  dc.onchange = ()=>{ MACRO.settings.discord = dc.value.trim(); saveMacro(); note.textContent = MACRO.settings.discord ? 'Salvato.' : 'Avvisi disattivati.'; };
+  document.getElementById('set-discord-test').onclick = async ()=>{
+    MACRO.settings.discord = dc.value.trim(); saveMacro();
+    const api = window.pywebview && window.pywebview.api;
+    if(!api || !api.notify_discord){ note.textContent = 'Funziona solo dentro l\'app.'; return; }
+    note.textContent = 'Invio…';
+    const r = await api.notify_discord(MACRO.settings.discord, {embeds:[{title:'✅ Collegato', description:'Da ora qui arrivano i passaggi 2/3 ↔ 3/3.', color:0x8b93ff}]});
+    note.textContent = r && r.ok ? 'Inviato: controlla il canale.' : 'Errore: ' + (r && r.error);
+  };
+  cb.onchange =()=>{ MACRO.settings.animations = cb.checked; applyAnim(cb.checked); saveMacro(); };
+  const btn = document.getElementById('tb-settings'), menu = document.getElementById('tb-menu');
+  // fuori dalla barra trascinabile, altrimenti il campo di testo non prende il clic
+  document.body.appendChild(menu);
+  btn.onclick = e=>{ e.stopPropagation(); menu.classList.toggle('open'); };
+  document.addEventListener('click', e=>{ if(!e.target.closest('.tb-set') && !e.target.closest('#tb-menu')) menu.classList.remove('open'); });
+}
+
+// fine intro: da qui in poi niente ritardo iniziale sulle animazioni
+setTimeout(()=>{
+  document.body.classList.add('ready');
+  const intro = document.getElementById('intro'); if(intro) intro.remove();
+  moveTabPill();
+}, 1600);
+// dopo l'entrata iniziale la sezione è "ferma": i refresh dei dati non rianimano
+setTimeout(()=>{ document.querySelector('section.active')?.classList.add('settled'); }, 3000);
+
+function fmtTime(iso){
+  if(!iso) return '—';
+  const d = new Date(iso);
+  return d.toLocaleString('it-IT', {dateStyle:'medium', timeStyle:'short'});
+}
+
+function fmtDateOnly(dateStr){
+  if(!dateStr) return '—';
+  const d = new Date(dateStr + 'T00:00:00');
+  return d.toLocaleDateString('it-IT', {day:'2-digit', month:'short', year:'numeric'});
+}
+
+function emptyMsg(msg){
+  return `<div class="empty-msg">${msg}</div>`;
+}
+
+// ---------------------------------------------------------------------------
+// Avvio
+// ---------------------------------------------------------------------------
+
+async function boot(){
+  initTitlebar();
+  await loadMacro();
+  initSettings();
+  initMethodUi();
+  loadDashboardData();
+}
+
+// ---------------------------------------------------------------------------
+// Rendering comune (righe di classifica riusate da valute/coppie/paesi)
+// ---------------------------------------------------------------------------
+
+const HOT_THRESHOLD = 75; // "caldo" = >=75% da un lato (<=25% dall'altro)
+function isHotSentiment(longPct){
+  return longPct >= HOT_THRESHOLD || longPct <= (100 - HOT_THRESHOLD);
+}
+
+function rankRow(rank, label, longPct, flag, sourceNote){
+  const s = Math.max(0, Math.min(100, longPct));
+  const bull = s >= 50;
+  const hot = isHotSentiment(s);
+  return `
+    <div class="rank-row${hot ? ' hot' : ''}">
+      <div class="rank-num">#${rank}</div>
+      <div class="rank-bar-wrap">
+        <div class="rank-pct">
+          <span class="rank-name">${flag ? flag : label}${hot ? '<span class="hot-fire" title="Sentiment estremo (≥75% da un lato)">ESTREMO</span>' : ''}${sourceNote ? ` <span style="color:var(--faint); font-weight:400; font-size:11.5px;">${sourceNote}</span>` : ''}</span>
+          <span>${s.toFixed(0)}% BUY / ${(100-s).toFixed(0)}% SELL</span>
+        </div>
+        <div class="rank-track">
+          <div class="rank-fill" style="width:${s}%"></div>
+        </div>
+      </div>
+      <div class="badge ${bull ? 'bull' : 'bear'}">${bull ? 'BUY BIAS' : 'SELL BIAS'}</div>
+    </div>`;
+}
+
+function sourceLabel(source){
+  if(source === 'myfxbook') return 'myfxbook';
+  if(source === 'aggregate') return 'media multi-broker';
+  return null;
+}
+
+function renderSentimentTabs(){
+  const curList = document.getElementById('currency-list');
+  const pairList = document.getElementById('pair-list');
+  const sentiment = COT_DATA?.sentiment;
+
+  if(!sentiment || !sentiment.pairs || !Object.keys(sentiment.pairs).length){
+    curList.innerHTML = emptyMsg('Nessun dato sentiment. Premi "↻ Sentiment".');
+    pairList.innerHTML = emptyMsg('Nessun dato disponibile.');
+    return;
+  }
+
+  const curRows = MAJORS.filter(c=>sentiment.currencies[c]).map(c=>({code:c, long:sentiment.currencies[c].long}));
+  curRows.sort((a,b)=>b.long-a.long);
+  curList.innerHTML = curRows.map((r,i)=>rankRow(i+1, r.code, r.long, FLAGS[r.code])).join('');
+
+  const pairRows = Object.keys(sentiment.pairs).map(p=>({
+    label: p.slice(0,3)+'/'+p.slice(3),
+    long: sentiment.pairs[p].long,
+    source: sentiment.pairs[p].source
+  }));
+  pairRows.sort((a,b)=>b.long-a.long);
+  pairList.innerHTML = pairRows.map((r,i)=>rankRow(i+1, r.label, r.long, null, sourceLabel(r.source))).join('');
+
+  document.getElementById('sentiment-generated-at').textContent =
+    'Sentiment aggiornato: ' + fmtTime(sentiment.generated_at);
+  document.getElementById('status-dot').className = 'ok';
+  document.getElementById('status-text').textContent =
+    'sentiment: FXSSI (multi-broker) — ' + Object.keys(sentiment.pairs).length + ' pair, aggiornato ' + fmtTime(sentiment.generated_at);
+}
+
+// --- COT ---
+function zoneOf(v){
+  if(v>80) return {c:'buy-forte', label:'BUY FORTE'};
+  if(v>50) return {c:'buy-debole', label:'BUY DEBOLE'};
+  if(v>20) return {c:'sell-debole', label:'SELL DEBOLE'};
+  return {c:'sell-forte', label:'SELL FORTE'};
+}
+
+// XAUUSD resta all'inizio (con l'oro), SP500 e NASDAQ vanno in coda, dopo
+// l'ultimo pair valutario (CHF/JPY)
+const COT_LEADING_INSTRUMENTS = ["XAUUSD"];
+const COT_TRAILING_INSTRUMENTS = ["SP500", "NASDAQ"];
+const COT_INSTRUMENTS = [...COT_LEADING_INSTRUMENTS, ...COT_TRAILING_INSTRUMENTS];
+
+function getCotSeries(key){
+  if(COT_INSTRUMENTS.includes(key)) return COT_DATA?.cot?.by_instrument?.[key];
+  return COT_DATA?.cot?.by_pair?.[key];
+}
+
+function cotLabel(key){
+  return COT_INSTRUMENTS.includes(key) ? key : (key.slice(0,3) + '/' + key.slice(3));
+}
+
+function renderCotPairSelect(){
+  const wrap = document.getElementById('cot-pair-select');
+  const pairCot = COT_DATA?.cot?.by_pair || {};
+  const instrumentCot = COT_DATA?.cot?.by_instrument || {};
+  const sentimentPairs = COT_DATA?.sentiment?.pairs || {};
+  const leadingKeys = COT_LEADING_INSTRUMENTS.filter(k => instrumentCot[k] && instrumentCot[k].length);
+  const trailingKeys = COT_TRAILING_INSTRUMENTS.filter(k => instrumentCot[k] && instrumentCot[k].length);
+  const keys = [...leadingKeys, ...Object.keys(pairCot), ...trailingKeys];
+  if(!keys.length){ wrap.innerHTML=''; return; }
+  if(!currentCotPair || !keys.includes(currentCotPair)) currentCotPair = keys[0];
+  wrap.innerHTML = keys.map(k=>{
+    const s = sentimentPairs[k];
+    const hot = s && isHotSentiment(s.long);
+    return `<button data-pair="${k}" class="${k===currentCotPair?'active':''}${hot?' hot':''}" title="${hot ? 'Sentiment estremo su questo pair' : ''}">${cotLabel(k)}</button>`;
+  }).join('');
+  wrap.querySelectorAll('button').forEach(b=>{
+    b.addEventListener('click', ()=>{ currentCotPair = b.dataset.pair; renderCot(); });
+  });
+}
+
+function renderCotPeriodSelect(){
+  document.querySelectorAll('#cot-period-select button').forEach(b=>{
+    b.classList.toggle('active', b.dataset.period === currentCotPeriod);
+  });
+}
+document.querySelectorAll('#cot-period-select button').forEach(b=>{
+  b.addEventListener('click', ()=>{
+    currentCotPeriod = b.dataset.period;
+    renderCot();
+  });
+});
+
+function filterSeriesByPeriod(series, period){
+  const weeks = COT_PERIOD_WEEKS[period];
+  if(!weeks) return series; // 'all' -> nessun taglio
+  return series.slice(-weeks);
+}
+
+function renderCot(){
+  renderCotPairSelect();
+  renderCotPeriodSelect();
+  const fullSeries = getCotSeries(currentCotPair);
+  const isInstrument = COT_INSTRUMENTS.includes(currentCotPair);
+  const currentBox = document.getElementById('cot-current');
+  const svg = document.getElementById('cot-chart');
+  const labelTop = document.getElementById('cot-label-top');
+  const labelBottom = document.getElementById('cot-label-bottom');
+  const tooltip = document.getElementById('cot-tooltip');
+  const hasAnyCotData = !!(COT_DATA?.cot?.by_pair || COT_DATA?.cot?.by_instrument);
+
+  if(!currentCotPair || !fullSeries || fullSeries.length===0){
+    svg.innerHTML = '';
+    labelTop.textContent = '';
+    labelBottom.textContent = '';
+    if(tooltip) tooltip.classList.remove('visible');
+    currentBox.innerHTML = hasAnyCotData ? '' : emptyMsg('Nessun dato COT. Premi "↻ COT" oppure esegui python cot_fetcher.py.');
+    renderPairSentimentPanel(currentCotPair);
+    renderTvChart(currentCotPair);
+    return;
+  }
+
+  const label = cotLabel(currentCotPair);
+  if(isInstrument){
+    labelTop.textContent = currentCotPair;
+    labelBottom.textContent = '';
+  } else {
+    labelTop.textContent = currentCotPair.slice(0,3);
+    labelBottom.textContent = currentCotPair.slice(3);
+  }
+
+  const last = fullSeries[fullSeries.length-1];
+  const z = zoneOf(last.bias);
+  currentBox.innerHTML = `
+    <span class="zone ${z.c}">${z.label}</span>
+    <span class="val">${label} — bias ${last.bias.toFixed(1)}/100 — settimana ${last.date}</span>
+  `;
+
+  const series = filterSeriesByPeriod(fullSeries, currentCotPeriod);
+  drawCotChart(svg, series);
+
+  renderPairSentimentPanel(currentCotPair);
+  renderTvChart(currentCotPair);
+}
+
+// ---------------------------------------------------------------------------
+// Grafico TradingView (sincronizzato col pair COT selezionato)
+// ---------------------------------------------------------------------------
+
+let tvScriptLoading = false;
+let tvWidgetInstance = null;
+let tvCurrentSymbol = null;
+
+function tvSymbolFor(pair){
+  if(pair === 'XAUUSD') return 'OANDA:XAUUSD';
+  if(pair === 'SP500') return 'OANDA:SPX500USD';   // "US 500 Index Cash" su TradingView
+  if(pair === 'NASDAQ') return 'OANDA:NAS100USD';  // "US 100 Cash CFD" su TradingView
+  if(pair && pair.length === 6) return 'OANDA:' + pair;
+  return 'OANDA:EURUSD';
+}
+
+function buildTvWidget(symbol){
+  const container = document.getElementById('tv-chart-container');
+  container.innerHTML = ''; // pulisce il grafico precedente prima di ricrearlo
+  tvCurrentSymbol = symbol;
+  tvWidgetInstance = new TradingView.widget({
+    autosize: true,
+    symbol: symbol,
+    interval: '5', // M5 all'apertura
+    timezone: 'Etc/UTC',
+    theme: 'light',
+    style: '1',
+    locale: 'it',
+    enable_publishing: false,
+    allow_symbol_change: false,
+    hide_side_toolbar: false,
+    container_id: 'tv-chart-container',
+    // VWAP preimpostato (non quello dei volumi). Le impostazioni fini
+    // (anchor Week, bande 1/2/3) il widget gratuito non le espone via
+    // config: vanno confermate a mano la prima volta dall'icona
+    // dell'indicatore. Nota: il widget gratuito di TradingView non offre
+    // un modo per cambiare simbolo senza ricreare il grafico, quindi ad
+    // ogni cambio pair anche gli indicatori aggiunti a mano vanno
+    // riapplicati (limite del widget, non nostro).
+    studies: [
+      "VWAP@tv-basicstudies"
+    ],
+    overrides: {
+      "paneProperties.background": "#FFFFFF",
+      "mainSeriesProperties.candleStyle.upColor": "#2962FF",
+      "mainSeriesProperties.candleStyle.downColor": "#FF6D00",
+      "mainSeriesProperties.candleStyle.borderUpColor": "#2962FF",
+      "mainSeriesProperties.candleStyle.borderDownColor": "#FF6D00",
+      "mainSeriesProperties.candleStyle.wickUpColor": "#2962FF",
+      "mainSeriesProperties.candleStyle.wickDownColor": "#FF6D00",
+    },
+  });
+}
+
+function renderTvChart(pair){
+  const titleEl = document.getElementById('tv-chart-title');
+  if(!pair){ titleEl.textContent = '—'; return; }
+  titleEl.textContent = cotLabel(pair);
+  const symbol = tvSymbolFor(pair);
+
+  if(symbol === tvCurrentSymbol && tvWidgetInstance){
+    return; // stesso simbolo di prima: non serve ricreare nulla
+  }
+
+  if(window.TradingView){
+    buildTvWidget(symbol);
+    return;
+  }
+  if(tvScriptLoading){
+    setTimeout(()=>renderTvChart(pair), 300);
+    return;
+  }
+  tvScriptLoading = true;
+  const script = document.createElement('script');
+  script.src = 'https://s3.tradingview.com/tv.js';
+  script.onload = ()=>{ buildTvWidget(symbol); };
+  script.onerror = ()=>{
+    document.getElementById('tv-chart-container').innerHTML =
+      emptyMsg('Impossibile caricare il grafico TradingView: verifica la connessione a internet.');
+  };
+  document.head.appendChild(script);
+}
+
+function renderPairSentimentPanel(pair){
+  const titleEl = document.getElementById('pair-sentiment-title');
+  const content = document.getElementById('pair-sentiment-content');
+  if(!pair){ titleEl.textContent = '—'; content.innerHTML = ''; return; }
+
+  const label = cotLabel(pair);
+  titleEl.textContent = label;
+
+  const data = COT_DATA?.sentiment?.pairs?.[pair];
+  if(!data){
+    content.innerHTML = emptyMsg(`Nessun dato sentiment per ${label} (FXSSI non lo copre, o serve premere "↻ Sentiment"). Prova un'altra coppia.`);
+    return;
+  }
+
+  content.innerHTML = `<div class="rank-list">${rankRow(1, label, data.long, null, sourceLabel(data.source))}</div>`;
+}
+
+function drawCotChart(svg, series){
+  const W = 900, H = 300, padL = 34, padR = 10, padT = 34, padB = 22;
+  const innerW = W - padL - padR, innerH = H - padT - padB;
+  const n = series.length;
+
+  const x = i => padL + (innerW * i / Math.max(1, n-1));
+  const y = v => padT + innerH * (1 - v/100);
+
+  const bands = [
+    {from:80, to:100, color:'rgba(52,211,153,0.10)'},
+    {from:50, to:80,  color:'rgba(52,211,153,0.04)'},
+    {from:20, to:50,  color:'rgba(251,113,133,0.04)'},
+    {from:0,  to:20,  color:'rgba(251,113,133,0.10)'},
+  ];
+
+  let svgParts = [];
+  bands.forEach(b=>{
+    svgParts.push(`<rect x="${padL}" y="${y(b.to)}" width="${innerW}" height="${y(b.from)-y(b.to)}" fill="${b.color}"></rect>`);
+  });
+  [20,50,80].forEach(v=>{
+    svgParts.push(`<line x1="${padL}" x2="${W-padR}" y1="${y(v)}" y2="${y(v)}" stroke="rgba(255,255,255,0.10)" stroke-width="1" stroke-dasharray="3,4"></line>`);
+    svgParts.push(`<text x="${padL-6}" y="${y(v)+3}" fill="#626b8a" font-size="9.5" text-anchor="end" font-family="monospace">${v}</text>`);
+  });
+
+  const points = series.map((p,i)=> `${x(i)},${y(p.bias)}`).join(' ');
+  svgParts.push(`<polyline points="${points}" fill="none" stroke="#8b93ff" stroke-width="2.5" stroke-linejoin="round"></polyline>`);
+
+  const lastIdx = n-1;
+  svgParts.push(`<circle cx="${x(lastIdx)}" cy="${y(series[lastIdx].bias)}" r="5" fill="#8b93ff" stroke="#0a0e1c" stroke-width="2"></circle>`);
+
+  // etichette date sull'asse x: poche e ben distanziate, sempre prima/ultima incluse
+  const nLabels = Math.min(6, n);
+  const labelIdx = new Set();
+  for(let k=0;k<nLabels;k++){
+    labelIdx.add(Math.round(k * (n-1) / Math.max(1,nLabels-1)));
+  }
+  [...labelIdx].sort((a,b)=>a-b).forEach(i=>{
+    svgParts.push(`<text x="${x(i)}" y="${H-6}" fill="#626b8a" font-size="9.5" text-anchor="middle" font-family="monospace">${series[i].date}</text>`);
+  });
+
+  // linea verticale + punto guida per l'hover (nascosti finché il mouse non passa sopra)
+  svgParts.push(`<line id="cot-hover-line" x1="${padL}" x2="${padL}" y1="${padT}" y2="${H-padB}" stroke="rgba(255,255,255,0.25)" stroke-width="1" stroke-dasharray="2,3" style="opacity:0"></line>`);
+  svgParts.push(`<circle id="cot-hover-dot" cx="0" cy="0" r="4.5" fill="#0a0e1c" stroke="#8b93ff" stroke-width="2.5" style="opacity:0"></circle>`);
+  // rettangolo trasparente sopra tutto: cattura il mouse su tutta l'area del grafico
+  svgParts.push(`<rect id="cot-hover-capture" x="${padL}" y="0" width="${innerW}" height="${H}" fill="transparent"></rect>`);
+
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.innerHTML = svgParts.join('');
+
+  attachCotHover(svg, series, { W, H, padL, innerW, x, y });
+}
+
+function attachCotHover(svg, series, geo){
+  const { W, H, padL, innerW, x, y } = geo;
+  const n = series.length;
+  const tooltip = document.getElementById('cot-tooltip');
+  const wrap = svg.closest('.cot-chart-wrap');
+  const capture = svg.querySelector('#cot-hover-capture');
+  const hoverLine = svg.querySelector('#cot-hover-line');
+  const hoverDot = svg.querySelector('#cot-hover-dot');
+  if(!capture || !tooltip || !wrap) return;
+
+  function indexFromEvent(evt){
+    const rect = svg.getBoundingClientRect();
+    if(rect.width === 0) return 0;
+    const mx = (evt.clientX - rect.left) * (W / rect.width);
+    const t = (mx - padL) / innerW;
+    return Math.max(0, Math.min(n-1, Math.round(t * (n-1))));
+  }
+
+  function onMove(evt){
+    const idx = indexFromEvent(evt);
+    const p = series[idx];
+    if(!p) return;
+
+    const svgRect = svg.getBoundingClientRect();
+    const wrapRect = wrap.getBoundingClientRect();
+    const scaleX = svgRect.width / W, scaleY = svgRect.height / H;
+
+    hoverLine.setAttribute('x1', x(idx));
+    hoverLine.setAttribute('x2', x(idx));
+    hoverLine.style.opacity = 1;
+    hoverDot.setAttribute('cx', x(idx));
+    hoverDot.setAttribute('cy', y(p.bias));
+    hoverDot.style.opacity = 1;
+
+    const left = (svgRect.left - wrapRect.left) + x(idx) * scaleX;
+    const top = (svgRect.top - wrapRect.top) + y(p.bias) * scaleY;
+    tooltip.style.left = Math.round(left) + 'px';
+    tooltip.style.top = Math.round(top - 12) + 'px';
+    tooltip.innerHTML = `<div class="tt-date">Report del ${fmtDateOnly(p.date)}</div><div class="tt-val">bias ${p.bias.toFixed(1)}/100</div>`;
+    tooltip.classList.add('visible');
+  }
+
+  function onLeave(){
+    hoverLine.style.opacity = 0;
+    hoverDot.style.opacity = 0;
+    tooltip.classList.remove('visible');
+  }
+
+  capture.addEventListener('mousemove', onMove);
+  capture.addEventListener('mouseleave', onLeave);
+}
+
+// ---------------------------------------------------------------------------
+// Caricamento dati + pulsanti di aggiornamento
+// ---------------------------------------------------------------------------
+
+async function loadDashboardData(){
+  try{
+    const shared = await loadShared();
+    if(shared){
+      COT_DATA = shared.data;
+    } else {
+      const res = await fetch('sentiment_data.json', {cache:'no-store'});
+      if(!res.ok) throw new Error('HTTP '+res.status);
+      COT_DATA = await res.json();
+    }
+    renderCot();
+    renderSentimentTabs();
+    renderBiasAll();
+    toastNewData();
+  }catch(err){
+    document.getElementById('cot-current').innerHTML =
+      emptyMsg(`Non riesco a caricare sentiment_data.json (${err.message}).`);
+  }
+}
+
+const refreshCotBtn = document.getElementById('refresh-cot-btn');
+async function refreshCotData(){
+  if(!window.pywebview || !window.pywebview.api){
+    alert('L\'aggiornamento automatico funziona solo dentro l\'app desktop.\nIn locale: esegui "python cot_fetcher.py" nella cartella e poi ricarica questa pagina.');
+    return;
+  }
+  const original = refreshCotBtn.textContent;
+  refreshCotBtn.disabled = true;
+  refreshCotBtn.textContent = 'Aggiornamento in corso...';
+  try{
+    const result = await window.pywebview.api.refresh_cot();
+    if(result && result.ok){
+      await loadDashboardData();
+      refreshCotBtn.textContent = 'Aggiornato ✓';
+    } else {
+      refreshCotBtn.textContent = 'Errore: ' + (result && result.error ? result.error : 'sconosciuto');
+    }
+  }catch(err){
+    refreshCotBtn.textContent = 'Errore: ' + err.message;
+  }
+  setTimeout(()=>{ refreshCotBtn.disabled = false; refreshCotBtn.textContent = original; }, 3000);
+}
+refreshCotBtn.addEventListener('click', refreshCotData);
+
+const refreshSentimentBtn = document.getElementById('refresh-sentiment-btn');
+async function refreshSentimentData(){
+  if(!window.pywebview || !window.pywebview.api){
+    alert('L\'aggiornamento automatico funziona solo dentro l\'app desktop.');
+    return;
+  }
+  const original = refreshSentimentBtn.textContent;
+  refreshSentimentBtn.disabled = true;
+  refreshSentimentBtn.textContent = 'Aggiornamento in corso...';
+  try{
+    const result = await window.pywebview.api.refresh_sentiment();
+    if(result && result.ok){
+      await loadDashboardData();
+      refreshSentimentBtn.textContent = 'Aggiornato ✓';
+    } else {
+      refreshSentimentBtn.textContent = 'Errore: ' + (result && result.error ? result.error : 'sconosciuto');
+    }
+  }catch(err){
+    refreshSentimentBtn.textContent = 'Errore: ' + err.message;
+  }
+  setTimeout(()=>{ refreshSentimentBtn.disabled = false; refreshSentimentBtn.textContent = original; }, 3000);
+}
+refreshSentimentBtn.addEventListener('click', refreshSentimentData);
+
+// ===========================================================================
+// METODO MACRO (da "Il Grande Libro del Forex Macroeconomico", D. Radicia)
+// Dati statici per valuta (cap. 21-29, App. A) + schede/tesi dell'utente.
+// ===========================================================================
+
+const CUR_INFO = {
+  USD:{bank:'Federal Reserve', report:'Summary of Economic Projections (dot plot)', data:'PCE core, CPI, NFP, disoccupazione', ext:'Liquidità globale', risk:'Il dollaro può salire in risk-off anche con dati USA mediocri, e scendere se un rallentamento fa prezzare tagli più rapidi che altrove: confronta sempre con il rischio globale e i cicli delle altre banche.', cb:'https://www.federalreserve.gov', stat:'https://www.bls.gov', commodity:null},
+  EUR:{bank:'BCE', report:'Staff Macroeconomic Projections', data:'HICP headline e core, servizi, salari negoziati', ext:'Energia importata', risk:'Spread sovrani (Germania, Francia, Italia, periferia): la frammentazione dei mercati obbligazionari può pesare sull\'euro anche con dati aggregati buoni.', cb:'https://www.ecb.europa.eu', stat:'https://ec.europa.eu/eurostat', commodity:'Gas/energia (importatore: rincari = negativo)'},
+  GBP:{bank:'Bank of England', report:'Monetary Policy Report', data:'CPI core, servizi, salari privati, disoccupazione', ext:'Servizi e salari', risk:'Leggi la distribuzione dei voti (5-4 ≠ 9-0): la direzione dei dissenzienti conta spesso più della decisione. Attenzione anche ai conti pubblici britannici.', cb:'https://www.bankofengland.co.uk', stat:'https://www.ons.gov.uk', commodity:null},
+  JPY:{bank:'Bank of Japan', report:'Outlook Report', data:'CPI Tokyo, CPI nazionale, Shunto, Tankan', ext:'Differenziale con gli USA', risk:'Carry trade e risk-off possono dare movimenti improvvisi e violenti. Su USD/JPY guarda rendimenti USA, JGB e rischio di interventi sul cambio.', cb:'https://www.boj.or.jp', stat:'https://www.stat.go.jp', commodity:null},
+  CAD:{bank:'Bank of Canada', report:'Monetary Policy Report', data:'Employment change, disoccupazione, salari, CPI trim/median', ext:'Petrolio e Fed', risk:'Il petrolio aiuta il CAD, ma uno shock geopolitico sul petrolio può creare risk-off: verifica se sale per domanda o per offerta. Dipendenza commerciale dagli USA (dazi).', cb:'https://www.bankofcanada.ca', stat:'https://www.statcan.gc.ca', commodity:'Petrolio (sale = supporto CAD)'},
+  AUD:{bank:'Reserve Bank of Australia', report:'Statement on Monetary Policy', data:'CPI trimestrale e mensile, trimmed mean, lavoro', ext:'Cina e materie prime', risk:'Molto sensibile al risk sentiment. Per isolare le differenze locali guarda AUD/NZD; per l\'effetto dollaro globale AUD/USD.', cb:'https://www.rba.gov.au', stat:'https://www.abs.gov.au', commodity:'Minerale di ferro / Cina'},
+  NZD:{bank:'Reserve Bank of New Zealand', report:'Monetary Policy Statement', data:'CPI e lavoro trimestrali, salari, PIL', ext:'Latte, Cina e rischio', risk:'Economia piccola e ciclica: Cina, commodity e liquidità amplificano i movimenti. CPI e lavoro sono trimestrali, quindi tra un dato e l\'altro contano più i fattori esterni.', cb:'https://www.rbnz.govt.nz', stat:'https://www.stats.govt.nz', commodity:'Latticini (GDT) / Cina'},
+  CHF:{bank:'Swiss National Bank', report:'Monetary Policy Assessment', data:'CPI svizzero, inflazione importata, PIL, PMI', ext:'Bene rifugio', risk:'Controlla EUR/CHF e USD/CHF, differenziali, geopolitica e possibili interventi SNB. Gennaio 2015 insegna: col franco i movimenti estremi sono possibili.', cb:'https://www.snb.ch', stat:'https://www.bfs.admin.ch', commodity:null},
+};
+
+let MACRO = { currencies:{}, theses:{}, routine:{} };
+// le operazioni si aprono/chiudono solo dopo aver letto lo storico salvato:
+// altrimenti riaprendo l'app ne nascerebbero di doppie
+let MACRO_READY = false;
+
+async function loadMacro(){
+  try{
+    if(window.pywebview && window.pywebview.api && window.pywebview.api.load_macro){
+      const r = await window.pywebview.api.load_macro();
+      if(r && r.ok && r.data){ MACRO = Object.assign(MACRO, r.data); MACRO_READY = true; }
+    } else {
+      const s = localStorage.getItem('macro_journal');
+      if(s) MACRO = Object.assign(MACRO, JSON.parse(s));
+      MACRO_READY = true;
+    }
+  }catch(e){ console.warn('loadMacro', e); }
+  dedupeTrades();
+  MACRO.currencies = MACRO.currencies || {}; MACRO.theses = MACRO.theses || {}; MACRO.routine = MACRO.routine || {};
+}
+
+async function saveMacro(noteEl){
+  let ok = true, err = '';
+  try{
+    if(window.pywebview && window.pywebview.api && window.pywebview.api.save_macro){
+      const r = await window.pywebview.api.save_macro(macroToSave());
+      ok = !!(r && r.ok); err = r && r.error;
+    } else {
+      localStorage.setItem('macro_journal', JSON.stringify(macroToSave()));
+    }
+  }catch(e){ ok = false; err = e.message; }
+  if(noteEl){
+    noteEl.textContent = ok ? 'Salvato ' + new Date().toLocaleTimeString('it-IT') : 'Errore: ' + err;
+  }
+}
+
+function curData(c){ return MACRO.currencies[c] || (MACRO.currencies[c] = {}); }
+function autoMacro(c){ return COT_DATA?.macro?.currencies?.[c] || null; }
+// valore di un punteggio: manuale se impostato, altrimenti quello automatico
+function scorePart(c, k){
+  const d = MACRO.currencies[c] || {};
+  const v = d[k];
+  if(v !== undefined && v !== '' && v !== 'auto' && v !== null) return {v:+v, src:'manuale'};
+  const a = autoMacro(c)?.auto;
+  if(a && a[k] != null) return {v:+a[k], src:'auto'};
+  return null;
+}
+function curScore(c){
+  const parts = ['tone','surprise','repricing'].map(k=>scorePart(c,k));
+  if(parts.every(p=>p==null)) return null;
+  return parts.reduce((s,p)=>s+(p?p.v:0), 0);
+}
+// variazione del 2Y in punti percentuali (4 settimane se disponibile, altrimenti 1)
+function y2Change(c){
+  const y = autoMacro(c)?.y2;
+  if(!y) return null;
+  const bp = y.chg_4w_bp != null ? y.chg_4w_bp : y.chg_1w_bp;
+  return bp == null ? null : bp/100;
+}
+function y2Window(c){ const y = autoMacro(c)?.y2; return y && y.chg_4w_bp != null ? '4 sett.' : '1 sett.'; }
+function fmtSigned(v, dec=0){ return (v>0?'+':'') + v.toFixed(dec); }
+function cls(v){ return v>0 ? 'pos' : v<0 ? 'neg' : 'dim'; }
+
+function allPairs(){
+  const out = [];
+  for(let i=0;i<MAJORS.length;i++) for(let j=i+1;j<MAJORS.length;j++) out.push(MAJORS[i]+MAJORS[j]);
+  return out;
+}
+
+// Analisi di una coppia: dir = +1 base più forte, -1 quote più forte, 0 nessun bias
+function analyzePair(pair){
+  const A = pair.slice(0,3), B = pair.slice(3);
+  const sa = curScore(A), sb = curScore(B);
+  const macro = (sa==null || sb==null) ? null : sa - sb;
+  const dir = macro==null || macro===0 ? 0 : Math.sign(macro);
+
+  // COT (indice 0-100 sul pair: >50 = base più comprata dagli speculatori)
+  const cotSeries = COT_DATA?.cot?.by_pair?.[pair];
+  const cot = cotSeries && cotSeries.length ? cotSeries[cotSeries.length-1].bias : null;
+  const cotDir = cot==null ? 0 : cot>55 ? 1 : cot<45 ? -1 : 0;
+
+  // Sentiment retail, letto in modo contrarian
+  const sent = COT_DATA?.sentiment?.pairs?.[pair];
+  const retailLong = sent ? sent.long : null;
+  const retailDir = retailLong==null ? 0 : retailLong<=40 ? 1 : retailLong>=60 ? -1 : 0;
+
+  // Rendimenti relativi: variazione del differenziale 2Y
+  const ca = y2Change(A), cb = y2Change(B);
+  const diffChg = (ca==null || cb==null) ? null : (ca - cb);
+  const yDir = diffChg==null ? 0 : diffChg>0.02 ? 1 : diffChg<-0.02 ? -1 : 0;
+
+  // "timbro" di ogni conferma = data del dato da cui nasce (non dell'aggiornamento)
+  const ya = autoMacro(A)?.y2?.date, yb = autoMacro(B)?.y2?.date;
+  const stamps = {
+    y2: diffChg==null ? null : ([ya,yb].sort().pop()),
+    cot: cot==null ? null : cotSeries[cotSeries.length-1].date,
+    retail: retailLong==null ? null : (COT_DATA?.sentiment?.generated_at || null),
+  };
+  return {pair, A, B, sa, sb, macro, dir, cot, cotDir, retailLong, retailDir, diffChg, yDir, stamps,
+          dirs: {y2:yDir, cot:cotDir, retail:retailDir}};
+}
+
+// ---------------------------------------------------------------------------
+// Storico delle conferme: cambia SOLO quando arriva un dato nuovo.
+// Riaggiornare con gli stessi dati non tocca niente, così "prima era 3/3"
+// resta visibile finché non esce il dato successivo.
+// ---------------------------------------------------------------------------
+const AUTO_CONF_KEYS = ['y2','cot','retail'];
+
+function stampTime(s){
+  if(!s) return 0;
+  return new Date(s.length===10 ? s+'T12:00:00' : s).getTime();
+}
+function fmtStamp(s, withTime){
+  if(!s) return '—';
+  const d = new Date(s.length===10 ? s+'T12:00:00' : s);
+  const o = {weekday:'short', day:'numeric', month:'short'};
+  if(withTime && s.length>10){ o.hour='2-digit'; o.minute='2-digit'; }
+  return d.toLocaleString('it-IT', o);
+}
+function ageDays(s){ return s ? Math.floor((Date.now() - stampTime(s)) / 86400e3) : null; }
+function fmtAge(s){
+  const d = ageDays(s);
+  if(d==null) return '';
+  if(d<=0){ const h = Math.max(0, Math.round((Date.now()-stampTime(s))/3600e3)); return s.length>10 ? (h<1?'adesso':`${h} ore fa`) : 'oggi'; }
+  return d===1 ? 'ieri' : `${d} giorni fa`;
+}
+// il COT si riferisce al martedì ma la CFTC lo pubblica il venerdì
+function cotPublished(date){ const d = new Date(date+'T12:00:00'); d.setDate(d.getDate()+3); return d.toISOString().slice(0,10); }
+function confDataLabel(k, stamp){
+  if(!stamp) return '—';
+  if(k==='cot') return `report ${fmtStamp(stamp)} · pubbl. ${fmtStamp(cotPublished(stamp))}`;
+  if(k==='retail') return `rilevato ${fmtStamp(stamp, true)}`;
+  return `chiusura ${fmtStamp(stamp)}`;
+}
+// data "effettiva" in cui il mercato ha visto il dato (per il COT: il venerdì)
+function confSeenAt(k, stamp){ return k==='cot' && stamp ? cotPublished(stamp) : stamp; }
+
+function updateSignals(){
+  if(SHARED_ON) return;
+  MACRO.signals = MACRO.signals || {};
+  let changed = false;
+  const macroStamp = COT_DATA?.macro?.generated_at || new Date().toISOString();
+  allPairs().forEach(pair=>{
+    const r = analyzePair(pair);
+    const s = MACRO.signals[pair] || (MACRO.signals[pair] = {conf:{}, total:null});
+    const changedNow = [], changedKeys = [];
+    AUTO_CONF_KEYS.forEach(k=>{
+      const stamp = r.stamps[k], d = r.dirs[k];
+      if(!stamp) return;
+      const cur = s.conf[k];
+      if(!cur){ s.conf[k] = {d, stamp, since: stamp}; changed = true; return; }
+      if(cur.stamp === stamp) return;               // stesso dato: niente da fare
+      if(cur.d !== d){
+        s.conf[k] = {d, stamp, since: stamp, prev: {d: cur.d, since: cur.since, until: cur.stamp}};
+        changedNow.push(confSeenAt(k, stamp));
+        changedKeys.push({k, from: cur.d, to: d});
+      } else {
+        cur.stamp = stamp;                            // dato nuovo ma stessa lettura
+      }
+      changed = true;
+    });
+    const n = r.dir ? AUTO_CONF_KEYS.filter(k=>r.dirs[k]===r.dir).length : 0;
+    const ag = r.dir ? AUTO_CONF_KEYS.filter(k=>r.dirs[k]===-r.dir).length : 0;
+    const key = `${r.dir}|${n}|${ag}`;
+    const t = s.total;
+    if(!t){
+      // primo rilevamento: la situazione "parte" dal dato più recente che conferma
+      const conf = AUTO_CONF_KEYS.filter(k=>r.dir && r.dirs[k]===r.dir).map(k=>confSeenAt(k, r.stamps[k])).filter(Boolean).sort();
+      s.total = {key, dir:r.dir, n, ag, since: conf.pop() || macroStamp, first: true};
+      changed = true;
+    } else if(t.key !== key){
+      const since = changedNow.sort().pop() || macroStamp;
+      s.total = {key, dir:r.dir, n, ag, since, prev: {dir:t.dir, n:t.n, ag:t.ag, since:t.since, until: since}};
+      if(MACRO_READY) pendingEvents.push({pair, at: since, seenAt: new Date().toISOString(),
+        from: {dir:t.dir, n:t.n, ag:t.ag}, to: {dir:r.dir, n, ag}, keys: changedKeys, price: priceOf(pair)});
+      changed = true;
+    }
+    if(trackTrade(pair, r.dir, n, ag)) changed = true;
+  });
+  if(pendingEvents.length){
+    // la chiusura dell'operazione appena avvenuta (se c'è) va nel messaggio
+    pendingEvents.forEach(e=>{
+      const c = (MACRO.trades?.closed || []).slice().reverse().find(t=>t.pair===e.pair);
+      if(c && c.exitAt === (COT_DATA?.prices?.generated_at)) e.closed = {dir:c.dir, entry:c.entry, exit:c.exit, pips:c.pips};
+    });
+    MACRO.events = (MACRO.events || []).concat(pendingEvents).slice(-400);
+    pendingEvents.filter(is23).forEach(e=>{
+      const up = e.to.n === 3, d = up ? e.to.dir : e.from.dir, P = `${e.pair.slice(0,3)}/${e.pair.slice(3)}`;
+      toast(up ? 'in' : 'out-sig',
+        `${P} ${d>0?'▲ LONG':'▼ SHORT'} · ${up ? 'da 2/3 a 3/3' : 'da 3/3 a 2/3'}`,
+        up ? `Segnale di entrata${e.price!=null?' a '+e.price:''}` : `Segnale di uscita${e.closed?' · '+fmtPips(e.closed.pips)+' pips':''}`,
+        ()=>openPair(e.pair), 15000);
+    });
+    notifyDiscord(pendingEvents);
+    pendingEvents = [];
+  }
+  if(changed) saveMacro();
+}
+let pendingEvents = [];
+
+// ---------------------------------------------------------------------------
+// Dati condivisi: GitHub Actions aggiorna ogni ora data/ nel repository;
+// l'app legge da lì segnali, operazioni ed eventi (uguali per tutti).
+// ---------------------------------------------------------------------------
+let SHARED_ON = false, SHARED_INFO = null, LOCAL_HIST = null, SEEN_EVENT_IDS = null;
+function dataSource(){ return MACRO.settings?.source === 'online' ? 'online' : 'local'; }
+function sharedRepo(){ if(dataSource() !== 'online') return ''; return (MACRO.settings?.shared || '').trim().replace(/^https?:\/\/github\.com\//,'').replace(/\/$/,''); }
+function macroToSave(){ return SHARED_ON && LOCAL_HIST ? {...MACRO, ...LOCAL_HIST} : MACRO; }
+async function loadShared(){
+  const repo = sharedRepo();
+  if(!repo || !MACRO_READY){ restoreLocal(); return null; }
+  const base = `https://raw.githubusercontent.com/${repo}/main/data/`;
+  try{
+    const t = Date.now();
+    const [d, st] = await Promise.all([
+      fetch(base + 'sentiment_data.json?t=' + t, {cache:'no-store'}).then(r=>{ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); }),
+      fetch(base + 'state.json?t=' + t, {cache:'no-store'}).then(r=>{ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); }),
+    ]);
+    if(!SHARED_ON) LOCAL_HIST = {signals: MACRO.signals, trades: MACRO.trades, events: MACRO.events};
+    SHARED_ON = true;
+    MACRO.signals = st.signals || {}; MACRO.trades = st.trades || {open:{}, closed:[]}; MACRO.events = st.events || [];
+    SHARED_INFO = {ok:true, repo, updated: st.updated_at, errors: st.source_errors || {}};
+    toastSharedEvents();
+    return {data: d, state: st};
+  }catch(e){
+    SHARED_INFO = {ok:false, repo, error: e.message};
+    restoreLocal();
+    return null;
+  }
+}
+function restoreLocal(){
+  if(SHARED_ON && LOCAL_HIST){ Object.assign(MACRO, LOCAL_HIST); }
+  SHARED_ON = false;
+}
+// notifiche a comparsa per i passaggi 2/3 <-> 3/3 arrivati da GitHub
+function toastSharedEvents(){
+  const evs = (MACRO.events || []).filter(is23);
+  const id = e=>e.pair + '@' + e.at;
+  if(SEEN_EVENT_IDS){
+    evs.filter(e=>!SEEN_EVENT_IDS.has(id(e))).forEach(e=>{
+      const up = e.to.n === 3, d = up ? e.to.dir : e.from.dir, P = `${e.pair.slice(0,3)}/${e.pair.slice(3)}`;
+      toast(up ? 'in' : 'out-sig', `${P} ${d>0?'▲ LONG':'▼ SHORT'} · ${up ? 'da 2/3 a 3/3' : 'da 3/3 a 2/3'}`,
+        up ? `Segnale di entrata${e.price!=null?' a '+e.price:''}` : `Segnale di uscita${e.closed?' · '+fmtPips(e.closed.pips)+' pips':''}`,
+        ()=>openPair(e.pair), 15000);
+    });
+  }
+  SEEN_EVENT_IDS = new Set(evs.map(id));
+}
+
+// ---------------------------------------------------------------------------
+// Notifiche a comparsa (in basso a destra)
+// ---------------------------------------------------------------------------
+function toast(kind, title, text, onClick, ms){
+  let box = document.getElementById('toasts');
+  if(!box){ box = document.createElement('div'); box.id = 'toasts'; document.body.appendChild(box); }
+  const el = document.createElement('div');
+  el.className = 'toast ' + kind;
+  el.innerHTML = `<span class="t-dot"></span><div class="t-body"><b></b><span></span></div><button class="t-x" type="button" title="Chiudi">×</button>`;
+  el.querySelector('b').textContent = title;
+  el.querySelector('.t-body span').textContent = text || '';
+  const close = ()=>{ el.classList.add('out'); setTimeout(()=>el.remove(), 260); };
+  el.querySelector('.t-x').onclick = e=>{ e.stopPropagation(); close(); };
+  if(onClick){ el.style.cursor = 'pointer'; el.onclick = ()=>{ onClick(); close(); }; }
+  box.appendChild(el);
+  while(box.children.length > 5) box.firstChild.remove();
+  setTimeout(close, ms || 7000);
+}
+// avvisa quando una fonte porta dati davvero nuovi (non al primo caricamento)
+let LAST_SEEN = null;
+function dataVersions(){
+  const bp = COT_DATA?.cot?.by_pair || {}, k = Object.keys(bp)[0];
+  return {
+    'Sentiment': COT_DATA?.sentiment?.generated_at || null,
+    'COT': k && bp[k].length ? bp[k][bp[k].length-1].date : null,
+    'Macro': COT_DATA?.macro?.generated_at || null,
+  };
+}
+function toastNewData(){
+  const v = dataVersions();
+  if(LAST_SEEN){
+    const nu = Object.keys(v).filter(s=>v[s] && v[s] !== LAST_SEEN[s]);
+    if(nu.length){
+      const cotNew = nu.includes('COT');
+      toast('info', `Dati aggiornati: ${nu.join(', ')}`,
+        cotNew ? `Nuovo report COT del ${fmtStamp(v.COT)}` : `Controllo delle ${new Date().toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})}`);
+    }
+  }
+  LAST_SEEN = v;
+}
+
+// ---------------------------------------------------------------------------
+// Discord: avvisa il canale quando una coppia entra o esce dal 3/3
+// (webhook impostato dalla rotellina; l'invio lo fa Python, niente CORS)
+// ---------------------------------------------------------------------------
+const isFull = s=>s && s.dir && s.n===3 && !s.ag;
+// gli unici cambi che contano: da 2/3 a 3/3 e da 3/3 a 2/3
+const is23 = e=>e.from && e.to && e.from.dir && e.to.dir && ((e.from.n===2 && e.to.n===3) || (e.from.n===3 && e.to.n===2));
+function evKind(e){
+  if(!isFull(e.from) && isFull(e.to)) return 'in';
+  if(isFull(e.from) && isFull(e.to) && e.from.dir!==e.to.dir) return 'flip';
+  if(isFull(e.from) && !isFull(e.to)) return 'out';
+  return e.to.n > e.from.n || (e.to.dir && !e.from.dir) ? 'up' : 'down';
+}
+const KEY_NAME = {y2:'Rendimenti 2Y', cot:'COT', retail:'Sentiment retail'};
+const dirWord = d=>d>0?'LONG':d<0?'SHORT':'neutra';
+function discordMessage(e){
+  const P = `${e.pair.slice(0,3)}/${e.pair.slice(3)}`, up = e.to.n === 3;
+  const k = up ? 'in' : 'out';
+  const D = dirWord(up ? e.to.dir : e.from.dir);
+  const arrow = (up ? e.to.dir : e.from.dir) > 0 ? '▲' : '▼';
+  const title = up ? `🟢 ${P} · ${arrow} ${D} · CONFERMA PIENA 3/3` : `🔴 ${P} · ${arrow} ${D} · PERDE UNA CONFERMA (3/3 → 2/3)`;
+  const action = up
+    ? `**➡️ Segnale di ENTRATA ${D}**${e.price!=null ? ` · prezzo ${e.price}` : ''}`
+    : `**⬅️ Segnale di USCITA**${e.closed ? ` · ${e.closed.entry} → ${e.closed.exit} = **${fmtPips(e.closed.pips)} pips**` : ''}`;
+  const why = e.keys.length ? e.keys.map(c=>`• **${KEY_NAME[c.k]}**: ${dirWord(c.from)} → ${dirWord(c.to)}`).join('\n') : '—';
+  return {
+    title,
+    description: action,
+    color: k==='out' ? 0xfb7185 : 0x34d399,
+    fields: [
+      {name: 'Prima', value: `${e.from.n}/3 ${dirWord(e.from.dir)}`, inline: true},
+      {name: 'Ora', value: `${e.to.n}/3 ${dirWord(e.to.dir)}`, inline: true},
+      {name: 'Cosa è cambiato', value: why, inline: false},
+    ],
+    footer: {text: `Dato del ${fmtStamp(e.at, true)} · simulazione, non è un consiglio finanziario`},
+    timestamp: new Date().toISOString(),
+  };
+}
+async function notifyDiscord(events){
+  const url = MACRO.settings?.discord;
+  const api = window.pywebview && window.pywebview.api;
+  if(!url || !api || !api.notify_discord) return;
+  const embeds = events.filter(is23).map(discordMessage);
+  for(let i=0;i<embeds.length;i+=10){   // Discord: max 10 riquadri per messaggio
+    try{ await api.notify_discord(url, {embeds: embeds.slice(i, i+10)}); }catch(err){ console.warn('discord', err); }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Operazioni simulate: 3/3 -> entra nella direzione del bias al prezzo
+// attuale; appena non è più 3/3 (o cambia direzione) -> esce. Risultato in pips.
+// ---------------------------------------------------------------------------
+function pipSize(pair){ return pair.includes('JPY') ? 0.01 : 0.0001; }
+function priceOf(pair){ const v = COT_DATA?.prices?.pairs?.[pair]; return typeof v === 'number' ? v : null; }
+function tradePips(t, exit){ return Math.round(((exit - t.entry) * t.dir / pipSize(t.pair)) * 10) / 10; }
+function tradeId(pair, at){ return pair + '@' + at; }
+function dedupeTrades(){
+  const T = MACRO.trades; if(!T) return;
+  T.open = T.open || {}; T.closed = T.closed || [];
+  const seen = new Set();
+  T.closed = T.closed.filter(t=>{ t.id = t.id || tradeId(t.pair, t.entryAt); if(seen.has(t.id)) return false; seen.add(t.id); return true; });
+  // un'operazione chiusa non può restare anche tra le aperte
+  Object.entries(T.open).forEach(([p, o])=>{ o.id = o.id || tradeId(p, o.entryAt); if(seen.has(o.id)) delete T.open[p]; });
+}
+function trackTrade(pair, dir, n, ag){
+  if(!MACRO_READY) return false;
+  const T = MACRO.trades || (MACRO.trades = {open:{}, closed:[]});
+  const px = priceOf(pair);
+  if(px == null) return false;
+  const at = COT_DATA?.prices?.generated_at || new Date().toISOString();
+  const full = dir && n === 3 && ag === 0;
+  const o = T.open[pair];
+  if(o && (!full || dir !== o.dir)){
+    T.closed.push({...o, exit: px, exitAt: at, pips: tradePips(o, px)});
+    delete T.open[pair];
+    if(full) T.open[pair] = {id: tradeId(pair, at), pair, dir, entry: px, entryAt: at};   // girato: rientra al contrario
+    return true;
+  }
+  // una sola operazione aperta per coppia: se c'è già, resta quella
+  if(!o && full){ T.open[pair] = {id: tradeId(pair, at), pair, dir, entry: px, entryAt: at}; return true; }
+  return false;
+}
+const PERF_DAYS = {'1M':30, '3M':91, '1A':365};
+function perfData(period){
+  const T = MACRO.trades || {open:{}, closed:[]};
+  const from = Date.now() - PERF_DAYS[period] * 86400e3;
+  const closed = T.closed.filter(t=>new Date(t.exitAt).getTime() >= from).sort((a,b)=>a.exitAt.localeCompare(b.exitAt));
+  const open = Object.values(T.open).map(t=>{ const px = priceOf(t.pair); return {...t, cur: px, pips: px==null ? 0 : tradePips(t, px)}; });
+  let cum = 0;
+  const pts = [{t: from, v: 0}];
+  closed.forEach(t=>{ cum += t.pips; pts.push({t: new Date(t.exitAt).getTime(), v: Math.round(cum*10)/10, trade: t}); });
+  const realized = cum;
+  const floating = open.reduce((s,t)=>s+t.pips, 0);
+  pts.push({t: Date.now(), v: Math.round((cum + floating)*10)/10, live: true});
+  const byPair = {};
+  closed.forEach(t=>{ (byPair[t.pair] = byPair[t.pair] || {pair:t.pair, pips:0, n:0, open:null}); byPair[t.pair].pips += t.pips; byPair[t.pair].n++; });
+  open.forEach(t=>{ (byPair[t.pair] = byPair[t.pair] || {pair:t.pair, pips:0, n:0, open:null}); byPair[t.pair].pips += t.pips; byPair[t.pair].open = t; });
+  const pairs = Object.values(byPair).map(p=>({...p, pips: Math.round(p.pips*10)/10})).sort((a,b)=>b.pips-a.pips);
+  const wins = closed.filter(t=>t.pips>0).length;
+  return {pts, closed, open, pairs, realized: Math.round(realized*10)/10, floating: Math.round(floating*10)/10,
+          total: Math.round((realized+floating)*10)/10, winRate: closed.length ? Math.round(wins/closed.length*100) : null};
+}
+function fmtPips(v){ return (v>0?'+':'') + v.toLocaleString('it-IT', {maximumFractionDigits:1}); }
+function perfChartSvg(d, W, H){
+  const padL = 44, padR = 12, padT = 12, padB = 24;
+  const xs = d.pts.map(p=>p.t), vs = d.pts.map(p=>p.v);
+  const x0 = xs[0], x1 = Math.max(xs[xs.length-1], x0 + 1);
+  let lo = Math.min(0, ...vs), hi = Math.max(0, ...vs);
+  if(hi - lo < 20){ hi += 10; lo -= 10; }
+  const X = t=>padL + (t - x0) / (x1 - x0) * (W - padL - padR);
+  const Y = v=>padT + (hi - v) / (hi - lo) * (H - padT - padB);
+  // linea a gradini: il totale cambia solo quando un'operazione si chiude
+  let path = `M${X(d.pts[0].t)},${Y(d.pts[0].v)}`;
+  for(let i=1;i<d.pts.length;i++){ path += ` H${X(d.pts[i].t)} V${Y(d.pts[i].v)}`; }
+  const last = d.pts[d.pts.length-1];
+  const col = last.v >= 0 ? 'var(--buy)' : 'var(--sell)';
+  const area = path + ` V${Y(0)} H${X(d.pts[0].t)} Z`;
+  const ticks = [];
+  const step = (hi - lo) / 4;
+  for(let i=0;i<=4;i++){ const v = lo + step*i; ticks.push(`<line x1="${padL}" x2="${W-padR}" y1="${Y(v)}" y2="${Y(v)}" stroke="rgba(var(--tint),0.07)"/><text x="${padL-8}" y="${Y(v)+3.5}" text-anchor="end" fill="var(--faint)" font-size="10">${Math.round(v)}</text>`); }
+  const dl = t=>new Date(t).toLocaleDateString('it-IT', {day:'numeric', month:'short'});
+  const dots = d.pts.filter(p=>p.trade).map(p=>`<circle cx="${X(p.t)}" cy="${Y(p.v)}" r="3" fill="${p.trade.pips>=0?'var(--buy)':'var(--sell)'}"><title>${p.trade.pair.slice(0,3)}/${p.trade.pair.slice(3)} ${fmtPips(p.trade.pips)} pips</title></circle>`).join('');
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" preserveAspectRatio="none" style="display:block;height:${H}px">
+    <defs><linearGradient id="perfFill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".28"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs>
+    ${ticks.join('')}
+    <line x1="${padL}" x2="${W-padR}" y1="${Y(0)}" y2="${Y(0)}" stroke="rgba(var(--tint),0.25)" stroke-dasharray="3,4"/>
+    <path d="${area}" fill="url(#perfFill)"/>
+    <path class="perf-line" d="${path}" fill="none" stroke="${col}" stroke-width="2.2" stroke-linejoin="round"/>
+    ${dots}
+    <circle cx="${X(last.t)}" cy="${Y(last.v)}" r="4.5" fill="${col}" stroke="var(--bg)" stroke-width="2"/>
+    <text x="${padL}" y="${H-6}" fill="var(--faint)" font-size="10">${dl(x0)}</text>
+    <text x="${W-padR}" y="${H-6}" text-anchor="end" fill="var(--faint)" font-size="10">oggi</text>
+  </svg>`;
+}
+let PERF_PERIOD = '3M';
+function perfPairList(d, max){
+  if(!d.pairs.length) return emptyMsg('Ancora nessuna operazione: si apre la prima quando una coppia arriva a 3/3.');
+  return d.pairs.slice(0, max || 99).map(p=>`
+    <div class="perf-row" onclick="openPair('${p.pair}')">
+      <span class="pp">${p.pair.slice(0,3)}/${p.pair.slice(3)}</span>
+      ${p.open ? `<span class="perf-open">${p.open.dir>0?'▲':'▼'} aperta</span>` : `<span class="perf-n">${p.n} op.</span>`}
+      <b class="${p.pips>=0?'pos':'neg'}">${fmtPips(p.pips)}</b>
+    </div>`).join('');
+}
+function perfPeriodSeg(){
+  return `<div class="seg perf-seg">${Object.keys(PERF_DAYS).map(k=>`<button type="button" class="${k===PERF_PERIOD?'on':''}" onclick="PERF_PERIOD='${k}';renderPerf()">${k==='1A'?'Anno':k==='1M'?'Mese':'3 mesi'}</button>`).join('')}</div>`;
+}
+function renderPerf(){
+  const d = perfData(PERF_PERIOD);
+  const head = `<div class="perf-tot ${d.total>=0?'pos':'neg'}">${fmtPips(d.total)} <small>pips</small></div>
+    <div class="perf-sub">${d.closed.length} chiuse: <b>${fmtPips(d.realized)} pips</b> · ${d.open.length} aperte: <b>${fmtPips(d.floating)} pips</b> in corso${d.winRate!=null?` · ${d.winRate}% chiuse in profitto`:''}</div>`;
+  // registro: aperte in alto, poi le chiuse dalla più recente
+  const reg = [...d.open.map(t=>({...t, isOpen:true})), ...d.closed.slice().reverse()];
+  const rowsOf = list=>list.map(t=>`
+      <tr><td><b>${t.pair.slice(0,3)}/${t.pair.slice(3)}</b></td>
+        <td>${t.dir>0?'<span class="pos">▲ Long</span>':'<span class="neg">▼ Short</span>'}</td>
+        <td>${fmtStamp(t.entryAt, true)}<br><span class="dim">${t.entry}</span></td>
+        <td>${t.isOpen ? '<span class="perf-open">aperta</span><br><span class="dim">ora '+(t.cur ?? '—')+'</span>' : fmtStamp(t.exitAt, true)+'<br><span class="dim">'+t.exit+'</span>'}</td>
+        <td class="${t.pips>=0?'pos':'neg'}" style="text-align:right;font-weight:700">${fmtPips(t.pips)}</td></tr>`).join('');
+  const table = list=>list.length ? `<table class="score-table perf-table"><thead><tr><th>Coppia</th><th>Direzione</th><th>Entrata</th><th>Uscita</th><th style="text-align:right">Pips</th></tr></thead><tbody>${rowsOf(list)}</tbody></table>` : emptyMsg('Nessuna operazione nel periodo.');
+  // Home: riquadro compatto + registro
+  const h = document.getElementById('home-perf');
+  if(h){
+    h.innerHTML = `<div class="panel">
+      <div class="perf-card">
+        <div class="perf-left">
+          <div class="perf-top"><div><h3 class="sec" style="margin:0 0 6px">Performance segnali 3/3</h3>${head}</div>${perfPeriodSeg()}</div>
+          ${perfChartSvg(d, 640, 170)}
+        </div>
+        <div class="perf-right">${perfPairList(d, 8)}</div>
+      </div>
+      <h3 class="sec" style="margin:22px 0 8px">Registro operazioni</h3>
+      ${table(reg.slice(0, 10))}
+      ${reg.length > 10 ? `<div style="margin-top:10px"><a href="#" class="dim" onclick="document.querySelector('[data-tab=perf]').click();return false">Vedi tutte le ${reg.length} operazioni →</a></div>` : ''}
+    </div>`;
+  }
+  // scheda dedicata
+  const p = document.getElementById('perf-main');
+  if(p){
+    const rows = reg.length;
+    p.innerHTML = `
+      <div class="panel">
+        <div class="perf-top"><div><h3 class="sec" style="margin:0 0 6px">Andamento complessivo</h3>${head}</div>${perfPeriodSeg()}</div>
+        ${perfChartSvg(d, 1000, 280)}
+        <p class="dim" style="margin:12px 0 0;font-size:12.5px">Regola: quando una coppia arriva a <b>3/3</b> si entra nella direzione del bias al prezzo del momento; appena scende sotto 3/3 (o la direzione cambia) si esce. I segnali cambiano solo con dati nuovi, quindi entrate e uscite avvengono all'aggiornamento in cui il dato esce. Simulazione senza spread né commissioni.</p>
+      </div>
+      <div class="perf-grid">
+        <div class="panel"><h3 class="sec">Per coppia</h3>${perfPairList(d)}</div>
+        <div class="panel"><h3 class="sec">Registro operazioni</h3>${table(reg)}</div>
+      </div>`;
+  }
+}
+
+function signalOf(pair){ return MACRO.signals?.[pair] || null; }
+
+// chip "aumentate / diminuite / invariate" rispetto alla situazione precedente
+function deltaChip(pair){
+  const t = signalOf(pair)?.total;
+  if(!t) return '';
+  if(!t.prev) return `<span class="delta same" title="Nessun dato precedente salvato: il confronto parte da ora">primo rilevamento</span>`;
+  const p = t.prev;
+  if(p.dir !== t.dir && p.dir && t.dir) return `<span class="delta down" title="La direzione macro si è invertita">direzione invertita</span>`;
+  const was = p.dir ? `${p.n}/3` : 'nessun bias';
+  if(!p.dir && t.dir) return `<span class="delta new" title="Prima: nessun bias">nuovo bias</span>`;
+  if(t.n > p.n) return `<span class="delta up" title="Prima ${was}, fino al ${fmtStamp(p.until)}">▲ aumentate · prima ${was}</span>`;
+  if(t.n < p.n) return `<span class="delta down" title="Prima ${was}, fino al ${fmtStamp(p.until)}">▼ diminuite · prima ${was}</span>`;
+  if(t.ag !== p.ag) return `<span class="delta ${t.ag>p.ag?'down':'up'}">${t.ag>p.ag?'▼ più contrarie':'▲ meno contrarie'}</span>`;
+  return `<span class="delta same">invariate</span>`;
+}
+function ageChip(pair){
+  const t = signalOf(pair)?.total;
+  if(!t || !t.dir) return '';
+  const d = ageDays(t.since);
+  return `<span class="age${d!=null && d>=2 ? ' old' : ''}" title="La situazione attuale delle conferme vale dal ${fmtStamp(t.since, true)}">dal ${fmtStamp(t.since)}</span>`;
+}
+
+function dirLabel(dir, A, B){
+  if(dir>0) return `${A} più forte di ${B}`;
+  if(dir<0) return `${B} più forte di ${A}`;
+  return 'neutro';
+}
+
+function renderBiasRanking(){
+  const box = document.getElementById('bias-ranking');
+  const filled = MAJORS.filter(c=>curScore(c)!=null);
+  box.innerHTML = '';
+  if(filled.length < 2){
+    box.innerHTML = emptyMsg('Dati macro non ancora scaricati: premi "↻ Macro". Intanto COT e retail sono già calcolati qui sotto.');
+  }
+  const rows = allPairs().map(analyzePair);
+  rows.sort((a,b)=>{
+    const ma = a.macro==null ? -1 : Math.abs(a.macro), mb = b.macro==null ? -1 : Math.abs(b.macro);
+    if(mb!==ma) return mb-ma;
+    const ka = a.dir ? [a.cotDir,a.retailDir,a.yDir].filter(x=>x===a.dir).length : 0;
+    const kb = b.dir ? [b.cotDir,b.retailDir,b.yDir].filter(x=>x===b.dir).length : 0;
+    return kb-ka;
+  });
+  const sym = (d, dir)=> d===0 ? '<span class="st na" style="display:inline-block;vertical-align:-1px"></span>' : (dir===0 ? `<span class="st ${d>0?'up':'down'}" style="display:inline-block;vertical-align:-1px"></span>` : `<span class="st ${d===dir?'ok':'no'}" style="display:inline-block;vertical-align:-1px"></span>`);
+  box.innerHTML += `<div class="table-scroll"><table class="score-table"><thead><tr><th>Coppia</th><th>Macro</th><th>Direzione</th><th>2Y</th><th>COT</th><th>Retail</th><th>Conferme</th><th>Variazione</th><th>Dal</th></tr></thead><tbody>` +
+    rows.map(r=>{
+      const conf = r.dir ? [r.cotDir,r.retailDir,r.yDir].filter(x=>x===r.dir).length : 0;
+      return `<tr class="clk" data-pair="${r.pair}">
+        <td><b>${r.A}/${r.B}</b></td>
+        <td class="${r.macro==null?'dim':cls(r.macro)}">${r.macro==null?'—':fmtSigned(r.macro)}</td>
+        <td class="${cls(r.dir)}">${r.macro==null?'—':(r.dir>0?'▲ Long':r.dir<0?'▼ Short':'<span class="dim">nessun bias</span>')}</td>
+        <td>${sym(r.yDir, r.dir)} <span class="dim">${r.diffChg==null?'':fmtSigned(r.diffChg*100)+'bp'}</span></td>
+        <td>${sym(r.cotDir, r.dir)} <span class="dim">${r.cot==null?'':r.cot.toFixed(0)}</span></td>
+        <td>${sym(r.retailDir, r.dir)} <span class="dim">${r.retailLong==null?'':r.retailLong.toFixed(0)+'%L'}</span></td>
+        <td><b>${r.dir ? conf+'/3' : '<span class="dim">—</span>'}</b></td>
+        <td>${r.dir ? deltaChip(r.pair) : ''}</td>
+        <td>${ageChip(r.pair)}</td>
+      </tr>`;
+    }).join('') + '</tbody></table></div><div class="dim" style="font-size:12px;margin-top:10px;">Pallino verde = conferma la direzione, rosso = va contro, vuoto = neutro. "Variazione" confronta con la situazione precedente e cambia solo quando esce un dato nuovo, non a ogni aggiornamento.</div>';
+  box.querySelectorAll('tr.clk').forEach(tr=>tr.addEventListener('click', ()=>{
+    document.getElementById('bias-pair').value = tr.dataset.pair;
+    renderThesis();
+    document.getElementById('bias-pair').scrollIntoView({behavior:'smooth', block:'center'});
+  }));
+}
+
+const MANUAL_CONF = [
+  {k:'cross', nm:'Reazione dei cross', ds:'La valuta si muove nella stessa direzione contro più controparti?'},
+  {k:'commodity', nm:'Commodity / rischio', ds:'Se la valuta è legata a una materia prima, conferma? Il contesto di rischio è coerente?'},
+  {k:'price', nm:'Struttura di prezzo', ds:'Il grafico mostra un comportamento coerente o il prezzo rifiuta la direzione?'},
+];
+
+const BIAS_CHECKS = [
+  'Ho confrontato due economie (non una sola)?',
+  'Ho scelto il cross in cui le due storie si sommano?',
+  'Ho scritto scenario centrale, alternativo e rischio nascosto?',
+  "Ho scritto l'invalidazione?",
+  "Ho definito l'orizzonte temporale?",
+  'Ho almeno due conferme indipendenti?',
+  'Ho assegnato un livello di confidenza?',
+];
+
+function thesisOf(pair){ return MACRO.theses[pair] || (MACRO.theses[pair] = {}); }
+
+function renderThesis(){
+  const pair = document.getElementById('bias-pair').value;
+  if(!pair) return;
+  const r = analyzePair(pair);
+  const th = thesisOf(pair);
+  const {A, B} = r;
+
+  // conferme manuali (+1 = conferma la base forte, -1 = conferma quote forte)
+  const manual = MANUAL_CONF.map(m=>({...m, v: +(th['conf_'+m.k]||0)}));
+  const autoConf = [
+    {nm:'Rendimenti relativi (2Y)', d:r.yDir, ds: r.diffChg==null ? `Storico 2Y non ancora disponibile per ${A} o ${B} (si accumula ad ogni aggiornamento).` : `2Y ${A} ${autoMacro(A).y2.value.toFixed(2)}% vs ${B} ${autoMacro(B).y2.value.toFixed(2)}% — differenziale ${fmtSigned(r.diffChg*100,0)} bp (${y2Window(A)}).`},
+    {nm:'COT (speculatori)', d:r.cotDir, ds: r.cot==null ? 'Nessun dato COT: premi "↻ COT".' : `COT Index ${r.cot.toFixed(1)}/100 — ${r.cot>55?'speculatori dalla parte di '+A:r.cot<45?'speculatori dalla parte di '+B:'neutro'}.`},
+    {nm:'Sentiment retail (contrarian)', d:r.retailDir, ds: r.retailLong==null ? 'Nessun dato sentiment per questa coppia.' : `Retail ${r.retailLong.toFixed(0)}% long → ${r.retailDir>0?'retail venditori: favorisce '+A:r.retailDir<0?'retail compratori: favorisce '+B:'nessun eccesso (40-60%)'}.`},
+  ];
+  const all = [...autoConf.map(c=>c.d), ...manual.map(m=>m.v)];
+  const confirms = r.dir ? all.filter(x=>x===r.dir).length : 0;
+  const against = r.dir ? all.filter(x=>x===-r.dir).length : 0;
+
+  // verdetto
+  let vcls = 'neutral', big, small;
+  if(r.macro==null){
+    big = 'Scheda mancante';
+    small = `Mancano i dati macro di ${curScore(A)==null?A:''}${curScore(A)==null&&curScore(B)==null?' e ':''}${curScore(B)==null?B:''}: premi "↻ Macro". Senza macro non c'è bias: solo posizionamento.`;
+  } else if(r.dir===0){
+    big = 'Nessun bias — «non lo so»';
+    small = `Le due storie si equivalgono (${A} ${fmtSigned(r.sa)} vs ${B} ${fmtSigned(r.sb)}). Cerca un cross in cui le storie si sommano.`;
+  } else {
+    vcls = r.dir>0 ? 'bull' : 'bear';
+    const strong = r.dir>0 ? A : B, weak = r.dir>0 ? B : A;
+    big = `${r.dir>0?'▲ RIALZISTA':'▼ RIBASSISTA'} ${A}/${B} — ${strong} più forte di ${weak}`;
+    const op = confirms>=2 && against<=1;
+    small = `Macro ${A} ${fmtSigned(r.sa)} vs ${B} ${fmtSigned(r.sb)} = ${fmtSigned(r.macro)}. Conferme: <b>${confirms}</b> a favore, ${against} contro. ` +
+      (op ? '<b>Bias operativo</b>: le conferme ci sono, ora serve l\'invalidazione scritta.' : '<b>Solo bias, non ancora operativo</b>: servono almeno 2 conferme indipendenti.');
+  }
+  // perché: le ragioni automatiche delle due valute
+  const why = [A,B].map(c=>{
+    const a = autoMacro(c)?.auto; if(!a) return '';
+    return `<div>${FLAGS[c]} <b class="${cls(curScore(c)||0)}" style="font-family:var(--mono)">${curScore(c)!=null?fmtSigned(curScore(c)):''}</b> <span class="dim">— ${a.reasons.join(' · ')}</span></div>`;
+  }).join('');
+  if(why) small += `<div style="margin-top:10px; font-size:12.5px; line-height:1.7;">${why}</div>`;
+  // prossimi eventi delle due valute
+  const ev = calendarFor([A,B]).filter(e=>new Date(e.date) >= new Date(Date.now()-3600e3));
+  if(ev.length) small += `<div style="margin-top:10px; font-size:12.5px;"><span class="stat-label" style="display:inline;margin-right:6px;">Prossimi catalizzatori</span>${ev.slice(0,6).map(e=>`<b>${e.country}</b> ${e.title} <span class="dim">(${fmtEvDate(e.date)}${e.forecast?', att. '+e.forecast:''})</span>`).join(' · ')}</div>`;
+  document.getElementById('bias-verdict').innerHTML = `<div class="verdict ${vcls}"><div class="big">${big}</div><div style="font-size:13.5px; line-height:1.6;">${small}</div></div>`;
+
+  const ic = d => `<span class="st ${!r.dir ? (d>0?'up':d<0?'down':'na') : (d===r.dir ? 'ok' : d===-r.dir ? 'no' : 'na')}"></span>`;
+  const word = d => !r.dir ? (d>0?'▲ '+A:d<0?'▼ '+A:'neutro') : (d===r.dir?'a favore':d===-r.dir?'contro':'neutro');
+  const sig = signalOf(pair) || {conf:{}};
+  const whenAuto = k=>{
+    const s = sig.conf[k];
+    if(!s) return '<span class="dim">—</span>';
+    const seen = confSeenAt(k, s.stamp);
+    const old = ageDays(seen) >= 2;
+    let h = `<div>Dato: <b>${confDataLabel(k, s.stamp)}</b></div><div class="age${old?' old':''}">${fmtAge(seen)}</div>`;
+    if(s.prev) h += `<div style="margin-top:3px;">cambiata il ${fmtStamp(confSeenAt(k, s.since))} · prima <b>${word(s.prev.d)}</b></div>`;
+    else h += `<div class="dim" style="margin-top:3px;">uguale dal ${fmtStamp(confSeenAt(k, s.since))}</div>`;
+    return h;
+  };
+  // riepilogo: quante conferme ora, com'erano prima, da quando
+  const t = sig.total;
+  let summary = '';
+  if(r.dir){
+    const n = AUTO_CONF_KEYS.filter(k=>r.dirs[k]===r.dir).length;
+    summary = `<div class="conf-summary"><span class="count">${n}/3</span><span>conferme automatiche</span>${deltaChip(pair)}`;
+    if(t){
+      const d = ageDays(t.since);
+      summary += `<span>· situazione attuale dal <b style="color:var(--text)">${fmtStamp(t.since, true)}</b> (${fmtAge(t.since)})</span>`;
+      if(t.prev && t.prev.dir) summary += `<span>· prima ${t.prev.n}/3 dal ${fmtStamp(t.prev.since)} al ${fmtStamp(t.prev.until)}</span>`;
+      if(d!=null && d>=2 && n>=2) summary += `</div><div class="risk-box" style="border-left-color:var(--accent); background:rgba(214,165,76,0.06); border-color:rgba(214,165,76,0.25);">Le conferme sono in piedi da <b>${d} giorni</b>: prima di entrare guarda quanto si è già mosso il prezzo dal ${fmtStamp(t.since)}. Il movimento potrebbe essere già avvenuto.`;
+    }
+    summary += '</div>';
+  }
+  document.getElementById('bias-confirmations').innerHTML = summary +
+    autoConf.map((c,i)=>`<div class="conf">${ic(c.d)}<div class="nm">${c.nm}<small>auto · ${word(c.d)}</small></div><div class="ds">${c.ds}</div><div class="when">${whenAuto(AUTO_CONF_KEYS[i])}</div></div>`).join('') +
+    manual.map(m=>`<div class="conf">${ic(m.v)}<div class="nm">${m.nm}<small>manuale · ${word(m.v)}</small></div><div class="ds">${m.ds}<br>
+      <select data-conf="${m.k}"><option value="0"${m.v===0?' selected':''}>non verificato / neutro</option><option value="1"${m.v===1?' selected':''}>favorisce ${A}</option><option value="-1"${m.v===-1?' selected':''}>favorisce ${B}</option></select></div>
+      <div class="when">${th['conf_'+m.k+'_at'] ? `Impostata ${fmtStamp(th['conf_'+m.k+'_at'], true)}<div class="age${ageDays(th['conf_'+m.k+'_at'])>=2?' old':''}">${fmtAge(th['conf_'+m.k+'_at'])}</div>` : '<span class="dim">mai verificata</span>'}</div></div>`).join('');
+  document.querySelectorAll('#bias-confirmations select[data-conf]').forEach(s=>s.addEventListener('change', ()=>{
+    th['conf_'+s.dataset.conf] = +s.value;
+    th['conf_'+s.dataset.conf+'_at'] = new Date().toISOString();
+    saveMacro(); renderThesis(); renderBiasRanking();
+  }));
+
+  const ia = CUR_INFO[A], ib = CUR_INFO[B];
+  document.getElementById('bias-risk').innerHTML = `<div class="risk-box"><span class="stat-label" style="color:var(--sell)">Rischi nascosti</span>${FLAGS[A]} ${ia.risk}<br>${FLAGS[B]} ${ib.risk}</div>`;
+
+  document.querySelectorAll('#tab-bias [data-th]').forEach(el=>{ el.value = th[el.dataset.th] || ''; });
+  const chk = th.checks || {};
+  document.getElementById('bias-checklist').innerHTML = BIAS_CHECKS.map((t,i)=>`<label><input type="checkbox" data-bc="${i}"${chk[i]?' checked':''}> ${t}</label>`).join('');
+}
+
+function renderSchedaForm(){
+  const c = document.getElementById('scheda-cur').value;
+  const i = CUR_INFO[c], d = curData(c);
+  document.getElementById('scheda-info').innerHTML = `
+    <div class="info-box">${FLAGS[c]} <b style="margin-left:4px">${i.bank}</b> <span class="dim">· report chiave</span> ${i.report}<br>
+      <span class="dim">Dati da seguire</span> ${i.data}<br><span class="dim">Fattore esterno</span> ${i.ext}${i.commodity ? '<br><span class="dim">Commodity collegata</span> '+i.commodity : ''}<br>
+      <span class="dim">Fonti primarie</span> <a href="${i.cb}" target="_blank">${i.cb.replace('https://','')}</a> · <a href="${i.stat}" target="_blank">${i.stat.replace('https://','')}</a></div>
+    <div class="risk-box"><span class="stat-label" style="color:var(--sell)">Rischio nascosto</span>${i.risk}</div>`;
+  document.querySelectorAll('#tab-schede [data-sc]').forEach(el=>{
+    const v = d[el.dataset.sc];
+    el.value = (v==null || v==='') ? (el.dataset.num ? 'auto' : '') : v;
+  });
+  document.getElementById('scheda-save-note').textContent = d.updated ? 'Ultimo salvataggio: ' + fmtTime(d.updated) : 'Note mai salvate';
+  renderSchedaAuto(c);
+}
+
+function fmtEvDate(iso){
+  const d = new Date(iso);
+  return d.toLocaleString('it-IT', {weekday:'short', day:'2-digit', hour:'2-digit', minute:'2-digit'});
+}
+function calendarFor(curs){ return (COT_DATA?.macro?.calendar || []).filter(e=>curs.includes(e.country)); }
+
+function calendarTable(events){
+  if(!events.length) return emptyMsg('Nessun evento ad alto/medio impatto in calendario questa settimana (o dati macro non ancora scaricati).');
+  const now = Date.now();
+  return `<div class="table-scroll"><table class="score-table"><thead><tr><th>Quando</th><th>Valuta</th><th>Evento</th><th>Impatto</th><th>Consenso</th><th>Precedente</th><th>Effettivo</th></tr></thead><tbody>` +
+    events.map(e=>`<tr style="${new Date(e.date).getTime()<now?'opacity:.55':''}"><td>${fmtEvDate(e.date)}</td><td>${FLAGS[e.country]||e.country}</td>
+      <td class="txt">${e.title}</td><td class="${e.impact==='High'?'neg':'dim'}">${e.impact==='High'?'● Alto':'○ Medio'}</td>
+      <td>${e.forecast||'—'}</td><td>${e.previous||'—'}</td><td>${e.actual||'—'}</td></tr>`).join('') + '</tbody></table></div>';
+}
+
+function renderSchedaAuto(c){
+  const box = document.getElementById('scheda-auto');
+  const m = autoMacro(c);
+  if(!m){ box.innerHTML = emptyMsg('Dati macro non ancora scaricati: premi "↻ Macro".'); return; }
+  const p = m.policy, y = m.y2, cpi = m.cpi, a = m.auto;
+  const part = k=>{ const s = scorePart(c,k); return s ? `<b class="${cls(s.v)}">${fmtSigned(s.v)}</b> <span class="dim">(${s.src})</span>` : '—'; };
+  box.innerHTML = `
+    <div class="grid3" style="margin-bottom:12px;">
+      <div class="info-box" style="margin:0;"><span class="stat-label">Tasso ufficiale · BIS</span>${p ? `<span class="stat-big">${p.rate.toFixed(2)}%</span><span class="dim">${p.last_move?`${p.last_move.delta>0?'Rialzo':'Taglio'} di ${Math.abs(p.last_move.delta*100).toFixed(0)}bp il ${fmtDateOnly(p.last_move.date)}`:''}${p.change_12m!=null?`<br>12 mesi: ${fmtSigned(p.change_12m*100)}bp`:''}</span>` : '—'}</div>
+      <div class="info-box" style="margin:0;"><span class="stat-label">Rendimento 2Y · ${fmtStamp(y?.date)}</span>${y ? `<span class="stat-big">${y.value.toFixed(2)}%</span><span class="dim">1 sett. ${y.chg_1w_bp!=null?fmtSigned(y.chg_1w_bp)+'bp':'—'} · 4 sett. ${y.chg_4w_bp!=null?fmtSigned(y.chg_4w_bp)+'bp':'—'}${p?`<br>2Y − tasso: ${fmtSigned((y.value-p.rate)*100)}bp`:''}</span>` : '—'}</div>
+      <div class="info-box" style="margin:0;"><span class="stat-label">Inflazione a/a · ${cpi?cpi.latest_date:''}</span>${cpi ? `<span class="stat-big">${cpi.latest.toFixed(1)}%</span><span class="dim">${cpi.history.slice(-6).map(h=>h.yoy.toFixed(1)).join(' → ')}</span>` : '—'}</div>
+    </div>
+    <div class="info-box"><span class="stat-label">Punteggio macro</span><span class="stat-big ${cls(curScore(c)||0)}">${curScore(c)!=null?fmtSigned(curScore(c)):'—'}</span>ciclo/tono ${part('tone')} · dati ${part('surprise')} · repricing ${part('repricing')}<br>
+      <span class="dim">${a.reasons.join(' · ')}</span><br>
+      <span class="dim" style="font-size:12px;">I punteggi automatici sono un'approssimazione con dati gratuiti: il tono è letto dall'ultima mossa della banca e da cosa prezza il 2Y rispetto al tasso, i "dati" dalla tendenza dell'inflazione (il consenso storico non è gratuito). Se dal report vedi altro, imposta il valore a mano qui sotto.</span></div>
+    <h3 class="sec">Calendario ${c} questa settimana</h3>
+    ${calendarTable(calendarFor([c]))}`;
+}
+
+function renderSchedeOverview(){
+  const box = document.getElementById('schede-overview');
+  const rows = MAJORS.map(c=>({c, s:curScore(c), d:MACRO.currencies[c]||{}}));
+  rows.sort((a,b)=>(b.s==null?-99:b.s)-(a.s==null?-99:a.s));
+  const pc = (c,k)=>{ const s = scorePart(c,k); return s ? `<span class="${cls(s.v)}">${fmtSigned(s.v)}</span>${s.src==='manuale'?'<span class="dim">*</span>':''}` : '—'; };
+  box.innerHTML = `<div class="table-scroll"><table class="score-table"><thead><tr><th>Valuta</th><th>Punteggio</th><th>Tono</th><th>Dati</th><th>Repricing</th><th>Tasso</th><th>2Y</th><th>CPI</th><th>La banca vuole vedere…</th></tr></thead><tbody>` +
+    rows.map(r=>{ const m = autoMacro(r.c) || {}; return `<tr class="clk" data-cur="${r.c}"><td>${FLAGS[r.c]}</td>
+      <td class="${r.s==null?'dim':cls(r.s)}"><b>${r.s==null?'—':fmtSigned(r.s)}</b></td>
+      <td>${pc(r.c,'tone')}</td><td>${pc(r.c,'surprise')}</td><td>${pc(r.c,'repricing')}</td>
+      <td>${m.policy?m.policy.rate.toFixed(2)+'%':'—'}</td>
+      <td>${m.y2?m.y2.value.toFixed(2)+'%':'—'}${y2Change(r.c)!=null?` <span class="${cls(y2Change(r.c))}">(${fmtSigned(y2Change(r.c)*100)}bp)</span>`:''}</td>
+      <td>${m.cpi?m.cpi.latest.toFixed(1)+'%':'—'}</td>
+      <td class="txt">${r.d.wants ? r.d.wants.replace(/</g,'&lt;') : '<span class="dim">—</span>'}</td></tr>`; }).join('') +
+    '</tbody></table></div><div class="dim" style="font-size:12px;margin-top:10px;">* = valore impostato a mano. ' + (COT_DATA?.macro?.generated_at ? 'Dati macro aggiornati: ' + fmtTime(COT_DATA.macro.generated_at) : '') + '</div>';
+  box.querySelectorAll('tr.clk').forEach(tr=>tr.addEventListener('click', ()=>{
+    document.getElementById('scheda-cur').value = tr.dataset.cur; renderSchedaForm();
+    document.getElementById('scheda-cur').scrollIntoView({behavior:'smooth', block:'center'});
+  }));
+}
+
+// ---------------------------------------------------------------------------
+// HOME: le coppie con più conferme, cosa è cambiato, prossimi eventi
+// ---------------------------------------------------------------------------
+function openPair(pair){
+  document.querySelector('nav.tabs button[data-tab=bias]').click();
+  document.getElementById('bias-pair').value = pair;
+  renderThesis();
+  setTimeout(()=>document.getElementById('bias-verdict').scrollIntoView({behavior:'smooth', block:'start'}), 50);
+}
+
+function renderHome(){
+  const rows = allPairs().map(analyzePair).map(r=>{
+    const n = r.dir ? AUTO_CONF_KEYS.filter(k=>r.dirs[k]===r.dir).length : 0;
+    const ag = r.dir ? AUTO_CONF_KEYS.filter(k=>r.dirs[k]===-r.dir).length : 0;
+    return {...r, n, ag, op: n>=2 && ag===0};
+  });
+
+  // forza delle valute (punteggio macro)
+  const sc = MAJORS.map(c=>({c, s:curScore(c)})).filter(x=>x.s!=null).sort((a,b)=>b.s-a.s);
+  const maxAbs = Math.max(1, ...sc.map(x=>Math.abs(x.s)));
+  // barre divergenti: sopra la linea = macro positiva, sotto = negativa
+  document.getElementById('home-strength').innerHTML = sc.length ? sc.map(x=>{
+    const h = Math.max(4, Math.abs(x.s)/maxAbs*50);
+    const col = CCY_COLOR[x.c];
+    const pos = x.s >= 0 ? `bottom:50%; height:${h}%;` : `top:50%; height:${h}%;`;
+    return `<div class="bar" title="${x.c}: punteggio macro ${fmtSigned(x.s)}">
+      <div class="col"><i style="${pos} background: linear-gradient(${x.s>=0?'0deg':'180deg'}, color-mix(in srgb, ${col} 35%, transparent), ${col});"></i></div>
+      <span class="lbl">${x.c}</span><span class="val">${fmtSigned(x.s)}</span></div>`;
+  }).join('') : '';
+
+  // coppie con conferme: più conferme prima, poi meno contrarie, poi macro più netta
+  const top = rows.filter(r=>r.dir && r.n>=1)
+    .sort((a,b)=> (b.n-a.n) || (a.ag-b.ag) || (Math.abs(b.macro)-Math.abs(a.macro)))
+    .slice(0, 9);
+  const nOp = rows.filter(r=>r.dir && r.op).length;
+  const nFull = rows.filter(r=>r.dir && r.n===3).length;
+  const nBias = rows.filter(r=>r.dir).length;
+  document.getElementById('home-sub').innerHTML = COT_DATA?.macro
+    ? `Bias macro confermati da 2Y, COT e sentiment retail.
+       <div class="hero-kpis">
+         <div class="kpi"><b>${nFull}</b><span>conferme piene 3/3</span></div>
+         <div class="kpi"><b>${nOp}</b><span>operative</span></div>
+         <div class="kpi"><b>${nBias}<span style="font-size:14px;color:var(--text-dim)">/28</span></b><span>coppie con bias</span></div>
+       </div>`
+    : 'Dati macro non ancora scaricati: premi "↻ Macro".';
+
+  const dot = (k, r)=>{ const d = r.dirs[k]; const c = d===0?'na':d===r.dir?'ok':'no';
+    return `<span><span class="st ${c}"></span>${{y2:'2Y',cot:'COT',retail:'Retail'}[k]}</span>`; };
+  document.getElementById('home-top').innerHTML = top.length ? top.map(r=>{
+    const strong = r.dir>0 ? r.A : r.B, weak = r.dir>0 ? r.B : r.A;
+    const t = signalOf(r.pair)?.total;
+    const old = t && ageDays(t.since) >= 2;
+    const facts = [
+      r.retailLong!=null ? `Retail ${r.retailLong.toFixed(0)}% long` : null,
+      r.cot!=null ? `COT ${r.cot.toFixed(0)}` : null,
+      r.diffChg!=null ? `Δ2Y ${fmtSigned(r.diffChg*100)}bp` : null,
+    ].filter(Boolean).join(' · ');
+    const meter = AUTO_CONF_KEYS.map(k=>`<i class="${r.dirs[k]===r.dir?'on':r.dirs[k]===-r.dir?'no':''}"></i>`).join('');
+    const delta = t && t.prev ? deltaChip(r.pair) : '';
+    return `<div class="pcard lvl-${r.n} ${r.dir>0?'long':'short'}${r.op?' operative':''}" data-pair="${r.pair}" data-label="${r.n===3?'CONFERMA PIENA':'OPERATIVO'}">
+      <div class="top"><span class="pair">${r.A}/${r.B}</span><span class="dirtag ${r.dir>0?'long':'short'}">${r.dir>0?'▲ Long':'▼ Short'}</span></div>
+      <div class="why">${FLAGS[strong]} più forte di ${FLAGS[weak]}<br><span style="font-size:12px">${facts}</span></div>
+      <div class="row"><span class="score">${r.n}<small>/3</small></span><div class="dots">${AUTO_CONF_KEYS.map(k=>dot(k,r)).join('')}</div></div>
+      <div class="meter">${meter}</div>
+      <div class="foot">${delta || `<span class="dim" style="font-size:12px">macro ${fmtSigned(Math.abs(r.macro))}</span>`}${t ? `<span class="age${old?' old':''}">dal ${fmtStamp(t.since)} · ${fmtAge(t.since)}</span>` : ''}</div>
+    </div>`;
+  }).join('') : emptyMsg('Nessuna coppia con conferme in questo momento. «Non lo so» è una risposta valida.');
+
+  // cosa è cambiato negli ultimi 7 giorni: un evento per ogni cambio di conferme
+  const evs = (MACRO.events || []).filter(e=>ageDays(e.at) <= 7);
+  const seenPairs = new Set(evs.map(e=>e.pair));
+  // coppie cambiate prima che esistesse il registro eventi: dal vecchio storico
+  allPairs().forEach(p=>{ const t = signalOf(p)?.total;
+    if(t && t.prev && !seenPairs.has(p) && ageDays(t.since) <= 7) evs.push({pair:p, at:t.since, from:t.prev, to:{dir:t.dir, n:t.n, ag:t.ag}, keys:[]}); });
+  evs.splice(0, evs.length, ...evs.filter(is23));
+  evs.sort((a,b)=>stampTime(b.at)-stampTime(a.at));
+  const KIND = {in:['Da 2/3 a 3/3','in'], flip:['Bias girato','flip'], out:['Da 3/3 a 2/3','out'], up:['Da 2/3 a 3/3','in'], down:['Da 3/3 a 2/3','out']};
+  const pips = s=>[0,1,2].map(i=>`<i class="${i < s.n ? (s.dir>0?'l':'s') : ''}"></i>`).join('');
+  const sideTxt = s=>s.dir ? `<span class="${s.dir>0?'pos':'neg'}">${s.dir>0?'▲':'▼'} ${s.n}/3</span>` : '<span class="dim">—</span>';
+  document.getElementById('home-changes').innerHTML = evs.length ? `<div class="chg-feed">${evs.slice(0, 8).map(e=>{
+      const [lbl, cls] = KIND[evKind(e)];
+      const why = e.keys && e.keys.length ? e.keys.map(c=>`${KEY_NAME[c.k]} ${c.to>0?'▲':c.to<0?'▼':'→ neutro'}`).join(' · ') : '';
+      return `<div class="chg" data-pair="${e.pair}">
+        <span class="chg-dot ${cls}"></span>
+        <div class="chg-body">
+          <div class="chg-top"><b>${e.pair.slice(0,3)}/${e.pair.slice(3)}</b><span class="chg-tag ${cls}">${lbl}</span><span class="age">${fmtAge(e.at)}</span></div>
+          <div class="chg-move">${sideTxt(e.from)}<span class="chg-meter">${pips(e.from)}</span><span class="dim">→</span><span class="chg-meter">${pips(e.to)}</span>${sideTxt(e.to)}</div>
+          ${why ? `<div class="chg-why">${why}</div>` : ''}
+          ${e.closed ? `<div class="chg-why">Operazione chiusa: <b class="${e.closed.pips>=0?'pos':'neg'}">${fmtPips(e.closed.pips)} pips</b></div>` : ''}
+        </div></div>`;
+    }).join('')}</div>`
+    : `<div class="dim" style="font-size:13px; padding:8px 0;">Nessun cambiamento negli ultimi 7 giorni. Si riempie man mano che escono dati nuovi (COT il venerdì, 2Y ogni giorno, sentiment ogni ora).</div>`;
+
+  // eventi ad alto impatto nelle prossime 72 ore
+  const now = Date.now();
+  const ev = (COT_DATA?.macro?.calendar || []).filter(e=>e.impact==='High' && new Date(e.date).getTime() > now - 3600e3 && new Date(e.date).getTime() < now + 72*3600e3).slice(0, 8);
+  document.getElementById('home-events').innerHTML = ev.length ? ev.map(e=>`
+    <div class="list-row" style="cursor:default"><span>${FLAGS[e.country]||e.country} <span style="margin-left:6px">${e.title}</span></span>
+      <span class="dim" style="font:12px var(--mono); white-space:nowrap">${fmtEvDate(e.date)}${e.forecast?' · att. '+e.forecast:''}</span></div>`).join('')
+    : `<div class="dim" style="font-size:13px; padding:8px 0;">Nessun evento ad alto impatto nelle prossime 72 ore.</div>`;
+
+  // da tenere d'occhio: posizionamento 3/3 concorde ma macro neutra o contraria
+  const watch = rows.filter(r=>{
+    const ds = AUTO_CONF_KEYS.map(k=>r.dirs[k]);
+    const same = ds.every(d=>d!==0 && d===ds[0]);
+    return same && (r.dir===0 || r.dir===-ds[0]);
+  }).slice(0, 8);
+  document.getElementById('home-watch').innerHTML = watch.length ? watch.map(r=>{
+    const d = r.dirs.y2;
+    return `<div class="list-row" data-pair="${r.pair}"><span class="lr-main">${r.A}/${r.B}</span>
+      <span style="display:flex;gap:10px;align-items:center;font-size:12.5px"><span class="${d>0?'pos':'neg'}">posizionamento ${d>0?'▲':'▼'} 3/3</span>
+      <span class="dim">${r.dir===0?'macro neutra':'macro contraria'}</span></span></div>`;
+  }).join('') : `<div class="dim" style="font-size:13px; padding:8px 0;">Nessuna coppia in questa situazione.</div>`;
+
+  document.querySelectorAll('#tab-home [data-pair]').forEach(el=>el.addEventListener('click', ()=>openPair(el.dataset.pair)));
+  document.querySelectorAll('#home-strength .col i').forEach((el,i)=>el.style.setProperty('--i', i));
+  const home = document.getElementById('tab-home');
+  stagger(home);
+  if(home.classList.contains('active') && !home.classList.contains('settled')) countUpKpis();
+}
+
+// riga di stato in alto: data di ogni fonte + cosa si sta aggiornando
+let BOOT_MSG = null;
+function setBootStatus(msg){ BOOT_MSG = msg; renderSourceStatus(); tickNextRefresh(); }
+
+// conto alla rovescia fino al prossimo controllo automatico (ogni ora)
+let NEXT_REFRESH = null;
+window.setNextRefresh = secs=>{ NEXT_REFRESH = Date.now() + secs*1000; tickNextRefresh(); };
+function tickNextRefresh(){
+  let el = document.getElementById('next-refresh');
+  if(!el){
+    const txt = document.getElementById('status-text'); if(!txt) return;
+    el = document.createElement('span'); el.id = 'next-refresh'; txt.after(el);
+  }
+  if(BOOT_MSG){ el.innerHTML = '<i class="nr-spin"></i>Controllo in corso…'; el.style.display = ''; return; }
+  if(!NEXT_REFRESH){ el.style.display = 'none'; return; }
+  const left = Math.max(0, NEXT_REFRESH - Date.now());
+  const m = Math.floor(left/60000), s = Math.floor(left/1000)%60;
+  el.style.display = '';
+  el.innerHTML = `<svg viewBox="0 0 12 12"><circle cx="6" cy="6" r="4.6"/><path d="M6 3.4V6l1.7 1.1"/></svg>Prossimo controllo tra <b>${m}:${String(s).padStart(2,'0')}</b>`;
+}
+setInterval(tickNextRefresh, 1000);
+window.setBootStatus = setBootStatus;
+function renderSourceStatus(){
+  const dot = document.getElementById('status-dot'), txt = document.getElementById('status-text');
+  const s = COT_DATA?.sentiment?.generated_at, m = COT_DATA?.macro?.generated_at;
+  const anyCot = Object.values(COT_DATA?.cot?.by_pair || {})[0];
+  const c = anyCot && anyCot.length ? anyCot[anyCot.length-1].date : null;
+  const parts = [
+    `Sentiment ${s ? fmtStamp(s, true) : '—'}`,
+    `COT ${c ? 'report ' + fmtStamp(c) : '—'}`,
+    `Macro ${m ? fmtStamp(m, true) : '—'}`,
+  ];
+  let src = document.getElementById('src-pill');
+  if(!src){ src = document.createElement('button'); src.id = 'src-pill'; src.type = 'button'; txt.before(src);
+    src.onclick = ()=>window.setDataSource && setDataSource(dataSource() === 'online' ? 'local' : 'online'); }
+  const online = dataSource() === 'online';
+  src.className = online ? (SHARED_ON ? 'on' : 'err') : '';
+  src.title = 'Clic per passare a ' + (online ? 'Locale' : 'Online');
+  src.textContent = online ? (SHARED_ON ? `☁ Online${SHARED_INFO?.updated ? ' · ' + fmtStamp(SHARED_INFO.updated, true) : ''}` : '☁ Online · non raggiungibile') : '💻 Locale';
+  txt.textContent = (BOOT_MSG ? BOOT_MSG + '  ·  ' : '') + parts.join('  ·  ');
+  dot.className = BOOT_MSG ? 'loading' : (s || m ? 'ok' : 'stale');
+}
+
+function renderBiasAll(){
+  if(!document.getElementById('bias-pair').options.length) return;
+  updateSignals();
+  renderSourceStatus();
+  renderHome();
+  renderPerf();
+  renderBiasRanking();
+  renderThesis();
+  renderSchedeOverview();
+  renderSchedaAuto(document.getElementById('scheda-cur').value);
+  document.getElementById('week-calendar').innerHTML = calendarTable(COT_DATA?.macro?.calendar || []);
+}
+
+const refreshMacroBtn = document.getElementById('refresh-macro-btn');
+async function refreshMacroData(){
+  if(!window.pywebview || !window.pywebview.api){
+    alert('L\'aggiornamento automatico funziona solo dentro l\'app desktop.\nIn locale: esegui "python macro_fetcher.py" e ricarica la pagina.');
+    return;
+  }
+  const original = refreshMacroBtn.textContent;
+  refreshMacroBtn.disabled = true;
+  refreshMacroBtn.textContent = 'Aggiornamento in corso...';
+  try{
+    const result = await window.pywebview.api.refresh_macro();
+    if(result && result.ok){ await loadDashboardData(); refreshMacroBtn.textContent = 'Aggiornato ✓'; }
+    else refreshMacroBtn.textContent = 'Errore: ' + (result && result.error ? result.error : 'sconosciuto');
+  }catch(err){ refreshMacroBtn.textContent = 'Errore: ' + err.message; }
+  setTimeout(()=>{ refreshMacroBtn.disabled = false; refreshMacroBtn.textContent = original; }, 3000);
+}
+refreshMacroBtn.addEventListener('click', refreshMacroData);
+
+// --- Routine (si azzera ogni settimana) ---
+const ROUTINE = [
+  {k:'weekend', t:'Weekend · 60 min — Aggiorna i report delle 8 banche: proiezioni, decisioni, date. Per ogni valuta scrivi «la banca vuole vedere…» (Schede Valute).'},
+  {k:'mon', t:'Lunedì mattina · 15 min — Calendario, consenso, rendimenti. Solo i catalizzatori della tua watchlist.'},
+  {k:'tue', t:'Martedì mattina · 15 min — Calendario, consenso, rendimenti.'},
+  {k:'wed', t:'Mercoledì mattina · 15 min — Calendario, consenso, rendimenti.'},
+  {k:'thu', t:'Giovedì mattina · 15 min — Calendario, consenso, rendimenti.'},
+  {k:'fri', t:'Venerdì mattina · 15 min — Calendario, consenso, rendimenti. (Nuovo COT CFTC in serata.)'},
+  {k:'review', t:'Fine settimana · 30 min — Tesi contro prezzo: quali previsioni sono state smentite? Quali differenziali sono cambiati? Aggiorna bias e invalidazioni.'},
+  {k:'cases', t:'Ripasso del venerdì — I 3 movimenti più sorprendenti della settimana: a quale degli 8 casi appartengono?'},
+];
+const AFTER_DATA = ['Ho confrontato effettivo e consenso?','Ho controllato le revisioni?','Ho letto le componenti (core, servizi, salari…)?','Ho verificato il repricing dei tassi?','Ho controllato il 2Y nazionale e il differenziale?','Ho annotato la reazione a 5, 30 e 120 minuti?'];
+const EIGHT_CASES = [
+  ['1 · Inflazione','Alta, ma da energia e con domanda debole','▼ Valuta debole possibile: la banca può essere meno aggressiva.'],
+  ['2 · Inflazione','Bassa, ma sopra consenso e con core persistente','▲ Valuta forte possibile: i tagli possono slittare.'],
+  ['3 · Lavoro','Occupati sotto consenso, con revisioni negative','▼ Ribasso possibile: la sorpresa batte il titolo.'],
+  ['4 · Lavoro','Disoccupazione in aumento per più partecipazione','♦ Segnale meno negativo: non sono licenziamenti.'],
+  ['5 · Banca centrale','Rialzo già prezzato e messaggio dovish','▼ Ribasso: spariscono i rialzi futuri.'],
+  ['6 · Banca centrale','Pausa inattesa, ma linguaggio molto hawkish','♦ Reazione mista: guarda i rendimenti.'],
+  ['7 · Prezzo','Dato forte, ma la valuta scende','♦ Long affollate o notizia già prezzata.'],
+  ['8 · Prezzo','Dato debole, ma la valuta sale','♦ Il mercato attendeva peggio, oppure prevale il risk-off.'],
+];
+
+function weekKey(){
+  const d = new Date(); const day = (d.getDay()+6)%7; d.setDate(d.getDate()-day);
+  return d.toISOString().slice(0,10);
+}
+
+function initMethodUi(){
+  // selettori
+  const pairSel = document.getElementById('bias-pair');
+  pairSel.innerHTML = allPairs().map(p=>`<option value="${p}">${p.slice(0,3)}/${p.slice(3)}</option>`).join('');
+  pairSel.value = 'EURUSD';
+  pairSel.addEventListener('change', renderThesis);
+  const curSel = document.getElementById('scheda-cur');
+  curSel.innerHTML = MAJORS.map(c=>`<option value="${c}">${c}</option>`).join('');
+  curSel.value = 'USD';
+  curSel.addEventListener('change', renderSchedaForm);
+
+  document.getElementById('scheda-save').addEventListener('click', async ()=>{
+    const c = curSel.value, d = curData(c);
+    document.querySelectorAll('#tab-schede [data-sc]').forEach(el=>{ d[el.dataset.sc] = el.value; });
+    d.updated = new Date().toISOString();
+    await saveMacro(document.getElementById('scheda-save-note'));
+    renderSchedeOverview(); renderBiasRanking(); renderThesis();
+  });
+
+  document.getElementById('bias-save').addEventListener('click', async ()=>{
+    const th = thesisOf(pairSel.value);
+    document.querySelectorAll('#tab-bias [data-th]').forEach(el=>{ if(el.dataset.th!=='updated') th[el.dataset.th] = el.value; });
+    th.checks = {};
+    document.querySelectorAll('#bias-checklist input[data-bc]').forEach(cb=>{ th.checks[cb.dataset.bc] = cb.checked; });
+    th.updated = new Date().toLocaleString('it-IT');
+    await saveMacro(document.getElementById('bias-save-note'));
+    renderThesis();
+  });
+
+  // routine settimanale
+  if(MACRO.routine.week !== weekKey()) MACRO.routine = {week: weekKey(), done:{}};
+  const rbox = document.getElementById('routine-checks');
+  rbox.innerHTML = ROUTINE.map(r=>`<label><input type="checkbox" data-rt="${r.k}"${MACRO.routine.done[r.k]?' checked':''}> ${r.t}</label>`).join('');
+  rbox.querySelectorAll('input').forEach(cb=>cb.addEventListener('change', ()=>{ MACRO.routine.done[cb.dataset.rt] = cb.checked; saveMacro(); }));
+
+  document.getElementById('after-data-checks').innerHTML = AFTER_DATA.map(t=>`<label><input type="checkbox"> ${t}</label>`).join('');
+  document.getElementById('eight-cases').innerHTML = EIGHT_CASES.map(c=>`<div class="case"><b>${c[0]} — ${c[1]}</b>${c[2]}</div>`).join('');
+
+  // calcolatore sorpresa
+  const ids = ['sc-prev','sc-rev','sc-cons','sc-act'];
+  ids.forEach(id=>document.getElementById(id).addEventListener('input', ()=>{
+    const v = id=>{ const x = parseFloat(document.getElementById(id).value); return isNaN(x)?null:x; };
+    const prev=v('sc-prev'), rev=v('sc-rev'), cons=v('sc-cons'), act=v('sc-act');
+    const out = document.getElementById('sc-out');
+    if(cons==null || act==null){ out.textContent = 'Inserisci almeno consenso ed effettivo.'; return; }
+    const sur = act - cons;
+    const revision = (prev!=null && rev!=null) ? rev - prev : null;
+    const tot = sur + (revision||0);
+    out.innerHTML = `Sorpresa: <b class="${cls(sur)}">${fmtSigned(sur,2)}</b>` +
+      (revision!=null ? ` · Revisione: <b class="${cls(revision)}">${fmtSigned(revision,2)}</b> · Quadro complessivo: <b class="${cls(tot)}">${fmtSigned(tot,2)}</b>` : '') +
+      `<br>${tot>0?'Più forte del previsto → verifica se il mercato aggiunge rialzi / toglie tagli (2Y su?).':tot<0?'Più debole del previsto → verifica se il mercato aggiunge tagli (2Y giù?).':'In linea: il prezzo conteneva già il dato.'} Per dati dove "alto è male" (es. disoccupazione) il segno va invertito.`;
+  }));
+
+  renderSchedaForm();
+  renderSchedeOverview();
+  renderBiasRanking();
+  renderThesis();
+}
+
+// dentro l'app l'API pywebview può arrivare dopo il caricamento: la aspettiamo
+// (max 2 s, poi si parte comunque come in un browser normale)
+(function(){
+  let started = false;
+  const go = ()=>{ if(!started){ started = true; boot(); } };
+  if(window.pywebview && window.pywebview.api && window.pywebview.api.load_macro){ go(); return; }
+  window.addEventListener('pywebviewready', go);
+  setTimeout(go, 2000);
+})();
+
+// Sentiment: aggiornamento automatico ogni ora mentre l'app resta aperta
+// (il COT invece si aggiorna una volta sola all'avvio, lato Python — la
+// CFTC pubblica solo il venerdì, non avrebbe senso rifarlo ogni ora).
+setInterval(()=>{
+  if(window.pywebview && window.pywebview.api){
+    refreshSentimentData();
+  }
+}, 60 * 60 * 1000);
+
+</script>
+</body>
+</html>

@@ -1,0 +1,339 @@
+#!/usr/bin/env python3
+"""
+macro_fetcher.py
+================
+Scarica in automatico i dati macro che servono al metodo del libro
+(tassi delle banche centrali, rendimenti a 2 anni, inflazione, calendario
+con consenso) e calcola per ogni valuta i tre punteggi usati dal tab
+"Bias Macro". Nessuna fonte richiede login o API key.
+
+Fonti:
+  - Tassi ufficiali:   BIS (stats.bis.org, WS_CBPOL), giornaliero
+  - Inflazione (CPI):  BIS (WS_LONG_CPI, variazione annua), mensile
+  - Rendimenti 2Y:     CNBC (storico giornaliero + quotazione corrente)
+  - Calendario:        ForexFactory (settimana corrente: consenso e precedente)
+
+Scrive il blocco "macro" dentro sentiment_data.json, senza toccare
+"cot" e "sentiment".
+
+Uso standalone:
+    python macro_fetcher.py [percorso_output.json]
+"""
+
+import csv
+import io
+import json
+import math
+import os
+from datetime import datetime, timedelta, timezone
+
+import requests
+
+HEADERS = {"User-Agent": "Mozilla/5.0"}
+TIMEOUT = 30
+
+CURRENCIES = ["EUR", "GBP", "AUD", "NZD", "USD", "CAD", "CHF", "JPY"]
+BIS_AREA = {"USD": "US", "EUR": "XM", "GBP": "GB", "JPY": "JP",
+            "CAD": "CA", "AUD": "AU", "NZD": "NZ", "CHF": "CH"}
+AREA_BIS = {v: k for k, v in BIS_AREA.items()}
+# Per l'euro il libro usa la Germania come riferimento del 2Y
+Y2_SYMBOL = {"USD": "US2Y", "EUR": "DE2Y-DE", "GBP": "UK2Y-GB", "JPY": "JP2Y-JP",
+             "CAD": "CA2Y-CA", "AUD": "AU2Y-AU", "NZD": "NZ2Y-NZ", "CHF": "CH2Y-CH"}
+
+# soglie dei punteggi automatici
+PRICING_THRESHOLD = 0.25   # 2Y - tasso ufficiale, in punti percentuali
+REPRICING_BP = 10          # variazione del 2Y in 4 settimane, in bp
+CPI_TREND_PP = 0.3         # variazione del CPI a/a su 3 mesi, in punti
+RECENT_MOVE_DAYS = 183     # un movimento dei tassi negli ultimi 6 mesi "conta"
+
+
+def _get(url, **kw):
+    r = requests.get(url, headers=HEADERS, timeout=TIMEOUT, **kw)
+    r.raise_for_status()
+    return r
+
+
+# ---------------------------------------------------------------------------
+# BIS: tassi ufficiali e CPI
+# ---------------------------------------------------------------------------
+
+def fetch_policy_rates():
+    start = (datetime.now() - timedelta(days=800)).strftime("%Y-%m-%d")
+    url = ("https://stats.bis.org/api/v1/data/WS_CBPOL/D." + "+".join(BIS_AREA.values())
+           + f"?startPeriod={start}&format=csv&detail=dataonly")
+    rows = csv.DictReader(io.StringIO(_get(url).text))
+    series = {c: [] for c in CURRENCIES}
+    for row in rows:
+        cur = AREA_BIS.get(row.get("REF_AREA"))
+        try:
+            v = float(row["OBS_VALUE"])
+            if not math.isnan(v):
+                series[cur].append((row["TIME_PERIOD"], v))
+        except (KeyError, ValueError, TypeError):
+            continue
+    out = {}
+    for cur, pts in series.items():
+        if not pts:
+            continue
+        pts.sort()
+        current_date, current = pts[-1]
+        last_move = None
+        for i in range(len(pts) - 1, 0, -1):
+            if abs(pts[i][1] - pts[i - 1][1]) > 1e-9:
+                last_move = {"date": pts[i][0], "delta": round(pts[i][1] - pts[i - 1][1], 3)}
+                break
+        year_ago = (datetime.strptime(current_date, "%Y-%m-%d") - timedelta(days=365)).strftime("%Y-%m-%d")
+        old = [v for d, v in pts if d <= year_ago]
+        out[cur] = {
+            "rate": current,
+            "date": current_date,
+            "last_move": last_move,
+            "change_12m": round(current - old[-1], 3) if old else None,
+        }
+    return out
+
+
+def fetch_cpi():
+    url = ("https://stats.bis.org/api/v1/data/WS_LONG_CPI/M." + "+".join(BIS_AREA.values())
+           + ".771?lastNObservations=7&format=csv&detail=dataonly")
+    rows = csv.DictReader(io.StringIO(_get(url).text))
+    series = {c: [] for c in CURRENCIES}
+    for row in rows:
+        cur = AREA_BIS.get(row.get("REF_AREA"))
+        try:
+            v = float(row["OBS_VALUE"])
+            if math.isnan(v):
+                continue  # mese non ancora pubblicato
+            series[cur].append((row["TIME_PERIOD"], round(v, 2)))
+        except (KeyError, ValueError, TypeError):
+            continue
+    out = {}
+    for cur, pts in series.items():
+        pts.sort()
+        # l'Australia pubblica il CPI trimestrale: la BIS ripete lo stesso
+        # valore per 3 mesi, quindi teniamo solo i valori distinti consecutivi
+        dedup = []
+        for d, v in pts:
+            if not dedup or dedup[-1][1] != v:
+                dedup.append((d, v))
+        if not pts:
+            continue
+        out[cur] = {"history": [{"date": d, "yoy": v} for d, v in pts],
+                    "latest": pts[-1][1], "latest_date": pts[-1][0],
+                    "prev": dedup[-2][1] if len(dedup) >= 2 else None,
+                    "three_back": pts[-4][1] if len(pts) >= 4 else (pts[0][1] if pts else None)}
+    return out
+
+
+# ---------------------------------------------------------------------------
+# CNBC: rendimenti a 2 anni
+# ---------------------------------------------------------------------------
+
+def fetch_y2_history(symbol):
+    url = f"https://ts-api.cnbc.com/harmony/app/charts/3M.json?symbol={symbol}"
+    bars = _get(url).json().get("barData", {}).get("priceBars", []) or []
+    out = []
+    for b in bars:
+        try:
+            out.append((b["tradeTime"][:8], float(b["close"])))
+        except (KeyError, ValueError, TypeError):
+            continue
+    cutoff = (datetime.now() - timedelta(days=120)).strftime("%Y%m%d")
+    return [(f"{d[:4]}-{d[4:6]}-{d[6:]}", v) for d, v in out if d >= cutoff]
+
+
+def fetch_y2_quotes():
+    syms = "%7C".join(Y2_SYMBOL.values())
+    url = ("https://quote.cnbc.com/quote-html-webservice/restQuote/symbolType/symbol?symbols="
+           + syms + "&requestMethod=itv&noform=1&partnerId=2&fund=1&exthrs=1&output=json&events=1")
+    quotes = _get(url).json()["FormattedQuoteResult"]["FormattedQuote"]
+    by_sym = {}
+    for q in quotes:
+        try:
+            by_sym[q["symbol"]] = float(str(q["last"]).replace("%", ""))
+        except (KeyError, ValueError):
+            continue
+    return by_sym
+
+
+def _value_at_or_before(pts, date_str):
+    vals = [v for d, v in pts if d <= date_str]
+    return vals[-1] if vals else None
+
+
+def fetch_y2(previous_macro):
+    """Rendimenti 2Y: storico CNBC quando c'è; altrimenti quotazione
+    corrente + storico che accumuliamo noi ad ogni aggiornamento."""
+    try:
+        quotes = fetch_y2_quotes()
+    except Exception:  # noqa: BLE001
+        quotes = {}
+    today = datetime.now().strftime("%Y-%m-%d")
+    out = {}
+    for cur, sym in Y2_SYMBOL.items():
+        try:
+            pts = fetch_y2_history(sym)
+        except Exception:  # noqa: BLE001
+            pts = []
+        if len(pts) < 10:
+            # storico locale accumulato nei run precedenti
+            old = (previous_macro.get("currencies", {}).get(cur, {}).get("y2", {}) or {}).get("history", [])
+            pts = [(h["date"], h["value"]) for h in old]
+        if sym in quotes:
+            pts = [p for p in pts if p[0] != today] + [(today, quotes[sym])]
+        pts.sort()
+        pts = pts[-90:]
+        if not pts:
+            continue
+        last_date, last = pts[-1]
+        ref = datetime.strptime(last_date, "%Y-%m-%d")
+        w1 = _value_at_or_before(pts[:-1], (ref - timedelta(days=7)).strftime("%Y-%m-%d"))
+        w4 = _value_at_or_before(pts[:-1], (ref - timedelta(days=28)).strftime("%Y-%m-%d"))
+        out[cur] = {
+            "symbol": sym,
+            "value": round(last, 3),
+            "date": last_date,
+            "chg_1w_bp": round((last - w1) * 100, 1) if w1 is not None else None,
+            "chg_4w_bp": round((last - w4) * 100, 1) if w4 is not None else None,
+            "history": [{"date": d, "value": round(v, 3)} for d, v in pts],
+        }
+    return out
+
+
+# ---------------------------------------------------------------------------
+# ForexFactory: calendario della settimana
+# ---------------------------------------------------------------------------
+
+def fetch_calendar():
+    events = _get("https://nfs.faireconomy.media/ff_calendar_thisweek.json").json()
+    out = []
+    for e in events:
+        if e.get("country") not in CURRENCIES or e.get("impact") not in ("High", "Medium"):
+            continue
+        out.append({k: e.get(k, "") for k in ("title", "country", "date", "impact", "forecast", "previous", "actual")})
+    out.sort(key=lambda e: e["date"])
+    return out
+
+
+# ---------------------------------------------------------------------------
+# Punteggi automatici (stessa scala della scheda manuale)
+# ---------------------------------------------------------------------------
+
+def _sign_threshold(x, thr):
+    if x is None:
+        return 0
+    return 1 if x > thr else -1 if x < -thr else 0
+
+
+def score_currency(policy, y2, cpi):
+    reasons = []
+    # 1) Ciclo/tono della banca (-2..+2): ultima mossa recente + cosa prezza il 2Y
+    tone = 0
+    if policy and policy.get("last_move"):
+        lm = policy["last_move"]
+        days = (datetime.now() - datetime.strptime(lm["date"], "%Y-%m-%d")).days
+        if days <= RECENT_MOVE_DAYS:
+            tone += 1 if lm["delta"] > 0 else -1
+            reasons.append(f"ultima mossa {'rialzo' if lm['delta'] > 0 else 'taglio'} di {abs(lm['delta'])*100:.0f}bp il {lm['date']}")
+        else:
+            reasons.append(f"tassi fermi da {lm['date']}")
+    spread = None
+    if policy and y2:
+        spread = y2["value"] - policy["rate"]
+        p = _sign_threshold(spread, PRICING_THRESHOLD)
+        tone += p
+        reasons.append(f"2Y {y2['value']:.2f}% vs tasso {policy['rate']:.2f}% → il mercato prezza "
+                       + ("rialzi" if p > 0 else "tagli" if p < 0 else "tassi stabili"))
+    # 2) Dati: tendenza dell'inflazione (proxy: il consenso storico non è gratis)
+    surprise = 0
+    if cpi and cpi.get("latest") is not None and cpi.get("three_back") is not None:
+        d = cpi["latest"] - cpi["three_back"]
+        surprise = _sign_threshold(d, CPI_TREND_PP)
+        reasons.append(f"CPI {cpi['latest']:.1f}% a/a ({d:+.1f} pt in 3 mesi)")
+    # 3) Repricing: il 2Y nelle ultime 4 settimane
+    repricing = 0
+    if y2 and y2.get("chg_4w_bp") is not None:
+        repricing = _sign_threshold(y2["chg_4w_bp"], REPRICING_BP)
+        reasons.append(f"2Y {y2['chg_4w_bp']:+.0f}bp in 4 settimane")
+    return {"tone": tone, "surprise": surprise, "repricing": repricing,
+            "pricing_spread": round(spread, 3) if spread is not None else None,
+            "reasons": reasons}
+
+
+def build_macro_block(previous_macro=None):
+    previous_macro = previous_macro or {}
+    errors = {}
+
+    def safe(name, fn, *a):
+        try:
+            return fn(*a)
+        except Exception as e:  # noqa: BLE001
+            errors[name] = str(e)
+            return {} if name != "calendar" else []
+
+    policy = safe("policy", fetch_policy_rates)
+    cpi = safe("cpi", fetch_cpi)
+    y2 = safe("y2", fetch_y2, previous_macro)
+    calendar = safe("calendar", fetch_calendar)
+
+    # fonte irraggiungibile (o limite di richieste): teniamo gli ultimi dati buoni
+    prev_cur = previous_macro.get("currencies", {}) or {}
+    if not calendar and "calendar" in errors:
+        calendar = previous_macro.get("calendar", []) or []
+    currencies = {}
+    for c in CURRENCIES:
+        old = prev_cur.get(c, {}) or {}
+        p, y, i = policy.get(c) or old.get("policy"), y2.get(c) or old.get("y2"), cpi.get(c) or old.get("cpi")
+        currencies[c] = {
+            "policy": p,
+            "y2": y,
+            "cpi": i,
+            "auto": score_currency(p, y, i),
+        }
+    return {
+        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "currencies": currencies,
+        "calendar": calendar,
+        "errors": errors,
+    }
+
+
+def _clean_nan(obj):
+    if isinstance(obj, float) and (math.isnan(obj) or math.isinf(obj)):
+        return None
+    if isinstance(obj, dict):
+        return {k: _clean_nan(v) for k, v in obj.items()}
+    if isinstance(obj, list):
+        return [_clean_nan(v) for v in obj]
+    return obj
+
+
+def run(output_path):
+    data = {}
+    if os.path.exists(output_path):
+        try:
+            with open(output_path, "r", encoding="utf-8") as f:
+                data = json.load(f)
+        except (json.JSONDecodeError, OSError):
+            data = {}
+    block = build_macro_block(data.get("macro"))
+    if not any(block["currencies"][c]["policy"] or block["currencies"][c]["y2"] for c in CURRENCIES):
+        raise RuntimeError("nessuna fonte macro raggiungibile: " + "; ".join(f"{k}: {v}" for k, v in block["errors"].items()))
+    data["macro"] = _clean_nan(block)
+    tmp = output_path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        # allow_nan=False: un NaN renderebbe il file illeggibile dalla dashboard
+        json.dump(data, f, ensure_ascii=False, indent=2, allow_nan=False)
+    os.replace(tmp, output_path)
+    return block
+
+
+if __name__ == "__main__":
+    import sys
+    out_path = sys.argv[1] if len(sys.argv) > 1 else "web/sentiment_data.json"
+    print(f"Scarico i dati macro e scrivo {out_path} ...")
+    b = run(out_path)
+    for c in CURRENCIES:
+        a = b["currencies"][c]["auto"]
+        print(f"{c}: tono {a['tone']:+d} dati {a['surprise']:+d} repricing {a['repricing']:+d} | " + "; ".join(a["reasons"]))
+    print(f"Calendario: {len(b['calendar'])} eventi. Errori: {b['errors'] or 'nessuno'}")

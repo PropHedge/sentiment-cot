@@ -1,0 +1,315 @@
+#!/usr/bin/env python3
+"""
+cloud_runner.py
+===============
+Gira ogni ora su GitHub Actions (vedi .github/workflows/hourly.yml), anche
+a PC spenti. Fa quello che fa l'app quando è aperta:
+
+  1. scarica prezzi, sentiment (FXSSI), COT (CFTC) e macro (BIS/CNBC/FF)
+     in data/sentiment_data.json;
+  2. ricalcola le conferme di ogni coppia (2Y, COT, retail contrarian)
+     con le STESSE regole della dashboard;
+  3. aggiorna lo storico (data/state.json): segnali, operazioni simulate
+     (3/3 -> entra, sotto 3/3 -> esce) ed eventi;
+  4. per ogni passaggio 2/3 <-> 3/3 manda un messaggio su Discord
+     (webhook nel secret DISCORD_WEBHOOK).
+
+L'app, se le imposti il repository, legge questi due file invece di
+calcolare per conto suo: così tu e il tuo amico vedete gli stessi dati.
+
+Uso locale (prova):  py cloud_runner.py --no-discord
+"""
+
+import json
+import os
+import sys
+from datetime import datetime, timedelta, timezone
+
+import requests
+
+import cot_fetcher
+import fxssi_client
+import macro_fetcher
+import price_fetcher
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+DATA_DIR = os.path.join(HERE, "data")
+DATA_PATH = os.path.join(DATA_DIR, "sentiment_data.json")
+STATE_PATH = os.path.join(DATA_DIR, "state.json")
+
+MAJORS = ["EUR", "GBP", "AUD", "NZD", "USD", "CAD", "CHF", "JPY"]
+KEYS = ["y2", "cot", "retail"]
+KEY_NAME = {"y2": "Rendimenti 2Y", "cot": "COT", "retail": "Sentiment retail"}
+
+
+def all_pairs():
+    return [a + b for i, a in enumerate(MAJORS) for b in MAJORS[i + 1:]]
+
+
+def now_iso():
+    return datetime.now(timezone.utc).isoformat()
+
+
+def load_json(path, default):
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            return json.load(f)
+    except (FileNotFoundError, json.JSONDecodeError):
+        return default
+
+
+def save_json(path, data):
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False, indent=1, allow_nan=False)
+    os.replace(tmp, path)
+
+
+# ---------------------------------------------------------------------------
+# Analisi della coppia (copia fedele di analyzePair in dashboard.html)
+# ---------------------------------------------------------------------------
+
+def sign(v):
+    return (v > 0) - (v < 0)
+
+
+def auto_macro(data, c):
+    return (data.get("macro") or {}).get("currencies", {}).get(c)
+
+
+def cur_score(data, c):
+    a = (auto_macro(data, c) or {}).get("auto")
+    if not a:
+        return None
+    parts = [a.get(k) for k in ("tone", "surprise", "repricing")]
+    if all(p is None for p in parts):
+        return None
+    return sum(p or 0 for p in parts)
+
+
+def y2_change(data, c):
+    y = (auto_macro(data, c) or {}).get("y2")
+    if not y:
+        return None
+    bp = y.get("chg_4w_bp") if y.get("chg_4w_bp") is not None else y.get("chg_1w_bp")
+    return None if bp is None else bp / 100
+
+
+def analyze(data, pair):
+    A, B = pair[:3], pair[3:]
+    sa, sb = cur_score(data, A), cur_score(data, B)
+    macro = None if sa is None or sb is None else sa - sb
+    d = 0 if not macro else sign(macro)
+
+    series = ((data.get("cot") or {}).get("by_pair") or {}).get(pair) or []
+    cot = series[-1]["bias"] if series else None
+    cot_dir = 0 if cot is None else 1 if cot > 55 else -1 if cot < 45 else 0
+
+    sent = ((data.get("sentiment") or {}).get("pairs") or {}).get(pair)
+    retail = sent.get("long") if sent else None
+    retail_dir = 0 if retail is None else 1 if retail <= 40 else -1 if retail >= 60 else 0
+
+    ca, cb = y2_change(data, A), y2_change(data, B)
+    diff = None if ca is None or cb is None else ca - cb
+    y_dir = 0 if diff is None else 1 if diff > 0.02 else -1 if diff < -0.02 else 0
+
+    ya = ((auto_macro(data, A) or {}).get("y2") or {}).get("date")
+    yb = ((auto_macro(data, B) or {}).get("y2") or {}).get("date")
+    stamps = {
+        # come in JS ([ya,yb].sort().pop()): se manca una delle due date, niente timbro
+        "y2": None if diff is None or not ya or not yb else max(ya, yb),
+        "cot": series[-1]["date"] if series else None,
+        "retail": None if retail is None else (data.get("sentiment") or {}).get("generated_at"),
+    }
+    return {"pair": pair, "dir": d, "dirs": {"y2": y_dir, "cot": cot_dir, "retail": retail_dir}, "stamps": stamps}
+
+
+def cot_published(date):
+    d = datetime.strptime(date[:10], "%Y-%m-%d") + timedelta(days=3)
+    return d.strftime("%Y-%m-%d")
+
+
+def seen_at(k, stamp):
+    return cot_published(stamp) if k == "cot" and stamp else stamp
+
+
+# ---------------------------------------------------------------------------
+# Operazioni simulate
+# ---------------------------------------------------------------------------
+
+def pip_size(pair):
+    return 0.01 if "JPY" in pair else 0.0001
+
+
+def trade_pips(t, exit_px):
+    return round((exit_px - t["entry"]) * t["dir"] / pip_size(t["pair"]), 1)
+
+
+def track_trade(state, data, pair, d, n, ag):
+    T = state.setdefault("trades", {"open": {}, "closed": []})
+    px = ((data.get("prices") or {}).get("pairs") or {}).get(pair)
+    if px is None:
+        return None
+    at = (data.get("prices") or {}).get("generated_at") or now_iso()
+    full = bool(d) and n == 3 and ag == 0
+    o = T["open"].get(pair)
+    closed = None
+    if o and (not full or d != o["dir"]):
+        closed = {**o, "exit": px, "exitAt": at, "pips": trade_pips(o, px)}
+        T["closed"].append(closed)
+        del T["open"][pair]
+        if full:   # girato: rientra al contrario
+            T["open"][pair] = {"id": f"{pair}@{at}", "pair": pair, "dir": d, "entry": px, "entryAt": at}
+    elif not o and full:
+        T["open"][pair] = {"id": f"{pair}@{at}", "pair": pair, "dir": d, "entry": px, "entryAt": at}
+    return closed
+
+
+# ---------------------------------------------------------------------------
+# Storico conferme (copia di updateSignals)
+# ---------------------------------------------------------------------------
+
+def update_signals(state, data):
+    signals = state.setdefault("signals", {})
+    macro_stamp = (data.get("macro") or {}).get("generated_at") or now_iso()
+    events = []
+    for pair in all_pairs():
+        r = analyze(data, pair)
+        s = signals.setdefault(pair, {"conf": {}, "total": None})
+        changed_now, changed_keys = [], []
+        for k in KEYS:
+            stamp, d = r["stamps"][k], r["dirs"][k]
+            if not stamp:
+                continue
+            cur = s["conf"].get(k)
+            if not cur:
+                s["conf"][k] = {"d": d, "stamp": stamp, "since": stamp}
+                continue
+            if cur["stamp"] == stamp:
+                continue
+            if cur["d"] != d:
+                s["conf"][k] = {"d": d, "stamp": stamp, "since": stamp,
+                                "prev": {"d": cur["d"], "since": cur["since"], "until": cur["stamp"]}}
+                changed_now.append(seen_at(k, stamp))
+                changed_keys.append({"k": k, "from": cur["d"], "to": d})
+            else:
+                cur["stamp"] = stamp
+        D = r["dir"]
+        n = sum(1 for k in KEYS if D and r["dirs"][k] == D)
+        ag = sum(1 for k in KEYS if D and r["dirs"][k] == -D)
+        key = f"{D}|{n}|{ag}"
+        t = s.get("total")
+        if not t:
+            conf = sorted(x for x in (seen_at(k, r["stamps"][k]) for k in KEYS if D and r["dirs"][k] == D) if x)
+            s["total"] = {"key": key, "dir": D, "n": n, "ag": ag, "since": conf[-1] if conf else macro_stamp, "first": True}
+        elif t["key"] != key:
+            since = sorted(changed_now)[-1] if changed_now else macro_stamp
+            s["total"] = {"key": key, "dir": D, "n": n, "ag": ag, "since": since,
+                          "prev": {"dir": t["dir"], "n": t["n"], "ag": t["ag"], "since": t["since"], "until": since}}
+            px = ((data.get("prices") or {}).get("pairs") or {}).get(pair)
+            events.append({"pair": pair, "at": since, "seenAt": now_iso(),
+                           "from": {"dir": t["dir"], "n": t["n"], "ag": t["ag"]},
+                           "to": {"dir": D, "n": n, "ag": ag}, "keys": changed_keys, "price": px})
+        closed = track_trade(state, data, pair, D, n, ag)
+        if closed and events and events[-1]["pair"] == pair:
+            events[-1]["closed"] = {k: closed[k] for k in ("dir", "entry", "exit", "pips")}
+    state["events"] = (state.get("events") or []) + events
+    state["events"] = state["events"][-400:]
+    return events
+
+
+# ---------------------------------------------------------------------------
+# Discord
+# ---------------------------------------------------------------------------
+
+def is23(e):
+    f, t = e["from"], e["to"]
+    return bool(f["dir"]) and bool(t["dir"]) and ((f["n"] == 2 and t["n"] == 3) or (f["n"] == 3 and t["n"] == 2))
+
+
+def dir_word(d):
+    return "LONG" if d > 0 else "SHORT" if d < 0 else "neutra"
+
+
+def fmt_pips(v):
+    return ("+" if v > 0 else "") + (f"{v:.1f}".rstrip("0").rstrip("."))
+
+
+def fmt_stamp(s):
+    try:
+        if len(s) <= 10:
+            return datetime.strptime(s, "%Y-%m-%d").strftime("%d/%m/%Y")
+        dt = datetime.fromisoformat(s.replace("Z", "+00:00"))
+        return dt.astimezone(timezone(timedelta(hours=1))).strftime("%d/%m/%Y %H:%M") + " (ora italiana)"
+    except Exception:  # noqa: BLE001
+        return s
+
+
+def discord_embed(e):
+    P = f"{e['pair'][:3]}/{e['pair'][3:]}"
+    up = e["to"]["n"] == 3
+    d = e["to"]["dir"] if up else e["from"]["dir"]
+    D, arrow = dir_word(d), "▲" if d > 0 else "▼"
+    title = f"🟢 {P} · {arrow} {D} · CONFERMA PIENA 3/3" if up else f"🔴 {P} · {arrow} {D} · PERDE UNA CONFERMA (3/3 → 2/3)"
+    if up:
+        action = f"**➡️ Segnale di ENTRATA {D}**" + (f" · prezzo {e['price']}" if e.get("price") is not None else "")
+    else:
+        c = e.get("closed")
+        action = "**⬅️ Segnale di USCITA**" + (f" · {c['entry']} → {c['exit']} = **{fmt_pips(c['pips'])} pips**" if c else "")
+    why = "\n".join(f"• **{KEY_NAME[c['k']]}**: {dir_word(c['from'])} → {dir_word(c['to'])}" for c in e["keys"]) or "—"
+    return {
+        "title": title, "description": action, "color": 0x34D399 if up else 0xFB7185,
+        "fields": [
+            {"name": "Prima", "value": f"{e['from']['n']}/3 {dir_word(e['from']['dir'])}", "inline": True},
+            {"name": "Ora", "value": f"{e['to']['n']}/3 {dir_word(e['to']['dir'])}", "inline": True},
+            {"name": "Cosa è cambiato", "value": why, "inline": False},
+        ],
+        "footer": {"text": f"Dato del {fmt_stamp(e['at'])} · simulazione, non è un consiglio finanziario"},
+        "timestamp": now_iso(),
+    }
+
+
+def notify_discord(events):
+    url = os.environ.get("DISCORD_WEBHOOK", "").strip()
+    embeds = [discord_embed(e) for e in events if is23(e)]
+    if not url or not embeds:
+        return 0
+    for i in range(0, len(embeds), 10):   # Discord: max 10 riquadri per messaggio
+        r = requests.post(url, json={"username": "Sentiment & COT", "embeds": embeds[i:i + 10]}, timeout=20)
+        r.raise_for_status()
+    return len(embeds)
+
+
+# ---------------------------------------------------------------------------
+
+def main():
+    os.makedirs(DATA_DIR, exist_ok=True)
+    errors = {}
+    # stesso ordine dell'app; una fonte che fallisce non ferma le altre
+    for name, fetch in (("prezzi", price_fetcher.run), ("sentiment", fxssi_client.write_sentiment),
+                        ("COT", cot_fetcher.run), ("macro", macro_fetcher.run)):
+        try:
+            fetch(DATA_PATH)
+            print(f"ok   {name}")
+        except Exception as e:  # noqa: BLE001
+            errors[name] = str(e)[:300]
+            print(f"ERR  {name}: {e}")
+
+    data = load_json(DATA_PATH, {})
+    state = load_json(STATE_PATH, {})
+    first_run = not state.get("signals")
+    events = update_signals(state, data)
+    state["updated_at"] = now_iso()
+    state["source_errors"] = errors
+    save_json(STATE_PATH, state)
+    print(f"eventi nuovi: {len(events)} (di cui 2/3<->3/3: {sum(1 for e in events if is23(e))})")
+
+    if "--no-discord" not in sys.argv and not first_run:
+        try:
+            print(f"messaggi Discord: {notify_discord(events)}")
+        except Exception as e:  # noqa: BLE001
+            print(f"ERR  Discord: {e}")
+
+
+if __name__ == "__main__":
+    main()
