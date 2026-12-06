@@ -1,8 +1,8 @@
-name: Aggiornamento orario
+name: Aggiornamento ogni 30 minuti
 
 on:
   schedule:
-    - cron: "7 * * * *"      # ogni ora, al minuto 7 (GitHub può ritardare di qualche minuto)
+    - cron: "1,31 * * * *"    # ogni 30 minuti: :01 e :31 (GitHub può ritardare di qualche minuto)
   workflow_dispatch:          # pulsante "Run workflow" per lanciarlo a mano
 
 permissions:

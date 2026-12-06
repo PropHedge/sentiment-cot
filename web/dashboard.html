@@ -1754,8 +1754,15 @@ function macroToSave(){ return SHARED_ON && LOCAL_HIST ? {...MACRO, ...LOCAL_HIS
 async function loadShared(){
   const repo = sharedRepo();
   if(!repo || !MACRO_READY){ restoreLocal(); return null; }
-  const base = `https://raw.githubusercontent.com/${repo}/main/data/`;
   try{
+    // il CDN di raw.githubusercontent tiene in memoria "main" per qualche minuto:
+    // leggiamo l'ultimo commit e scarichiamo i file di quella versione esatta
+    let ref = 'main';
+    try{
+      const c = await fetch(`https://api.github.com/repos/${repo}/commits/main`, {cache:'no-store', headers:{Accept:'application/vnd.github.sha'}});
+      if(c.ok){ const sha = (await c.text()).trim(); if(/^[0-9a-f]{40}$/.test(sha)) ref = sha; }
+    }catch(e){}
+    const base = `https://raw.githubusercontent.com/${repo}/${ref}/data/`;
     const t = Date.now();
     const [d, st] = await Promise.all([
       fetch(base + 'sentiment_data.json?t=' + t, {cache:'no-store'}).then(r=>{ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); }),
@@ -1935,7 +1942,7 @@ function perfData(period){
   return {pts, closed, open, pairs, realized: Math.round(realized*10)/10, floating: Math.round(floating*10)/10,
           total: Math.round((realized+floating)*10)/10, winRate: closed.length ? Math.round(wins/closed.length*100) : null};
 }
-function fmtPips(v){ return (v>0?'+':'') + v.toLocaleString('it-IT', {maximumFractionDigits:1}); }
+function fmtPips(v){ if(Object.is(v,-0) || Math.abs(v) < 0.05) v = 0; return (v>0?'+':'') + v.toLocaleString('it-IT', {maximumFractionDigits:1}); }
 function perfChartSvg(d, W, H){
   const padL = 44, padR = 12, padT = 12, padB = 24;
   const xs = d.pts.map(p=>p.t), vs = d.pts.map(p=>p.v);
