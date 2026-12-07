@@ -679,7 +679,7 @@
     <div class="home-cols">
       <div class="panel">
         <h2>Cosa è cambiato</h2>
-        <div class="sub" style="margin-bottom:12px;">Coppie passate da 2/3 a 3/3 o da 3/3 a 2/3 negli ultimi 7 giorni.</div>
+        <div class="sub" style="margin-bottom:12px;">Coppie entrate nel 3/3 o uscite dal 3/3 negli ultimi 7 giorni: i momenti in cui si apre o si chiude un'operazione.</div>
         <div id="home-changes"></div>
       </div>
       <div class="panel">
@@ -1730,9 +1730,9 @@ function updateSignals(){
     });
     MACRO.events = (MACRO.events || []).concat(pendingEvents).slice(-400);
     pendingEvents.filter(is23).forEach(e=>{
-      const up = e.to.n === 3, d = up ? e.to.dir : e.from.dir, P = `${e.pair.slice(0,3)}/${e.pair.slice(3)}`;
+      const up = isFull(e.to), d = up ? e.to.dir : e.from.dir, P = `${e.pair.slice(0,3)}/${e.pair.slice(3)}`;
       toast(up ? 'in' : 'out-sig',
-        `${P} ${d>0?'▲ LONG':'▼ SHORT'} · ${up ? 'da 2/3 a 3/3' : 'da 3/3 a 2/3'}`,
+        `${P} ${d>0?'▲ LONG':'▼ SHORT'} · da ${e.from.n}/3 a ${e.to.n}/3`,
         up ? `Segnale di entrata${e.price!=null?' a '+e.price:''}` : `Segnale di uscita${e.closed?' · '+fmtPips(e.closed.pips)+' pips':''}`,
         ()=>openPair(e.pair), 15000);
     });
@@ -1790,8 +1790,8 @@ function toastSharedEvents(){
   const id = e=>e.pair + '@' + e.at;
   if(SEEN_EVENT_IDS){
     evs.filter(e=>!SEEN_EVENT_IDS.has(id(e))).forEach(e=>{
-      const up = e.to.n === 3, d = up ? e.to.dir : e.from.dir, P = `${e.pair.slice(0,3)}/${e.pair.slice(3)}`;
-      toast(up ? 'in' : 'out-sig', `${P} ${d>0?'▲ LONG':'▼ SHORT'} · ${up ? 'da 2/3 a 3/3' : 'da 3/3 a 2/3'}`,
+      const up = isFull(e.to), d = up ? e.to.dir : e.from.dir, P = `${e.pair.slice(0,3)}/${e.pair.slice(3)}`;
+      toast(up ? 'in' : 'out-sig', `${P} ${d>0?'▲ LONG':'▼ SHORT'} · da ${e.from.n}/3 a ${e.to.n}/3`,
         up ? `Segnale di entrata${e.price!=null?' a '+e.price:''}` : `Segnale di uscita${e.closed?' · '+fmtPips(e.closed.pips)+' pips':''}`,
         ()=>openPair(e.pair), 15000);
     });
@@ -1846,7 +1846,8 @@ function toastNewData(){
 // ---------------------------------------------------------------------------
 const isFull = s=>s && s.dir && s.n===3 && !s.ag;
 // gli unici cambi che contano: da 2/3 a 3/3 e da 3/3 a 2/3
-const is23 = e=>e.from && e.to && e.from.dir && e.to.dir && ((e.from.n===2 && e.to.n===3) || (e.from.n===3 && e.to.n===2));
+// entra nel 3/3 o ne esce (anche se scende a 1/3 o 0/3), o il 3/3 gira: si apre o si chiude un'operazione
+const is23 = e=>e.from && e.to && (isFull(e.from) !== isFull(e.to) || (isFull(e.from) && isFull(e.to) && e.from.dir !== e.to.dir));
 function evKind(e){
   if(!isFull(e.from) && isFull(e.to)) return 'in';
   if(isFull(e.from) && isFull(e.to) && e.from.dir!==e.to.dir) return 'flip';
@@ -1856,11 +1857,12 @@ function evKind(e){
 const KEY_NAME = {y2:'Rendimenti 2Y', cot:'COT', retail:'Sentiment retail'};
 const dirWord = d=>d>0?'LONG':d<0?'SHORT':'neutra';
 function discordMessage(e){
-  const P = `${e.pair.slice(0,3)}/${e.pair.slice(3)}`, up = e.to.n === 3;
+  const P = `${e.pair.slice(0,3)}/${e.pair.slice(3)}`, up = isFull(e.to);
   const k = up ? 'in' : 'out';
   const D = dirWord(up ? e.to.dir : e.from.dir);
   const arrow = (up ? e.to.dir : e.from.dir) > 0 ? '▲' : '▼';
-  const title = up ? `🟢 ${P} · ${arrow} ${D} · CONFERMA PIENA 3/3` : `🔴 ${P} · ${arrow} ${D} · PERDE UNA CONFERMA (3/3 → 2/3)`;
+  const after = `${e.to.n}/3` + (e.to.dir ? ' ' + dirWord(e.to.dir) : ' · bias neutro');
+  const title = up ? `🟢 ${P} · ${arrow} ${D} · CONFERMA PIENA 3/3 (da ${e.from.n}/3)` : `🔴 ${P} · ${arrow} ${D} · ESCE DAL 3/3 (ora ${after})`;
   const action = up
     ? `**➡️ Segnale di ENTRATA ${D}**${e.price!=null ? ` · prezzo ${e.price}` : ''}`
     : `**⬅️ Segnale di USCITA**${e.closed ? ` · ${e.closed.entry} → ${e.closed.exit} = **${fmtPips(e.closed.pips)} pips**` : ''}`;
@@ -1871,7 +1873,7 @@ function discordMessage(e){
     color: k==='out' ? 0xfb7185 : 0x34d399,
     fields: [
       {name: 'Prima', value: `${e.from.n}/3 ${dirWord(e.from.dir)}`, inline: true},
-      {name: 'Ora', value: `${e.to.n}/3 ${dirWord(e.to.dir)}`, inline: true},
+      {name: 'Ora', value: after, inline: true},
       {name: 'Cosa è cambiato', value: why, inline: false},
     ],
     footer: {text: `Dato del ${fmtStamp(e.at, true)} · simulazione, non è un consiglio finanziario`},
@@ -2355,7 +2357,7 @@ function renderHome(){
     if(t && t.prev && !seenPairs.has(p) && ageDays(t.since) <= 7) evs.push({pair:p, at:t.since, from:t.prev, to:{dir:t.dir, n:t.n, ag:t.ag}, keys:[]}); });
   evs.splice(0, evs.length, ...evs.filter(is23));
   evs.sort((a,b)=>stampTime(b.at)-stampTime(a.at));
-  const KIND = {in:['Da 2/3 a 3/3','in'], flip:['Bias girato','flip'], out:['Da 3/3 a 2/3','out'], up:['Da 2/3 a 3/3','in'], down:['Da 3/3 a 2/3','out']};
+  const KIND = {in:['Entra nel 3/3','in'], flip:['Gira direzione','flip'], out:['Esce dal 3/3','out'], up:['Entra nel 3/3','in'], down:['Esce dal 3/3','out']};
   const pips = s=>[0,1,2].map(i=>`<i class="${i < s.n ? (s.dir>0?'l':'s') : ''}"></i>`).join('');
   const sideTxt = s=>s.dir ? `<span class="${s.dir>0?'pos':'neg'}">${s.dir>0?'▲':'▼'} ${s.n}/3</span>` : '<span class="dim">—</span>';
   document.getElementById('home-changes').innerHTML = evs.length ? `<div class="chg-feed">${evs.slice(0, 8).map(e=>{

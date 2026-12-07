@@ -222,9 +222,16 @@ def update_signals(state, data):
 # Discord
 # ---------------------------------------------------------------------------
 
+def is_full(x):
+    return bool(x["dir"]) and x["n"] == 3 and not x["ag"]
+
+
 def is23(e):
+    """Avvisa quando una coppia entra nel 3/3 o ne esce (anche se scende
+    direttamente a 1/3 o 0/3), o quando il 3/3 gira di direzione: sono i
+    momenti in cui si apre o si chiude un'operazione."""
     f, t = e["from"], e["to"]
-    return bool(f["dir"]) and bool(t["dir"]) and ((f["n"] == 2 and t["n"] == 3) or (f["n"] == 3 and t["n"] == 2))
+    return is_full(f) != is_full(t) or (is_full(f) and is_full(t) and f["dir"] != t["dir"])
 
 
 def dir_word(d):
@@ -247,21 +254,37 @@ def fmt_stamp(s):
 
 def discord_embed(e):
     P = f"{e['pair'][:3]}/{e['pair'][3:]}"
-    up = e["to"]["n"] == 3
+    up = is_full(e["to"])
+    flip = up and is_full(e["from"])
     d = e["to"]["dir"] if up else e["from"]["dir"]
     D, arrow = dir_word(d), "▲" if d > 0 else "▼"
-    title = f"🟢 {P} · {arrow} {D} · CONFERMA PIENA 3/3" if up else f"🔴 {P} · {arrow} {D} · PERDE UNA CONFERMA (3/3 → 2/3)"
-    if up:
+    after = f"{e['to']['n']}/3" + (f" {dir_word(e['to']['dir'])}" if e["to"]["dir"] else " · bias neutro")
+    if flip:
+        title = f"🔄 {P} · GIRA: ora {arrow} {D} 3/3"
+    elif up:
+        title = f"🟢 {P} · {arrow} {D} · CONFERMA PIENA 3/3 (da {e['from']['n']}/3)"
+    else:
+        title = f"🔴 {P} · {arrow} {D} · ESCE DAL 3/3 (ora {after})"
+    if flip:
+        c = e.get("closed")
+        action = (f"**⬅️ Chiusa la {dir_word(e['from']['dir'])}**" + (f" = **{fmt_pips(c['pips'])} pips**" if c else "")
+                  + f"\n**➡️ Entrata {D}**" + (f" · prezzo {e['price']}" if e.get("price") is not None else ""))
+    elif up:
         action = f"**➡️ Segnale di ENTRATA {D}**" + (f" · prezzo {e['price']}" if e.get("price") is not None else "")
     else:
         c = e.get("closed")
         action = "**⬅️ Segnale di USCITA**" + (f" · {c['entry']} → {c['exit']} = **{fmt_pips(c['pips'])} pips**" if c else "")
-    why = "\n".join(f"• **{KEY_NAME[c['k']]}**: {dir_word(c['from'])} → {dir_word(c['to'])}" for c in e["keys"]) or "—"
+    why_lines = [f"• **{KEY_NAME[c['k']]}**: {dir_word(c['from'])} → {dir_word(c['to'])}" for c in e["keys"]]
+    if e["from"]["dir"] and not e["to"]["dir"]:
+        why_lines.append("• **Macro**: le due valute ora hanno la stessa forza → nessun bias")
+    elif e["from"]["dir"] and e["to"]["dir"] and e["from"]["dir"] != e["to"]["dir"]:
+        why_lines.append(f"• **Macro**: il bias è girato {dir_word(e['to']['dir'])}")
+    why = "\n".join(why_lines) or "—"
     return {
         "title": title, "description": action, "color": 0x34D399 if up else 0xFB7185,
         "fields": [
             {"name": "Prima", "value": f"{e['from']['n']}/3 {dir_word(e['from']['dir'])}", "inline": True},
-            {"name": "Ora", "value": f"{e['to']['n']}/3 {dir_word(e['to']['dir'])}", "inline": True},
+            {"name": "Ora", "value": after, "inline": True},
             {"name": "Cosa è cambiato", "value": why, "inline": False},
         ],
         "footer": {"text": f"Dato del {fmt_stamp(e['at'])} · simulazione, non è un consiglio finanziario"},
