@@ -1844,7 +1844,7 @@ function toastNewData(){
 // Discord: avvisa il canale quando una coppia entra o esce dal 3/3
 // (webhook impostato dalla rotellina; l'invio lo fa Python, niente CORS)
 // ---------------------------------------------------------------------------
-const isFull = s=>s && s.dir && s.n===3 && !s.ag;
+const isFull = s=>!!(s && s.dir && s.n===3 && !s.ag);   // sempre true/false, mai 0
 // gli unici cambi che contano: da 2/3 a 3/3 e da 3/3 a 2/3
 // entra nel 3/3 o ne esce (anche se scende a 1/3 o 0/3), o il 3/3 gira: si apre o si chiude un'operazione
 const is23 = e=>e.from && e.to && (isFull(e.from) !== isFull(e.to) || (isFull(e.from) && isFull(e.to) && e.from.dir !== e.to.dir));
@@ -1881,6 +1881,8 @@ function discordMessage(e){
   };
 }
 async function notifyDiscord(events){
+  // se c'è il repository GitHub, gli avvisi li manda solo GitHub: niente doppioni dai PC
+  if((MACRO.settings?.shared || '').trim()) return;
   const url = MACRO.settings?.discord;
   const api = window.pywebview && window.pywebview.api;
   if(!url || !api || !api.notify_discord) return;
