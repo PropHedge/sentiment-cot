@@ -345,6 +345,35 @@ def notify_push(events):
     return sent
 
 
+def mt5_trade(events):
+    """Apre/chiude operazioni sul conto MT5 tramite MetaApi (solo se configurato).
+    Secret: METAAPI_TOKEN, METAAPI_ACCOUNT. Variabili: MT5_LOT (0.01), MT5_SUFFIX (''), METAAPI_REGION (new-york)."""
+    token = os.environ.get("METAAPI_TOKEN", "").strip()
+    acc = os.environ.get("METAAPI_ACCOUNT", "").strip()
+    todo = [e for e in events if is23(e)]
+    if not (token and acc and todo):
+        return 0
+    region = os.environ.get("METAAPI_REGION", "").strip() or "new-york"
+    lot = float(os.environ.get("MT5_LOT", "").strip() or 0.01)
+    suffix = os.environ.get("MT5_SUFFIX", "").strip()
+    url = f"https://mt-client-api-v1.{region}.agiliumtrade.ai/users/current/accounts/{acc}/trade"
+    def send(body):
+        r = requests.post(url, json=body, headers={"auth-token": token}, timeout=60)
+        res = r.json() if r.content else {}
+        ok = r.ok and res.get("stringCode") in ("TRADE_RETCODE_DONE", "TRADE_RETCODE_PLACED", "TRADE_RETCODE_NO_CHANGES", None)
+        print(f"{'ok  ' if ok else 'ERR '} MT5 {body['actionType']} {body['symbol']}: {r.status_code} {res.get('stringCode') or res.get('message', '')}")
+        return ok
+    n = 0
+    for e in todo:
+        sym = e["pair"] + suffix
+        if is_full(e["from"]):                                  # esce dal 3/3 (o gira): chiude
+            n += send({"actionType": "POSITIONS_CLOSE_SYMBOL", "symbol": sym})
+        if is_full(e["to"]):                                    # entra nel 3/3: apre nella direzione
+            n += send({"actionType": "ORDER_TYPE_BUY" if e["to"]["dir"] > 0 else "ORDER_TYPE_SELL",
+                       "symbol": sym, "volume": lot, "comment": "Sentiment COT 3/3"})
+    return n
+
+
 # ---------------------------------------------------------------------------
 
 def main():
@@ -383,6 +412,10 @@ def main():
             print(f"notifiche telefono: {notify_push(events)}")
         except Exception as e:  # noqa: BLE001
             print(f"ERR  notifiche telefono: {e}")
+        try:
+            print(f"ordini MT5: {mt5_trade(events)}")
+        except Exception as e:  # noqa: BLE001
+            print(f"ERR  MT5: {e}")
 
 
 if __name__ == "__main__":

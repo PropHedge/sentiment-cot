@@ -32,6 +32,11 @@ jobs:
           VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
           PUSH_TOKEN: ${{ secrets.PUSH_TOKEN }}
           PUSH_WORKER: ${{ vars.PUSH_WORKER }}
+          METAAPI_TOKEN: ${{ secrets.METAAPI_TOKEN }}
+          METAAPI_ACCOUNT: ${{ secrets.METAAPI_ACCOUNT }}
+          METAAPI_REGION: ${{ vars.METAAPI_REGION }}
+          MT5_LOT: ${{ vars.MT5_LOT }}
+          MT5_SUFFIX: ${{ vars.MT5_SUFFIX }}
         run: python cloud_runner.py
 
       - name: Salva i dati nel repository
