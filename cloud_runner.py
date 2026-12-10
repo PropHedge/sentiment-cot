@@ -348,6 +348,11 @@ def notify_push(events):
 # ---------------------------------------------------------------------------
 
 def main():
+    if "--test-push" in sys.argv:   # solo una notifica di prova ai telefoni
+        fake = {"pair": "EURUSD", "from": {"dir": 1, "n": 2, "ag": 0}, "to": {"dir": 1, "n": 3, "ag": 0}, "keys": [], "at": None}
+        globals()["push_text"] = lambda e: ("✅ Notifiche attive", "Prova riuscita: qui arriveranno gli ingressi e le uscite dal 3/3.")
+        print(f"notifiche di prova: {notify_push([fake])}")
+        return
     os.makedirs(DATA_DIR, exist_ok=True)
     errors = {}
     # stesso ordine dell'app; una fonte che fallisce non ferma le altre
