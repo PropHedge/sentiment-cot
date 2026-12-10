@@ -24,11 +24,14 @@ jobs:
           python-version: "3.12"
 
       - name: Installa dipendenze
-        run: pip install requests beautifulsoup4 lxml
+        run: pip install requests beautifulsoup4 lxml pywebpush
 
       - name: Scarica dati, calcola conferme, avvisa Discord
         env:
           DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+          VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
+          PUSH_TOKEN: ${{ secrets.PUSH_TOKEN }}
+          PUSH_WORKER: ${{ vars.PUSH_WORKER }}
         run: python cloud_runner.py
 
       - name: Salva i dati nel repository

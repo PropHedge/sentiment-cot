@@ -303,6 +303,48 @@ def notify_discord(events):
     return len(embeds)
 
 
+def push_text(e):
+    """Titolo e testo brevi per la notifica sul telefono."""
+    P = f"{e['pair'][:3]}/{e['pair'][3:]}"
+    up, flip = is_full(e["to"]), is_full(e["to"]) and is_full(e["from"])
+    d = e["to"]["dir"] if up else e["from"]["dir"]
+    c = e.get("closed")
+    pips = f" · {fmt_pips(c['pips'])} pips" if c else ""
+    price = f" · prezzo {e['price']}" if e.get("price") is not None else ""
+    if flip:
+        return f"🔄 {P} gira {dir_word(d)} 3/3", f"Chiusa la {dir_word(e['from']['dir'])}{pips}. Entrata {dir_word(d)}{price}"
+    if up:
+        return f"🟢 {P} {dir_word(d)} · 3/3", f"Conferma piena (da {e['from']['n']}/3). Entrata{price}"
+    return f"🔴 {P} esce dal 3/3", f"Ora {e['to']['n']}/3. Uscita {dir_word(d)}{pips}"
+
+
+def notify_push(events):
+    """Manda le notifiche ai telefoni iscritti (elenco sul servizio Cloudflare)."""
+    worker = os.environ.get("PUSH_WORKER", "").strip().rstrip("/")
+    token = os.environ.get("PUSH_TOKEN", "").strip()
+    key = os.environ.get("VAPID_PRIVATE_KEY", "").strip()
+    todo = [e for e in events if is23(e)]
+    if not (worker and token and key and todo):
+        return 0
+    from pywebpush import webpush, WebPushException
+    subs = requests.get(f"{worker}/subs", headers={"Authorization": f"Bearer {token}"}, timeout=20).json()
+    sent = 0
+    for sub in subs:
+        for e in todo:
+            title, body = push_text(e)
+            try:
+                webpush(sub, json.dumps({"title": title, "body": body, "tag": e["pair"]}),
+                        vapid_private_key=key, vapid_claims={"sub": "mailto:noreply@github.com"}, ttl=6 * 3600)
+                sent += 1
+            except WebPushException as ex:
+                if ex.response is not None and ex.response.status_code in (404, 410):   # telefono disiscritto
+                    requests.post(f"{worker}/unsubscribe", json={"endpoint": sub["endpoint"]},
+                                  headers={"Authorization": f"Bearer {token}"}, timeout=20)
+                    break
+                print(f"ERR  push: {ex}")
+    return sent
+
+
 # ---------------------------------------------------------------------------
 
 def main():
@@ -332,6 +374,10 @@ def main():
             print(f"messaggi Discord: {notify_discord(events)}")
         except Exception as e:  # noqa: BLE001
             print(f"ERR  Discord: {e}")
+        try:
+            print(f"notifiche telefono: {notify_push(events)}")
+        except Exception as e:  # noqa: BLE001
+            print(f"ERR  notifiche telefono: {e}")
 
 
 if __name__ == "__main__":
