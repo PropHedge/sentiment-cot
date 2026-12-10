@@ -2491,6 +2491,7 @@ function setBootStatus(msg){ BOOT_MSG = msg; renderSourceStatus(); tickNextRefre
 
 // conto alla rovescia fino al prossimo controllo automatico (ogni ora)
 let NEXT_REFRESH = null;
+let SHARED_NEXT = null, SHARED_BUSY = false;
 window.setNextRefresh = secs=>{ NEXT_REFRESH = Date.now() + secs*1000; tickNextRefresh(); };
 function tickNextRefresh(){
   let el = document.getElementById('next-refresh');
@@ -2499,6 +2500,19 @@ function tickNextRefresh(){
     el = document.createElement('span'); el.id = 'next-refresh'; txt.after(el);
   }
   if(BOOT_MSG){ el.innerHTML = '<i class="nr-spin"></i>Controllo in corso…'; el.style.display = ''; return; }
+  if(SHARED_ON){
+    // Online: GitHub aggiorna a :01 e :31 (ci mette ~1 minuto) → rileggo a :03 e :33
+    const now = new Date(), t = new Date(now); t.setSeconds(0, 0);
+    t.setMinutes(now.getMinutes() < 3 ? 3 : now.getMinutes() < 33 ? 33 : 63);
+    if(SHARED_NEXT && Date.now() >= SHARED_NEXT && !SHARED_BUSY){
+      SHARED_BUSY = true; loadDashboardData().finally(()=>{ SHARED_BUSY = false; });
+    }
+    SHARED_NEXT = t.getTime();
+    const left = Math.max(0, SHARED_NEXT - Date.now());
+    el.style.display = '';
+    el.innerHTML = `<svg viewBox="0 0 12 12"><circle cx="6" cy="6" r="4.6"/><path d="M6 3.4V6l1.7 1.1"/></svg>Prossimo aggiornamento tra <b>${Math.floor(left/60000)}:${String(Math.floor(left/1000)%60).padStart(2,'0')}</b>`;
+    return;
+  }
   if(!NEXT_REFRESH){ el.style.display = 'none'; return; }
   const left = Math.max(0, NEXT_REFRESH - Date.now());
   const m = Math.floor(left/60000), s = Math.floor(left/1000)%60;
