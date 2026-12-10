@@ -2,7 +2,19 @@
 <html lang="it">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../assets/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Sentiment COT">
+<meta name="theme-color" content="#0a0e1c">
+<script>
+  // Webapp per telefono (GitHub Pages o ?mobile): solo la Home, dati da GitHub
+  window.IS_MOBILE = /github\.io$/.test(location.hostname) || new URLSearchParams(location.search).has('mobile');
+  if(window.IS_MOBILE) document.documentElement.classList.add('mobile');
+</script>
 <title>Sentiment &amp; COT Dashboard</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -509,6 +521,24 @@
   #next-refresh svg{ width:12px; height:12px; fill:none; stroke:currentColor; stroke-width:1.3; stroke-linecap:round; }
   .nr-spin{ width:9px; height:9px; border-radius:50%; border:1.5px solid var(--accent); border-right-color:transparent; animation: nrSpin .8s linear infinite; }
   @keyframes nrSpin{ to{ transform: rotate(360deg); } }
+  /* ---------- WEBAPP TELEFONO ---------- */
+  html.mobile #titlebar, html.mobile nav.tabs, html.mobile .header-actions, html.mobile #next-refresh,
+  html.mobile #tb-menu, html.mobile .intro{ display:none !important; }
+  html.mobile body{ padding: calc(env(safe-area-inset-top) + 14px) 14px calc(env(safe-area-inset-bottom) + 40px) !important; }
+  html.mobile header{ margin-bottom: 18px; }
+  html.mobile header h1{ font-size: 18px; }
+  html.mobile #src-pill{ pointer-events:none; }
+  html.mobile .home-title{ font-size: 30px; }
+  html.mobile .home-head{ flex-direction: column; align-items: stretch; gap: 14px; }
+  html.mobile .panel{ padding: 18px 16px; border-radius: 18px; }
+  html.mobile .pcard{ padding: 18px 16px 14px; }
+  html.mobile .perf-table th:nth-child(3), html.mobile .perf-table td:nth-child(3){ display:none; }
+  html.mobile .perf-table td, html.mobile .perf-table th{ padding: 8px 6px; font-size: 12px; }
+  html.mobile .pcard, html.mobile .chg, html.mobile .perf-row, html.mobile .list-row{ cursor: default; }
+  #push-btn{ display:none; }
+  html.mobile #push-btn{ display:inline-flex; align-items:center; gap:6px; margin-top:10px; border:1px solid var(--line-2); border-radius:999px;
+    padding:7px 14px; background: rgba(var(--tint),0.05); color: var(--text); font: 600 12.5px var(--sans); }
+  html.mobile #push-btn.on{ color: var(--accent-2); border-color: rgba(94,234,212,0.35); }
   /* ---------- NOTIFICHE A COMPARSA ---------- */
   #toasts{ position:fixed; right:18px; bottom:18px; z-index:2000; display:flex; flex-direction:column; gap:10px; width:340px; pointer-events:none; }
   .toast{ pointer-events:auto; display:flex; gap:12px; align-items:flex-start; padding:13px 14px; border-radius:16px;
@@ -640,6 +670,7 @@
       <div>
         <h1>Sentiment &amp; COT Dashboard</h1>
         <div class="meta"><span id="status-dot" class="loading"></span><span id="status-text">caricamento dati…</span></div>
+        <button id="push-btn" type="button">🔔 Attiva notifiche</button>
       </div>
     </div>
     <div class="header-actions">
@@ -1074,6 +1105,17 @@ function emptyMsg(msg){
 async function boot(){
   initTitlebar();
   await loadMacro();
+  if(window.IS_MOBILE){
+    const q = new URLSearchParams(location.search).get('repo');
+    const user = location.hostname.split('.')[0], name = location.pathname.split('/').filter(Boolean)[0];
+    MACRO.settings = MACRO.settings || {};
+    MACRO.settings.source = 'online';
+    MACRO.settings.shared = q || (user && name ? `${user}/${name}` : 'PropHedge/sentiment-cot');
+    window.openPair = ()=>{};                        // sul telefono c'è solo la Home
+    setInterval(()=>loadDashboardData(), 5*60*1000);  // ricarica ogni 5 minuti
+    document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) loadDashboardData(); });
+    initPush();
+  }
   initSettings();
   initMethodUi();
   loadDashboardData();
@@ -1742,6 +1784,42 @@ function updateSignals(){
   if(changed) saveMacro();
 }
 let pendingEvents = [];
+
+// ---------------------------------------------------------------------------
+// Notifiche push sul telefono (webapp aggiunta alla Home)
+// L'iscrizione va al piccolo servizio Cloudflare indicato in push-config.json;
+// lo script su GitHub poi manda le notifiche a tutti gli iscritti.
+// ---------------------------------------------------------------------------
+const PUSH_PUBLIC_KEY = 'BDrs0nsABxbHj4-lCbgafznU-LTen_a0mQy9l35FIrG-BmS1p4BFkuJm-lt8T8b9U7LAq_KY8_COMViR0-IoOuQ';
+function b64ToBytes(b){ const p = '='.repeat((4 - b.length % 4) % 4); const r = atob((b + p).replace(/-/g,'+').replace(/_/g,'/')); return Uint8Array.from([...r].map(c=>c.charCodeAt(0))); }
+async function initPush(){
+  const btn = document.getElementById('push-btn'); if(!btn) return;
+  const standalone = window.navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+  const supported = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+  let cfg = null;
+  try{ cfg = await (await fetch('../push-config.json?t=' + Date.now(), {cache:'no-store'})).json(); }catch(e){}
+  const paint = (txt, on)=>{ btn.textContent = txt; btn.classList.toggle('on', !!on); };
+  if(!supported){ paint(/iPhone|iPad/.test(navigator.userAgent) && !standalone ? '📲 Condividi → Aggiungi alla Home per le notifiche' : '🔕 Notifiche non supportate qui'); btn.disabled = true; return; }
+  if(!cfg || !cfg.worker){ paint('🔔 Notifiche: in preparazione'); btn.disabled = true; return; }
+  const reg = await navigator.serviceWorker.register('../sw.js', {scope: '../'});
+  const current = await reg.pushManager.getSubscription();
+  if(current && Notification.permission === 'granted'){ paint('🔔 Notifiche attive', true); }
+  btn.onclick = async ()=>{
+    try{
+      if(Notification.permission !== 'granted'){
+        const perm = await Notification.requestPermission();
+        if(perm !== 'granted'){ paint('🔕 Permesso negato: attivalo da Impostazioni'); return; }
+      }
+      paint('Attivo…');
+      await navigator.serviceWorker.ready;
+      const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({userVisibleOnly: true, applicationServerKey: b64ToBytes(PUSH_PUBLIC_KEY)});
+      const r = await fetch(cfg.worker.replace(/\/$/,'') + '/subscribe', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(sub)});
+      if(!r.ok) throw new Error('HTTP ' + r.status);
+      paint('🔔 Notifiche attive', true);
+      toast('in', 'Notifiche attive', 'Riceverai gli ingressi e le uscite dal 3/3.');
+    }catch(e){ paint('⚠️ Errore: ' + e.message); }
+  };
+}
 
 // ---------------------------------------------------------------------------
 // Dati condivisi: GitHub Actions aggiorna ogni ora data/ nel repository;
