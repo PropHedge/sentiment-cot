@@ -1,7 +1,7 @@
 {
   "generated_at": "2026-09-12T11:48:09.149441+00:00",
   "cot": {
-    "generated_at": "2026-12-11T02:31:17.184985+00:00",
+    "generated_at": "2026-12-11T03:01:25.267174+00:00",
     "by_currency": {
       "EUR": [
         {
@@ -25672,7 +25672,7 @@
     }
   },
   "sentiment": {
-    "generated_at": "2026-12-11T02:31:00.223558+00:00",
+    "generated_at": "2026-12-11T03:01:15.377768+00:00",
     "pairs": {
       "AUDJPY": {
         "long": 79.0,
@@ -25735,8 +25735,8 @@
         "source": "myfxbook"
       },
       "XAGUSD": {
-        "long": 67.0,
-        "short": 33.0,
+        "long": 65.0,
+        "short": 35.0,
         "source": "myfxbook"
       },
       "XAUUSD": {
@@ -25799,7 +25799,7 @@
     }
   },
   "macro": {
-    "generated_at": "2026-12-11T02:31:22.464941+00:00",
+    "generated_at": "2026-12-11T03:01:28.935949+00:00",
     "currencies": {
       "EUR": {
         "policy": {
@@ -26669,11 +26669,15 @@
         },
         "y2": {
           "symbol": "AU2Y-AU",
-          "value": 4.666,
+          "value": 4.665,
           "date": "2026-12-11",
-          "chg_1w_bp": -11.2,
-          "chg_4w_bp": -24.8,
+          "chg_1w_bp": -11.3,
+          "chg_4w_bp": -24.9,
           "history": [
+            {
+              "date": "2026-09-07",
+              "value": 4.805
+            },
             {
               "date": "2026-09-08",
               "value": 4.796
@@ -27023,16 +27027,12 @@
               "value": 4.671
             },
             {
-              "date": "2026-12-09",
-              "value": 4.681
-            },
-            {
               "date": "2026-12-10",
               "value": 4.679
             },
             {
               "date": "2026-12-11",
-              "value": 4.666
+              "value": 4.665
             }
           ]
         },
@@ -27076,7 +27076,7 @@
           "tone": 1,
           "surprise": 0,
           "repricing": -1,
-          "pricing_spread": -0.184,
+          "pricing_spread": -0.185,
           "reasons": [
             "ultima mossa rialzo di 25bp il 2026-11-04",
             "2Y 4.67% vs tasso 4.85% → il mercato prezza tassi stabili",
@@ -27231,7 +27231,7 @@
             },
             {
               "date": "2026-08-21",
-              "value": 4.234
+              "value": 4.236
             },
             {
               "date": "2026-08-24",
@@ -27639,7 +27639,7 @@
             },
             {
               "date": "2026-08-21",
-              "value": 3.026
+              "value": 3.032
             },
             {
               "date": "2026-08-24",
@@ -29101,36 +29101,36 @@
     "errors": {}
   },
   "prices": {
-    "generated_at": "2026-12-11T02:30:57.677288+00:00",
+    "generated_at": "2026-12-11T03:01:12.959028+00:00",
     "pairs": {
       "EURGBP": 0.8346,
-      "EURAUD": 1.6608,
-      "EURNZD": 2.0144,
-      "EURUSD": 1.0775,
-      "EURCAD": 1.5524,
-      "EURCHF": 0.9306,
-      "EURJPY": 174.15,
+      "EURAUD": 1.6607,
+      "EURNZD": 2.014,
+      "EURUSD": 1.0771,
+      "EURCAD": 1.5519,
+      "EURCHF": 0.9309,
+      "EURJPY": 173.97,
       "GBPAUD": 1.9894,
-      "GBPNZD": 2.413,
-      "GBPUSD": 1.2907,
-      "GBPCAD": 1.8595,
-      "GBPCHF": 1.1148,
-      "GBPJPY": 208.6,
-      "AUDNZD": 1.2122,
+      "GBPNZD": 2.4127,
+      "GBPUSD": 1.2903,
+      "GBPCAD": 1.8591,
+      "GBPCHF": 1.1152,
+      "GBPJPY": 208.41,
+      "AUDNZD": 1.2124,
       "AUDUSD": 0.6484,
-      "AUDCAD": 0.9341,
-      "AUDCHF": 0.56,
-      "AUDJPY": 104.79,
+      "AUDCAD": 0.9344,
+      "AUDCHF": 0.5604,
+      "AUDJPY": 104.74,
       "NZDUSD": 0.5346,
-      "NZDCAD": 0.7702,
-      "NZDCHF": 0.4617,
-      "NZDJPY": 86.4,
-      "USDCAD": 1.4407,
-      "USDCHF": 0.8637,
-      "USDJPY": 161.62,
-      "CADCHF": 0.5993,
-      "CADJPY": 112.15,
-      "CHFJPY": 187.06
+      "NZDCAD": 0.7701,
+      "NZDCHF": 0.4619,
+      "NZDJPY": 86.35,
+      "USDCAD": 1.4408,
+      "USDCHF": 0.8643,
+      "USDJPY": 161.52,
+      "CADCHF": 0.5998,
+      "CADJPY": 112.09,
+      "CHFJPY": 186.81
     }
   }
 }
