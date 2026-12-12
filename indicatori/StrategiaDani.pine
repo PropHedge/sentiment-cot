@@ -1,57 +1,59 @@
 // Strategia Dani — indicatore per TradingView (Pine Script v5)
-// Usalo su un grafico M15. Il bias (3/3) lo scegli tu dalla dashboard Sentiment & COT.
+// Grafico consigliato: M15 o M30. Aggiungi in basso anche gli indicatori di TradingView
+// "Relative Strength Index" (lunghezza 9) e "Average True Range" (lunghezza 50, timeframe 1 giorno).
 //
 // SHORT (il LONG è specchiato):
 //  1. bias macro SHORT (coppia a 3/3 nella dashboard)
 //  2. anomalia di volatilità: dal minimo della settimana il prezzo sale di 1 ATR(50) giornaliero
-//  3. una candela chiude SOPRA il VWAP della settimana precedente
-//  4. RSI(9) >= 70
+//  3. una candela chiude SOPRA il VWAP ancorato alla settimana precedente
+//  4. RSI(9) >= livello scelto
 //  -> entrata; stop = 1 ATR + spread; target = 1:1,5. Una sola entrata per settimana.
-//
-// Simulazione/studio: non è un consiglio finanziario.
+// Studio/simulazione: non è un consiglio finanziario.
 
 //@version=5
-indicator("Strategia Dani", overlay = true, max_lines_count = 200, max_labels_count = 200)
+indicator("Strategia Dani", overlay = true, max_lines_count = 100, max_labels_count = 100)
 
 bias       = input.string("Short", "Bias macro (3/3)", options = ["Long", "Short", "Entrambi"])
 atrLen     = input.int(50, "ATR giornaliero: periodi", minval = 1)
 rsiLen     = input.int(9, "RSI: periodi", options = [4, 9, 14])
 rsiShort   = input.float(70, "RSI per SHORT (>=)")
 rsiLong    = input.float(30, "RSI per LONG (<=)")
-rr         = input.float(1.5, "Rapporto rischio/rendimento", step = 0.1)
+rr         = input.float(1.5, "Rischio/rendimento", step = 0.1)
 spreadPips = input.float(1.5, "Spread (pips)", step = 0.1)
-showLevels = input.bool(true, "Mostra livelli anomalia")
+showRound  = input.bool(true, "Numeri tondi")
+showPanel  = input.bool(true, "Riquadro condizioni")
+cVwap      = input.color(color.rgb(66, 165, 245), "Colore VWAP")
 
 pip = syminfo.mintick * 10
-
-// ATR giornaliero dell'ultimo giorno CHIUSO (niente sguardo al futuro)
 atrD = request.security(syminfo.tickerid, "D", ta.atr(atrLen)[1], lookahead = barmerge.lookahead_on)
 
-// VWAP della settimana precedente (sul forex il volume è quello "tick")
+// ---- VWAP ancorato all'inizio della settimana PRECEDENTE, che prosegue nella settimana in corso ----
 newWeek = timeframe.change("W")
-var float sumPV = 0.0
-var float sumV = 0.0
-var float prevVwap = na
+var float pPV = 0.0   // settimana precedente
+var float pV = 0.0
+var float cPV = 0.0   // settimana in corso
+var float cV = 0.0
 var float wLow = na
 var float wHigh = na
 var bool anomS = false
 var bool anomL = false
 var bool doneS = false
 var bool doneL = false
-tp3 = hlc3
-v = nz(volume, 1) == 0 ? 1.0 : nz(volume, 1)
+v = nz(volume, 1) > 0 ? nz(volume, 1) : 1.0
 if newWeek
-    prevVwap := sumV > 0 ? sumPV / sumV : prevVwap
-    sumPV := 0.0
-    sumV := 0.0
+    pPV := cPV
+    pV := cV
+    cPV := 0.0
+    cV := 0.0
     wLow := low
     wHigh := high
     anomS := false
     anomL := false
     doneS := false
     doneL := false
-sumPV += tp3 * v
-sumV += v
+cPV += hlc3 * v
+cV += v
+vwap = pV > 0 ? (pPV + cPV) / (pV + cV) : na
 wLow := na(wLow) ? low : math.min(wLow, low)
 wHigh := na(wHigh) ? high : math.max(wHigh, high)
 if not na(atrD)
@@ -63,29 +65,65 @@ if not na(atrD)
 r = ta.rsi(close, rsiLen)
 wantS = bias != "Long"
 wantL = bias != "Short"
+sigS = barstate.isconfirmed and wantS and not doneS and anomS and close > vwap and r >= rsiShort
+sigL = barstate.isconfirmed and wantL and not doneL and anomL and close < vwap and r <= rsiLong
 
-sigS = barstate.isconfirmed and wantS and not doneS and anomS and close > prevVwap and r >= rsiShort
-sigL = barstate.isconfirmed and wantL and not doneL and anomL and close < prevVwap and r <= rsiLong
+plot(vwap, "VWAP settimana precedente", color = cVwap, linewidth = 2)
 
+// ---- segnale: triangolo + stop/target brevi ----
 dist = atrD + spreadPips * pip
+f(x) => str.tostring(x, format.mintick)
 if sigS
     doneS := true
-    sl = close + dist
-    tp = close - dist * rr
-    line.new(bar_index, sl, bar_index + 60, sl, color = color.red, style = line.style_dashed)
-    line.new(bar_index, tp, bar_index + 60, tp, color = color.green, style = line.style_dashed)
-    label.new(bar_index, high, "SHORT\nSL " + str.tostring(sl, format.mintick) + "\nTP " + str.tostring(tp, format.mintick), style = label.style_label_down, color = color.new(color.red, 10), textcolor = color.white, size = size.small)
+    line.new(bar_index, close + dist, bar_index + 30, close + dist, color = color.new(color.red, 20), width = 1)
+    line.new(bar_index, close - dist * rr, bar_index + 30, close - dist * rr, color = color.new(color.teal, 20), width = 1)
+    label.new(bar_index, high, "", style = label.style_triangledown, color = color.red, size = size.tiny,
+         tooltip = "SHORT " + f(close) + "\nSL " + f(close + dist) + "\nTP " + f(close - dist * rr))
 if sigL
     doneL := true
-    sl = close - dist
-    tp = close + dist * rr
-    line.new(bar_index, sl, bar_index + 60, sl, color = color.red, style = line.style_dashed)
-    line.new(bar_index, tp, bar_index + 60, tp, color = color.green, style = line.style_dashed)
-    label.new(bar_index, low, "LONG\nSL " + str.tostring(sl, format.mintick) + "\nTP " + str.tostring(tp, format.mintick), style = label.style_label_up, color = color.new(color.green, 10), textcolor = color.white, size = size.small)
+    line.new(bar_index, close - dist, bar_index + 30, close - dist, color = color.new(color.red, 20), width = 1)
+    line.new(bar_index, close + dist * rr, bar_index + 30, close + dist * rr, color = color.new(color.teal, 20), width = 1)
+    label.new(bar_index, low, "", style = label.style_triangleup, color = color.teal, size = size.tiny,
+         tooltip = "LONG " + f(close) + "\nSL " + f(close - dist) + "\nTP " + f(close + dist * rr))
 
-plot(prevVwap, "VWAP settimana precedente", color = color.new(color.orange, 0), linewidth = 2, style = plot.style_stepline)
-plot(showLevels and wantS ? wLow + atrD : na, "Anomalia SHORT (min + ATR)", color = color.new(color.red, 40), style = plot.style_stepline)
-plot(showLevels and wantL ? wHigh - atrD : na, "Anomalia LONG (max − ATR)", color = color.new(color.green, 40), style = plot.style_stepline)
+// ---- livelli della settimana in corso (solo sull'ultima candela, niente gradini nello storico) ----
+var line lAnS = na
+var line lAnL = na
+var line lUp = na
+var line lDn = na
+if barstate.islast and not na(atrD)
+    line.delete(lAnS)
+    line.delete(lAnL)
+    line.delete(lUp)
+    line.delete(lDn)
+    if wantS
+        lAnS := line.new(bar_index - 20, wLow + atrD, bar_index + 20, wLow + atrD, color = color.new(color.red, 30), style = line.style_dotted, width = 1)
+    if wantL
+        lAnL := line.new(bar_index - 20, wHigh - atrD, bar_index + 20, wHigh - atrD, color = color.new(color.teal, 30), style = line.style_dotted, width = 1)
+    if showRound
+        atrP = atrD / pip
+        step = (atrP >= 50 ? 100 : atrP >= 25 ? 50 : 25) * pip
+        lUp := line.new(bar_index, math.ceil(close / step) * step, bar_index + 1, math.ceil(close / step) * step, extend = extend.both, color = color.purple, width = 1)
+        lDn := line.new(bar_index, math.floor(close / step) * step, bar_index + 1, math.floor(close / step) * step, extend = extend.both, color = color.aqua, width = 1)
+
+// ---- riquadro condizioni ----
+var table t = table.new(position.top_right, 2, 5, bgcolor = color.new(color.black, 85), border_width = 0)
+ok(b) => b ? "✓" : "·"
+if showPanel and barstate.islast
+    d = bias == "Long" ? 1 : -1
+    an = d < 0 ? anomS : anomL
+    vw = d < 0 ? close > vwap : close < vwap
+    rs = d < 0 ? r >= rsiShort : r <= rsiLong
+    table.cell(t, 0, 0, "Strategia Dani", text_color = color.gray, text_size = size.small)
+    table.cell(t, 1, 0, bias, text_color = bias == "Long" ? color.teal : bias == "Short" ? color.red : color.gray, text_size = size.small)
+    table.cell(t, 0, 1, "ATR " + str.tostring(math.round(atrD / pip, 1)) + " pips", text_color = color.gray, text_size = size.small)
+    table.cell(t, 1, 1, "", text_size = size.small)
+    table.cell(t, 0, 2, "Anomalia", text_color = color.gray, text_size = size.small)
+    table.cell(t, 1, 2, ok(an), text_color = an ? color.teal : color.gray, text_size = size.small)
+    table.cell(t, 0, 3, "Oltre VWAP", text_color = color.gray, text_size = size.small)
+    table.cell(t, 1, 3, ok(vw), text_color = vw ? color.teal : color.gray, text_size = size.small)
+    table.cell(t, 0, 4, "RSI " + str.tostring(math.round(r, 1)), text_color = color.gray, text_size = size.small)
+    table.cell(t, 1, 4, ok(rs), text_color = rs ? color.teal : color.gray, text_size = size.small)
 
 alertcondition(sigS, "Strategia Dani SHORT", "Strategia Dani: entrata SHORT su {{ticker}} a {{close}}")
 alertcondition(sigL, "Strategia Dani LONG", "Strategia Dani: entrata LONG su {{ticker}} a {{close}}")

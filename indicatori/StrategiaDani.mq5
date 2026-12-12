@@ -21,7 +21,7 @@
 
 #property indicator_label1  "VWAP settimana precedente"
 #property indicator_type1   DRAW_LINE
-#property indicator_color1  clrOrange
+#property indicator_color1  clrDodgerBlue
 #property indicator_width1  2
 #property indicator_label2  "Anomalia SHORT (min + ATR)"
 #property indicator_type2   DRAW_LINE
@@ -34,11 +34,11 @@
 #property indicator_label4  "Entrata SHORT"
 #property indicator_type4   DRAW_ARROW
 #property indicator_color4  clrRed
-#property indicator_width4  3
+#property indicator_width4  1
 #property indicator_label5  "Entrata LONG"
 #property indicator_type5   DRAW_ARROW
 #property indicator_color5  clrLime
-#property indicator_width5  3
+#property indicator_width5  1
 
 enum ENUM_BIAS { BIAS_LONG = 1, BIAS_SHORT = -1, BIAS_BOTH = 0 };
 
@@ -50,6 +50,7 @@ input double    InpRsiLong  = 30;         // RSI per LONG (<=)
 input double    InpRR       = 1.5;        // Rapporto rischio/rendimento
 input double    InpSpread   = 1.5;        // Spread (pips)
 input bool      InpAlert    = true;       // Avviso (popup + notifica telefono MT5)
+input bool      InpRound    = true;       // Numeri tondi
 
 double BufVwap[], BufAnS[], BufAnL[], BufSigS[], BufSigL[];
 int hAtr = INVALID_HANDLE, hRsi = INVALID_HANDLE;
@@ -90,18 +91,16 @@ double AtrAt(datetime t)
 void DrawTrade(int i, const datetime &time[], double entry, double sl, double tp, bool isShort)
 {
    string id = "SDANI_" + IntegerToString((long)time[i]) + (isShort ? "S" : "L");
-   datetime t2 = time[i] + PeriodSeconds() * 60;
+   datetime t2 = time[i] + PeriodSeconds() * 30;
    ObjectCreate(0, id + "_sl", OBJ_TREND, 0, time[i], sl, t2, sl);
    ObjectSetInteger(0, id + "_sl", OBJPROP_COLOR, clrRed);
    ObjectSetInteger(0, id + "_sl", OBJPROP_STYLE, STYLE_DASH);
    ObjectCreate(0, id + "_tp", OBJ_TREND, 0, time[i], tp, t2, tp);
    ObjectSetInteger(0, id + "_tp", OBJPROP_COLOR, clrLime);
    ObjectSetInteger(0, id + "_tp", OBJPROP_STYLE, STYLE_DASH);
-   ObjectCreate(0, id + "_txt", OBJ_TEXT, 0, time[i], isShort ? sl : tp);
-   ObjectSetString(0, id + "_txt", OBJPROP_TEXT, (isShort ? "SHORT " : "LONG ") + DoubleToString(entry, _Digits) +
-                   "  SL " + DoubleToString(sl, _Digits) + "  TP " + DoubleToString(tp, _Digits));
-   ObjectSetInteger(0, id + "_txt", OBJPROP_COLOR, isShort ? clrTomato : clrLime);
-   ObjectSetInteger(0, id + "_txt", OBJPROP_FONTSIZE, 8);
+   string tip = (isShort ? "SHORT " : "LONG ") + DoubleToString(entry, _Digits) + "  SL " + DoubleToString(sl, _Digits) + "  TP " + DoubleToString(tp, _Digits);
+   ObjectSetString(0, id + "_sl", OBJPROP_TOOLTIP, tip);
+   ObjectSetString(0, id + "_tp", OBJPROP_TOOLTIP, tip);
 }
 
 int OnCalculate(const int rates_total, const int prev_calculated, const datetime &time[],
@@ -133,7 +132,9 @@ int OnCalculate(const int rates_total, const int prev_calculated, const datetime
       ArrayInitialize(BufSigS, EMPTY_VALUE); ArrayInitialize(BufSigL, EMPTY_VALUE);
    }
 
-   double sumPV = 0, sumV = 0, prevVwap = EMPTY_VALUE, wLow = 0, wHigh = 0;
+   double sumPV = 0, sumV = 0, pPV = 0, pV = 0, prevVwap = EMPTY_VALUE, wLow = 0, wHigh = 0;
+   int curWeek = rates_total - 1;
+   while(curWeek > 0 && WeekId(time[curWeek - 1]) == WeekId(time[rates_total - 1])) curWeek--;
    bool anomS = false, anomL = false, doneS = false, doneL = false;
    bool wantS = InpBias != BIAS_LONG, wantL = InpBias != BIAS_SHORT;
    double pip = Pip();
@@ -143,13 +144,14 @@ int OnCalculate(const int rates_total, const int prev_calculated, const datetime
       bool newWeek = (i == start) || WeekId(time[i]) != WeekId(time[i - 1]);
       if(newWeek)
       {
-         if(i != start && sumV > 0) prevVwap = sumPV / sumV;
+         if(i != start) { pPV = sumPV; pV = sumV; }
          sumPV = 0; sumV = 0; wLow = low[i]; wHigh = high[i];
          anomS = anomL = doneS = doneL = false;
       }
       double v = (double)MathMax(tick_volume[i], 1);
       sumPV += (high[i] + low[i] + close[i]) / 3.0 * v;
       sumV += v;
+      prevVwap = pV > 0 ? (pPV + sumPV) / (pV + sumV) : EMPTY_VALUE;   // VWAP ancorato alla settimana precedente, prosegue
       wLow = MathMin(wLow, low[i]);
       wHigh = MathMax(wHigh, high[i]);
       double a = AtrAt(time[i]);
@@ -157,8 +159,9 @@ int OnCalculate(const int rates_total, const int prev_calculated, const datetime
 
       if(i < writeFrom) continue;      // settimana precedente: serve solo per il suo VWAP
       BufVwap[i] = prevVwap;
-      BufAnS[i] = (wantS && a > 0 && prevVwap != EMPTY_VALUE) ? wLow + a : EMPTY_VALUE;
-      BufAnL[i] = (wantL && a > 0 && prevVwap != EMPTY_VALUE) ? wHigh - a : EMPTY_VALUE;
+      bool cur = i >= curWeek;        // livelli di anomalia solo per la settimana in corso
+      BufAnS[i] = (cur && wantS && a > 0) ? wLow + a : EMPTY_VALUE;
+      BufAnL[i] = (cur && wantL && a > 0) ? wHigh - a : EMPTY_VALUE;
       BufSigS[i] = EMPTY_VALUE;
       BufSigL[i] = EMPTY_VALUE;
       if(i == rates_total - 1 || prevVwap == EMPTY_VALUE || a <= 0) continue;   // solo candele chiuse
@@ -187,6 +190,20 @@ int OnCalculate(const int rates_total, const int prev_calculated, const datetime
             string msg = "Strategia Dani: LONG " + _Symbol + " a " + DoubleToString(close[i], _Digits);
             Alert(msg); SendNotification(msg);
          }
+      }
+   }
+   // numeri tondi: passo in base all'ATR (100 / 50 / 25 pips)
+   if(InpRound)
+   {
+      double a = AtrAt(time[rates_total - 1]), c = close[rates_total - 1];
+      if(a > 0)
+      {
+         double ap = a / pip, step = (ap >= 50 ? 100 : ap >= 25 ? 50 : 25) * pip;
+         double up = MathCeil(c / step) * step, dn = MathFloor(c / step) * step;
+         ObjectCreate(0, "SDANI_round_up", OBJ_HLINE, 0, 0, up); ObjectSetDouble(0, "SDANI_round_up", OBJPROP_PRICE, up);
+         ObjectSetInteger(0, "SDANI_round_up", OBJPROP_COLOR, clrMediumOrchid);
+         ObjectCreate(0, "SDANI_round_dn", OBJ_HLINE, 0, 0, dn); ObjectSetDouble(0, "SDANI_round_dn", OBJPROP_PRICE, dn);
+         ObjectSetInteger(0, "SDANI_round_dn", OBJPROP_COLOR, clrAqua);
       }
    }
    return rates_total;

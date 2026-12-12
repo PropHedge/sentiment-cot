@@ -99,7 +99,8 @@ def analyse(pair, direction):
     prev_week = [c for c in hourly if prev_ws.timestamp() <= c["t"] < ws.timestamp()]
     if not this_week or not prev_week:
         return None
-    vwap = sum((c["h"] + c["l"] + c["c"]) / 3 for c in prev_week) / len(prev_week)
+    anchored = prev_week + this_week                       # VWAP ancorato alla settimana precedente, che prosegue
+    vwap = sum((c["h"] + c["l"] + c["c"]) / 3 for c in anchored) / len(anchored)
     # anomalia: movimento di 1 ATR contro la macro partendo dall'estremo della settimana
     anomaly, ext = False, None
     for c in this_week:
