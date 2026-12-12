@@ -11,7 +11,7 @@
 // Studio/simulazione: non è un consiglio finanziario.
 
 //@version=5
-indicator("Strategia Dani", overlay = true, max_lines_count = 100, max_labels_count = 100)
+indicator("Strategia Dani", overlay = true, max_lines_count = 100, max_labels_count = 100, max_polylines_count = 2)
 
 bias       = input.string("Short", "Bias macro (3/3)", options = ["Long", "Short", "Entrambi"])
 atrLen     = input.int(50, "ATR giornaliero: periodi", minval = 1)
@@ -29,6 +29,9 @@ atrD = request.security(syminfo.tickerid, "D", ta.atr(atrLen)[1], lookahead = ba
 
 // ---- VWAP ancorato all'inizio della settimana PRECEDENTE, che prosegue nella settimana in corso ----
 newWeek = timeframe.change("W")
+var ptsPrev = array.new<chart.point>()   // VWAP della settimana precedente (dal suo inizio)
+var ptsOwn = array.new<chart.point>()    // VWAP della settimana in corso, da sola (servirà la settimana dopo)
+var ptsAnch = array.new<chart.point>()   // VWAP ancorato alla settimana precedente, nella settimana in corso
 var float pPV = 0.0   // settimana precedente
 var float pV = 0.0
 var float cPV = 0.0   // settimana in corso
@@ -43,6 +46,9 @@ v = nz(volume, 1) > 0 ? nz(volume, 1) : 1.0
 if newWeek
     pPV := cPV
     pV := cV
+    ptsPrev := ptsOwn
+    ptsOwn := array.new<chart.point>()
+    ptsAnch := array.new<chart.point>()
     cPV := 0.0
     cV := 0.0
     wLow := low
@@ -68,7 +74,22 @@ wantL = bias != "Short"
 sigS = barstate.isconfirmed and wantS and not doneS and anomS and close > vwap and r >= rsiShort
 sigL = barstate.isconfirmed and wantL and not doneL and anomL and close < vwap and r <= rsiLong
 
-plot(vwap, "VWAP settimana precedente", color = cVwap, linewidth = 2)
+// una sola linea: dall'inizio della settimana precedente fino ad adesso (niente scalini nello storico)
+ptsOwn.push(chart.point.from_time(time, cPV / cV))
+if not na(vwap)
+    ptsAnch.push(chart.point.from_time(time, vwap))
+var polyline pl = na
+if barstate.islast
+    polyline.delete(pl)
+    all = array.new<chart.point>()
+    for p in ptsPrev
+        all.push(p)
+    for p in ptsAnch
+        all.push(p)
+    while all.size() > 9000
+        all.shift()
+    if all.size() > 1
+        pl := polyline.new(all, line_color = cVwap, line_width = 2, xloc = xloc.bar_time)
 
 // ---- segnale: triangolo + stop/target brevi ----
 dist = atrD + spreadPips * pip

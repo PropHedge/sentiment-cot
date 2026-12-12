@@ -115,8 +115,11 @@ int OnCalculate(const int rates_total, const int prev_calculated, const datetime
 
    // si ricalcola dall'inizio della settimana PRECEDENTE (serve il suo VWAP)
    // (al primo calcolo: ultime 6000 candele, circa 2 mesi in M15)
+   static long lastWeek = -1;
+   bool full = prev_calculated == 0 || WeekId(time[rates_total - 1]) != lastWeek;   // settimana nuova: ridisegno tutto
+   lastWeek = WeekId(time[rates_total - 1]);
    int start = MathMax(0, rates_total - 6000), writeFrom = start;
-   if(prev_calculated > 0)
+   if(!full)
    {
       int i = rates_total - 1, changes = 0;
       while(i > 0 && changes < 2)
@@ -135,6 +138,8 @@ int OnCalculate(const int rates_total, const int prev_calculated, const datetime
    double sumPV = 0, sumV = 0, pPV = 0, pV = 0, prevVwap = EMPTY_VALUE, wLow = 0, wHigh = 0;
    int curWeek = rates_total - 1;
    while(curWeek > 0 && WeekId(time[curWeek - 1]) == WeekId(time[rates_total - 1])) curWeek--;
+   int prevWeek = MathMax(curWeek - 1, 0);
+   while(prevWeek > 0 && WeekId(time[prevWeek - 1]) == WeekId(time[MathMax(curWeek - 1, 0)])) prevWeek--;
    bool anomS = false, anomL = false, doneS = false, doneL = false;
    bool wantS = InpBias != BIAS_LONG, wantL = InpBias != BIAS_SHORT;
    double pip = Pip();
@@ -158,7 +163,8 @@ int OnCalculate(const int rates_total, const int prev_calculated, const datetime
       if(a > 0) { if(high[i] - wLow >= a) anomS = true; if(wHigh - low[i] >= a) anomL = true; }
 
       if(i < writeFrom) continue;      // settimana precedente: serve solo per il suo VWAP
-      BufVwap[i] = prevVwap;
+      // una sola linea: dall'inizio della settimana precedente fino ad adesso
+      BufVwap[i] = i >= curWeek ? prevVwap : (i >= prevWeek ? sumPV / sumV : EMPTY_VALUE);
       bool cur = i >= curWeek;        // livelli di anomalia solo per la settimana in corso
       BufAnS[i] = (cur && wantS && a > 0) ? wLow + a : EMPTY_VALUE;
       BufAnL[i] = (cur && wantL && a > 0) ? wHigh - a : EMPTY_VALUE;
