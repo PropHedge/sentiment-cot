@@ -582,6 +582,10 @@
   .perf-card{ display:grid; grid-template-columns: minmax(0,1.7fr) minmax(240px,1fr); gap:26px; }
   .perf-top{ display:flex; align-items:flex-start; justify-content:space-between; gap:12px; margin-bottom:12px; }
   .perf-tot{ font-size:30px; font-weight:800; letter-spacing:-0.03em; line-height:1; }
+  .perf-note{ margin-top:12px; font-size:12px; color:var(--text-dim); padding:10px 12px; border-radius:12px; background: rgba(var(--tint),0.03); border:1px solid var(--line); }
+  .dw-row{ margin-top:6px; display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+  .dw{ font-size:11px; padding:2px 8px; border-radius:999px; background: rgba(var(--tint),0.06); color: var(--faint); }
+  .dw.ok{ color: var(--buy); background: var(--buy-soft); }
   .perf-ctrls{ display:flex; flex-wrap:wrap; justify-content:flex-end; align-items:center; gap:8px; }
   .perf-lot{ display:inline-flex; align-items:center; gap:6px; font-size:11.5px; color:var(--text-dim); }
   .perf-lot input{ width:58px; padding:5px 8px; border-radius:9px; border:1px solid var(--line-2); background: rgba(var(--tint),0.04); color: var(--text); font: 600 12px var(--mono); text-align:right; }
@@ -1857,6 +1861,7 @@ async function loadShared(){
     if(!SHARED_ON) LOCAL_HIST = {signals: MACRO.signals, trades: MACRO.trades, events: MACRO.events};
     SHARED_ON = true;
     MACRO.signals = st.signals || {}; MACRO.trades = st.trades || {open:{}, closed:[]}; MACRO.events = st.events || [];
+    DANI = st.dani || null;
     SHARED_INFO = {ok:true, repo, updated: st.updated_at, errors: st.source_errors || {}};
     toastSharedEvents();
     return {data: d, state: st};
@@ -2013,6 +2018,9 @@ function trackTrade(pair, dir, n, ag){
   return false;
 }
 const PERF_DAYS = {'1M':30, '3M':91, '1A':365};
+let DANI = null;    // Strategia Dani: calcolata solo su GitHub (modalità Online)
+const perfStrat = ()=>MACRO.settings?.perfStrat === 'dani' ? 'dani' : 'base';
+function setPerfStrat(v){ MACRO.settings = MACRO.settings || {}; MACRO.settings.perfStrat = v; saveMacro(); renderPerf(); }
 // unità del pannello: pips oppure dollari con una certa size (salvate nelle impostazioni)
 const perfUnit = ()=>MACRO.settings?.perfUnit === 'usd' ? 'usd' : 'pips';
 const perfLot = ()=>{ const v = +MACRO.settings?.perfLot; return v > 0 ? v : 0.01; };
@@ -2039,7 +2047,7 @@ function setPerfUnit(u, lot){
   saveMacro(); renderPerf();
 }
 function perfData(period){
-  const T = MACRO.trades || {open:{}, closed:[]};
+  const T = perfStrat() === 'dani' ? (DANI || {open:{}, closed:[]}) : (MACRO.trades || {open:{}, closed:[]});
   const from = Date.now() - PERF_DAYS[period] * 86400e3;
   const closed = T.closed.filter(t=>new Date(t.exitAt).getTime() >= from).sort((a,b)=>a.exitAt.localeCompare(b.exitAt));
   const open = Object.values(T.open).map(t=>{ const px = priceOf(t.pair); return {...t, cur: px, pips: px==null ? 0 : tradePips(t, px)}; });
@@ -2123,7 +2131,16 @@ function perfPeriodSeg(){
   const u = perfUnit();
   const unit = `<div class="seg perf-seg"><button type="button" class="${u==='pips'?'on':''}" onclick="setPerfUnit('pips')">Pips</button><button type="button" class="${u==='usd'?'on':''}" onclick="setPerfUnit('usd')">$</button></div>`
     + (u==='usd' ? `<label class="perf-lot">lotti <input type="text" inputmode="decimal" value="${perfLot().toLocaleString('it-IT')}" onchange="setPerfUnit(null, this.value)" onkeydown="if(event.key==='Enter')this.blur()"></label>` : '');
-  return `<div class="perf-ctrls">${unit}<div class="seg perf-seg">${Object.keys(PERF_DAYS).map(k=>`<button type="button" class="${k===PERF_PERIOD?'on':''}" onclick="PERF_PERIOD='${k}';renderPerf()">${k==='1A'?'Anno':k==='1M'?'Mese':'3 mesi'}</button>`).join('')}</div></div>`;
+  const st = perfStrat();
+  const strat = `<div class="seg perf-seg"><button type="button" class="${st==='base'?'on':''}" onclick="setPerfStrat('base')">Entrata 3/3</button><button type="button" class="${st==='dani'?'on':''}" onclick="setPerfStrat('dani')">Strategia Dani</button></div>`;
+  return `<div class="perf-ctrls">${strat}${unit}<div class="seg perf-seg">${Object.keys(PERF_DAYS).map(k=>`<button type="button" class="${k===PERF_PERIOD?'on':''}" onclick="PERF_PERIOD='${k}';renderPerf()">${k==='1A'?'Anno':k==='1M'?'Mese':'3 mesi'}</button>`).join('')}</div></div>`;
+}
+function daniWatch(){
+  if(perfStrat() !== 'dani') return '';
+  if(!DANI) return `<div class="perf-note">La Strategia Dani viene calcolata su GitHub ogni 30 minuti: passa a <b>☁ Online</b> per vederla.</div>`;
+  const w = Object.entries(DANI.watch || {});
+  const ck = (ok, txt)=>`<span class="dw ${ok?'ok':''}">${ok?'✓':'·'} ${txt}</span>`;
+  return `<div class="perf-note"><b>In attesa di entrata</b> (coppie a 3/3): ${w.length ? w.map(([p, x])=>`<div class="dw-row"><b>${p.slice(0,3)}/${p.slice(3)}</b> ${x.dir>0?'▲':'▼'} ${ck(x.anomaly, 'anomalia '+x.atr_pips+' pips')} ${ck(x.vwap_ok, 'oltre VWAP sett. prec.')} ${ck(x.rsi_ok, 'RSI9 '+(x.rsi ?? '—'))}</div>`).join('') : ' nessuna'}</div>`;
 }
 function renderPerf(){
   const d = perfData(PERF_PERIOD);
@@ -2136,7 +2153,7 @@ function renderPerf(){
   const rowsOf = list=>list.map(t=>`
       <tr><td><b>${t.pair.slice(0,3)}/${t.pair.slice(3)}</b></td>
         <td>${t.dir>0?'<span class="pos">▲ Long</span>':'<span class="neg">▼ Short</span>'}</td>
-        <td>${fmtStamp(t.entryAt, true)}<br><span class="dim">${t.entry}</span></td>
+        <td>${fmtStamp(t.entryAt, true)}<br><span class="dim">${t.entry}${t.sl!=null?` · SL ${t.sl} · TP ${t.tp}`:''}</span></td>
         <td>${t.isOpen ? '<span class="perf-open">aperta</span><br><span class="dim">ora '+(t.cur ?? '—')+'</span>' : fmtStamp(t.exitAt, true)+'<br><span class="dim">'+t.exit+'</span>'}</td>
         <td class="${t.pips>=0?'pos':'neg'}" style="text-align:right;font-weight:700">${fmtVal(t.val)}${usd?`<br><span class="dim" style="font-weight:500">${fmtPips(t.pips)} pips</span>`:''}</td></tr>`).join('');
   const table = list=>list.length ? `<table class="score-table perf-table"><thead><tr><th>Coppia</th><th>Direzione</th><th>Entrata</th><th>Uscita</th><th style="text-align:right">${usd?'$':'Pips'}</th></tr></thead><tbody>${rowsOf(list)}</tbody></table>` : emptyMsg('Nessuna operazione nel periodo.');
@@ -2146,8 +2163,9 @@ function renderPerf(){
     h.innerHTML = `<div class="panel">
       <div class="perf-card">
         <div class="perf-left">
-          <div class="perf-top"><div><h3 class="sec" style="margin:0 0 6px">Performance segnali 3/3</h3>${head}</div>${perfPeriodSeg()}</div>
+          <div class="perf-top"><div><h3 class="sec" style="margin:0 0 6px">${perfStrat()==='dani'?'Performance Strategia Dani':'Performance segnali 3/3'}</h3>${head}</div>${perfPeriodSeg()}</div>
           ${perfChartSvg(d, 640, 170)}
+          ${daniWatch()}
         </div>
         <div class="perf-right">${perfPairList(d, 8)}</div>
       </div>
@@ -2164,6 +2182,8 @@ function renderPerf(){
       <div class="panel">
         <div class="perf-top"><div><h3 class="sec" style="margin:0 0 6px">Andamento complessivo</h3>${head}</div>${perfPeriodSeg()}</div>
         ${perfChartSvg(d, 1000, 280)}
+        ${daniWatch()}
+        ${perfStrat()==='dani' ? `<p class="dim" style="margin:12px 0 0;font-size:12.5px"><b>Strategia Dani</b>: con la coppia a 3/3 si aspetta che il prezzo si muova di 1 ATR(50, D1) contro la macro partendo dal minimo/massimo della settimana, che una candela H1 chiuda oltre il VWAP della settimana precedente (approssimato col prezzo medio) e che l'RSI(9) H1 sia oltre 70 (short) o sotto 30 (long). Stop a 1 ATR + spread, target a 1:1,5. Esce solo a stop o target. Simulazione senza spread reale né commissioni.</p>` : ''}
         <p class="dim" style="margin:12px 0 0;font-size:12.5px">Regola: quando una coppia arriva a <b>3/3</b> si entra nella direzione del bias al prezzo del momento; appena scende sotto 3/3 (o la direzione cambia) si esce. I segnali cambiano solo con dati nuovi, quindi entrate e uscite avvengono all'aggiornamento in cui il dato esce. Simulazione senza spread né commissioni.</p>
       </div>
       <div class="perf-grid">

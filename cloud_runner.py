@@ -31,6 +31,7 @@ import cot_fetcher
 import fxssi_client
 import macro_fetcher
 import price_fetcher
+import strategy_dani
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DATA_DIR = os.path.join(HERE, "data")
@@ -318,22 +319,21 @@ def push_text(e):
     return f"🔴 {P} esce dal 3/3", f"Ora {e['to']['n']}/3. Uscita {dir_word(d)}{pips}"
 
 
-def notify_push(events):
+def notify_push(events, extra=None):
     """Manda le notifiche ai telefoni iscritti (elenco sul servizio Cloudflare)."""
     worker = os.environ.get("PUSH_WORKER", "").strip().rstrip("/")
     token = os.environ.get("PUSH_TOKEN", "").strip()
     key = os.environ.get("VAPID_PRIVATE_KEY", "").strip()
-    todo = [e for e in events if is23(e)]
-    if not (worker and token and key and todo):
+    msgs = [(*push_text(e), e["pair"]) for e in events if is23(e)] + list(extra or [])
+    if not (worker and token and key and msgs):
         return 0
     from pywebpush import webpush, WebPushException
     subs = requests.get(f"{worker}/subs", headers={"Authorization": f"Bearer {token}"}, timeout=20).json()
     sent = 0
     for sub in subs:
-        for e in todo:
-            title, body = push_text(e)
+        for title, body, tag in msgs:
             try:
-                webpush(sub, json.dumps({"title": title, "body": body, "tag": e["pair"]}),
+                webpush(sub, json.dumps({"title": title, "body": body, "tag": tag}),
                         vapid_private_key=key, vapid_claims={"sub": "mailto:noreply@github.com"}, ttl=6 * 3600)
                 sent += 1
             except WebPushException as ex:
@@ -343,6 +343,37 @@ def notify_push(events):
                     break
                 print(f"ERR  push: {ex}")
     return sent
+
+
+def dani_messages(evs):
+    """Testi Discord + telefono per entrate/uscite della Strategia Dani."""
+    embeds, pushes = [], []
+    for ev in evs:
+        t = ev["trade"]; P = f"{t['pair'][:3]}/{t['pair'][3:]}"; D = dir_word(t["dir"]); arrow = "▲" if t["dir"] > 0 else "▼"
+        if ev["kind"] == "entry":
+            title = f"🎯 Strategia Dani · {P} · {arrow} {D} · ENTRATA"
+            desc = (f"**Entrata {D}** a **{t['entry']}**\n🛑 Stop **{t['sl']}** (−{t['risk_pips']} pips)\n"
+                    f"✅ Target **{t['tp']}** (+{round(t['risk_pips'] * strategy_dani.RR, 1)} pips · 1:{strategy_dani.RR})")
+            why = f"• 3/3 {D}\n• Anomalia di volatilità: 1 ATR(50 D1) = {t['atr_pips']} pips contro la macro\n• Chiusura H1 oltre il VWAP della settimana precedente\n• RSI(9) H1 = {t['rsi']}"
+            embeds.append({"title": title, "description": desc, "color": 0x8B93FF, "fields": [{"name": "Perché", "value": why}],
+                           "footer": {"text": "Strategia Dani · simulazione, non è un consiglio finanziario"}, "timestamp": now_iso()})
+            pushes.append((f"🎯 Dani · {P} {D}", f"Entrata {t['entry']} · SL {t['sl']} · TP {t['tp']}", "dani-" + t["pair"]))
+        else:
+            win = t["pips"] >= 0
+            title = f"{'✅' if win else '🛑'} Strategia Dani · {P} · {'TARGET' if t['why'] == 'target' else 'STOP'} · {fmt_pips(t['pips'])} pips"
+            embeds.append({"title": title, "description": f"{D} da {t['entry']} a {t['exit']}", "color": 0x34D399 if win else 0xFB7185,
+                           "footer": {"text": "Strategia Dani · simulazione"}, "timestamp": now_iso()})
+            pushes.append((f"{'✅' if win else '🛑'} Dani · {P} {fmt_pips(t['pips'])} pips", f"{'Target' if t['why'] == 'target' else 'Stop'} preso: {t['entry']} → {t['exit']}", "dani-" + t["pair"]))
+    return embeds, pushes
+
+
+def send_discord_embeds(embeds):
+    url = os.environ.get("DISCORD_WEBHOOK", "").strip()
+    if not url or not embeds:
+        return 0
+    for i in range(0, len(embeds), 10):
+        requests.post(url, json={"username": "Sentiment & COT", "embeds": embeds[i:i + 10]}, timeout=20).raise_for_status()
+    return len(embeds)
 
 
 def mt5_trade(events):
@@ -400,6 +431,12 @@ def main():
     events = update_signals(state, data)
     state["updated_at"] = now_iso()
     state["source_errors"] = errors
+    try:
+        dani_events = strategy_dani.run(state, {p: v.get("total") for p, v in state.get("signals", {}).items()}, now_iso())
+        print(f"Strategia Dani: {len(dani_events)} eventi · aperte {list(state['dani']['open'])}")
+    except Exception as e:  # noqa: BLE001
+        dani_events = []
+        print(f"ERR  Strategia Dani: {e}")
     save_json(STATE_PATH, state)
     print(f"eventi nuovi: {len(events)} (di cui 2/3<->3/3: {sum(1 for e in events if is23(e))})")
 
@@ -409,7 +446,12 @@ def main():
         except Exception as e:  # noqa: BLE001
             print(f"ERR  Discord: {e}")
         try:
-            print(f"notifiche telefono: {notify_push(events)}")
+            d_embeds, d_push = dani_messages(dani_events)
+            try:
+                print(f"messaggi Discord Strategia Dani: {send_discord_embeds(d_embeds)}")
+            except Exception as e:  # noqa: BLE001
+                print(f"ERR  Discord Dani: {e}")
+            print(f"notifiche telefono: {notify_push(events, d_push)}")
         except Exception as e:  # noqa: BLE001
             print(f"ERR  notifiche telefono: {e}")
         try:
