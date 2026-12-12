@@ -1,0 +1,7 @@
+// Strategia Dani · ATR — ATR(50) giornaliero in pips, pannello sotto il grafico (TradingView, Pine v5)
+//@version=5
+indicator("Strategia Dani · ATR", overlay = false, format = format.price, precision = 1)
+len = input.int(50, "Periodi (giornaliero)")
+pip = syminfo.mintick * 10
+a = request.security(syminfo.tickerid, "D", ta.atr(len), lookahead = barmerge.lookahead_off) / pip
+plot(a, "ATR D1 (pips)", color = color.rgb(183, 28, 28), linewidth = 2)
