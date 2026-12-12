@@ -593,7 +593,11 @@
   html.mobile .perf-ctrls{ justify-content:flex-start; }
   .perf-tot small{ font-size:13px; font-weight:600; color:var(--text-dim); }
   .perf-sub{ font-size:12px; color:var(--text-dim); margin-top:6px; }
-  .perf-right{ border-left:1px solid var(--line); padding-left:22px; display:flex; flex-direction:column; gap:2px; max-height:260px; overflow:auto; }
+  .perf-right{ border-left:1px solid var(--line); padding-left:22px; display:flex; flex-direction:column; gap:2px; max-height:260px; overflow-y:auto; padding-right:6px; scrollbar-width:thin; scrollbar-color: rgba(var(--tint),0.14) transparent; }
+  .perf-right::-webkit-scrollbar{ width:6px; }
+  .perf-right::-webkit-scrollbar-button{ display:none; height:0; }
+  .perf-right::-webkit-scrollbar-track{ background:transparent; }
+  .perf-right::-webkit-scrollbar-thumb{ background: rgba(var(--tint),0.14); border:none; border-radius:6px; }
   .perf-row{ display:flex; align-items:center; gap:10px; padding:8px 10px; border-radius:10px; cursor:pointer; font-size:13.5px; }
   .perf-row:hover{ background: rgba(var(--tint),0.04); }
   .perf-row .pp{ font-weight:700; }
@@ -2060,7 +2064,7 @@ function perfData(period){
   const byPair = {};
   closed.forEach(t=>{ (byPair[t.pair] = byPair[t.pair] || {pair:t.pair, pips:0, n:0, open:null}); byPair[t.pair].pips += t.pips; byPair[t.pair].n++; });
   open.forEach(t=>{ (byPair[t.pair] = byPair[t.pair] || {pair:t.pair, pips:0, n:0, open:null}); byPair[t.pair].pips += t.pips; byPair[t.pair].open = t; });
-  const pairs = Object.values(byPair).map(p=>({...p, pips: Math.round(p.pips*10)/10})).sort((a,b)=>b.pips-a.pips);
+  const pairs = Object.values(byPair).map(p=>({...p, pips: Math.round(p.pips*10)/10})).sort((a,b)=>(!!b.open - !!a.open) || (b.pips-a.pips));
   const wins = closed.filter(t=>t.pips>0).length;
   // valori nell'unità scelta (pips o $)
   [...closed, ...open].forEach(t=>{ t.val = toUnit(t.pair, t.pips); });
