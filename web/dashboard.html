@@ -2069,7 +2069,7 @@ function perfData(period){
   // valori nell'unità scelta (pips o $)
   [...closed, ...open].forEach(t=>{ t.val = toUnit(t.pair, t.pips); });
   pairs.forEach(p=>{ p.val = toUnit(p.pair, p.pips); });
-  pairs.sort((a,b)=>b.val-a.val);
+  pairs.sort((a,b)=>(!!b.open - !!a.open) || (b.val-a.val));
   const realV = closed.reduce((a,t)=>a+t.val, 0), floatV = open.reduce((a,t)=>a+t.val, 0);
   // curva continua: ogni operazione sale/scende in modo graduale dall'entrata all'uscita (o ad adesso)
   const now = Date.now();
