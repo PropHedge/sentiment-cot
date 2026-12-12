@@ -5,9 +5,9 @@ Regole (esempio SHORT; il LONG è specchiato):
   1. Filtro: la coppia è a 3/3 SHORT (macro + 2Y + COT + retail contrario).
   2. "Anomalia di volatilità": nella settimana in corso il prezzo è salito di almeno
      1 ATR(50, D1) dal minimo della settimana (movimento contro la macro).
-  3. Conferma: l'ultima candela H1 chiusa è SOPRA il "VWAP" della settimana precedente
-     (approssimato con il prezzo medio (H+L+C)/3 delle candele H1: sul forex non c'è volume reale).
-  4. Ultima conferma: RSI(9) su H1 >= 70 (per il LONG <= 30).
+  3. Conferma: l'ultima candela M15 chiusa è SOPRA il "VWAP" della settimana precedente
+     (approssimato con il prezzo medio (H+L+C)/3 delle candele M15: sul forex non c'è volume reale).
+  4. Ultima conferma: RSI(9) su M15 >= 70 (per il LONG <= 30).
   5. Entrata al prezzo attuale. Stop = 1 ATR + spread; Take profit = 1,5 volte lo stop.
   6. Uscita solo a stop o take profit (la perdita del 3/3 non chiude l'operazione).
 Una sola operazione aperta per coppia; al massimo un'entrata per coppia per settimana.
@@ -22,6 +22,7 @@ RSI_SHORT, RSI_LONG = 70, 30
 RR = 1.5
 SPREAD_PIPS = 1.5
 UA = {"User-Agent": "Mozilla/5.0"}
+TF, TF_SEC = "15m", 900          # timeframe di conferma: M15
 
 
 def pip(pair):
@@ -86,9 +87,9 @@ def iso(ts):
 def analyse(pair, direction):
     """Restituisce lo stato della strategia per una coppia nella direzione del 3/3."""
     daily, _ = candles(pair, "1d", "1y")
-    hourly, live = candles(pair, "1h", "1mo")
+    hourly, live = candles(pair, TF, "1mo")
     now = datetime.now(timezone.utc)
-    hourly = [c for c in hourly if c["t"] + 3600 <= now.timestamp()]     # solo candele H1 chiuse
+    hourly = [c for c in hourly if c["t"] + TF_SEC <= now.timestamp()]     # solo candele chiuse
     a = atr(daily[:-1] if daily and daily[-1]["t"] > now.timestamp() - 86400 else daily)
     if not a or len(hourly) < 30:
         return None
@@ -118,16 +119,16 @@ def analyse(pair, direction):
 
 
 def check_exits(pair, t, hourly):
-    """Stop / take profit toccati dalle candele H1 dopo l'entrata. Se entrambi nella stessa candela: stop."""
+    """Stop / take profit toccati dalle candele M15 dopo l'entrata. Se entrambi nella stessa candela: stop."""
     entry_ts = datetime.fromisoformat(t["entryAt"]).timestamp()
     for c in hourly:
-        if c["t"] + 3600 <= entry_ts:
+        if c["t"] + TF_SEC <= entry_ts:
             continue
         hit_sl = c["h"] >= t["sl"] if t["dir"] < 0 else c["l"] <= t["sl"]
         hit_tp = c["l"] <= t["tp"] if t["dir"] < 0 else c["h"] >= t["tp"]
         if hit_sl or hit_tp:
             px = t["sl"] if hit_sl else t["tp"]
-            return px, iso(c["t"] + 3600), "stop" if hit_sl else "target"
+            return px, iso(c["t"] + TF_SEC), "stop" if hit_sl else "target"
     return None
 
 
