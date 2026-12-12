@@ -1,7 +1,7 @@
 {
   "generated_at": "2026-09-12T11:48:09.149441+00:00",
   "cot": {
-    "generated_at": "2026-12-12T01:31:08.168460+00:00",
+    "generated_at": "2026-12-12T02:02:15.724111+00:00",
     "by_currency": {
       "EUR": [
         {
@@ -25672,7 +25672,7 @@
     }
   },
   "sentiment": {
-    "generated_at": "2026-12-12T01:30:57.387080+00:00",
+    "generated_at": "2026-12-12T02:01:19.502714+00:00",
     "pairs": {
       "AUDJPY": {
         "long": 78.0,
@@ -25799,7 +25799,7 @@
     }
   },
   "macro": {
-    "generated_at": "2026-12-12T01:31:10.791471+00:00",
+    "generated_at": "2026-12-12T02:02:20.826262+00:00",
     "currencies": {
       "EUR": {
         "policy": {
@@ -26241,10 +26241,10 @@
         },
         "y2": {
           "symbol": "UK2Y-GB",
-          "value": 4.732,
+          "value": 4.731,
           "date": "2026-12-12",
           "chg_1w_bp": -17.2,
-          "chg_4w_bp": -24.1,
+          "chg_4w_bp": -24.2,
           "history": [
             {
               "date": "2026-09-10",
@@ -26604,7 +26604,7 @@
             },
             {
               "date": "2026-12-12",
-              "value": 4.732
+              "value": 4.731
             }
           ]
         },
@@ -26648,7 +26648,7 @@
           "tone": 2,
           "surprise": 1,
           "repricing": -1,
-          "pricing_spread": 0.732,
+          "pricing_spread": 0.731,
           "reasons": [
             "ultima mossa rialzo di 25bp il 2026-11-05",
             "2Y 4.73% vs tasso 4.00% → il mercato prezza rialzi",
@@ -27231,7 +27231,7 @@
             },
             {
               "date": "2026-08-21",
-              "value": 4.234
+              "value": 4.225
             },
             {
               "date": "2026-08-24",
@@ -27639,7 +27639,7 @@
             },
             {
               "date": "2026-08-21",
-              "value": 3.023
+              "value": 3.032
             },
             {
               "date": "2026-08-24",
@@ -29098,10 +29098,12 @@
         "actual": ""
       }
     ],
-    "errors": {}
+    "errors": {
+      "calendar": "429 Client Error: Too Many Requests for url: https://nfs.faireconomy.media/ff_calendar_thisweek.json"
+    }
   },
   "prices": {
-    "generated_at": "2026-12-12T01:30:55.708625+00:00",
+    "generated_at": "2026-12-12T02:01:17.025387+00:00",
     "pairs": {
       "EURGBP": 0.8343,
       "EURAUD": 1.6522,
