@@ -1,0 +1,91 @@
+// Strategia Dani — indicatore per TradingView (Pine Script v5)
+// Usalo su un grafico M15. Il bias (3/3) lo scegli tu dalla dashboard Sentiment & COT.
+//
+// SHORT (il LONG è specchiato):
+//  1. bias macro SHORT (coppia a 3/3 nella dashboard)
+//  2. anomalia di volatilità: dal minimo della settimana il prezzo sale di 1 ATR(50) giornaliero
+//  3. una candela chiude SOPRA il VWAP della settimana precedente
+//  4. RSI(9) >= 70
+//  -> entrata; stop = 1 ATR + spread; target = 1:1,5. Una sola entrata per settimana.
+//
+// Simulazione/studio: non è un consiglio finanziario.
+
+//@version=5
+indicator("Strategia Dani", overlay = true, max_lines_count = 200, max_labels_count = 200)
+
+bias       = input.string("Short", "Bias macro (3/3)", options = ["Long", "Short", "Entrambi"])
+atrLen     = input.int(50, "ATR giornaliero: periodi", minval = 1)
+rsiLen     = input.int(9, "RSI: periodi", options = [4, 9, 14])
+rsiShort   = input.float(70, "RSI per SHORT (>=)")
+rsiLong    = input.float(30, "RSI per LONG (<=)")
+rr         = input.float(1.5, "Rapporto rischio/rendimento", step = 0.1)
+spreadPips = input.float(1.5, "Spread (pips)", step = 0.1)
+showLevels = input.bool(true, "Mostra livelli anomalia")
+
+pip = syminfo.mintick * 10
+
+// ATR giornaliero dell'ultimo giorno CHIUSO (niente sguardo al futuro)
+atrD = request.security(syminfo.tickerid, "D", ta.atr(atrLen)[1], lookahead = barmerge.lookahead_on)
+
+// VWAP della settimana precedente (sul forex il volume è quello "tick")
+newWeek = timeframe.change("W")
+var float sumPV = 0.0
+var float sumV = 0.0
+var float prevVwap = na
+var float wLow = na
+var float wHigh = na
+var bool anomS = false
+var bool anomL = false
+var bool doneS = false
+var bool doneL = false
+tp3 = hlc3
+v = nz(volume, 1) == 0 ? 1.0 : nz(volume, 1)
+if newWeek
+    prevVwap := sumV > 0 ? sumPV / sumV : prevVwap
+    sumPV := 0.0
+    sumV := 0.0
+    wLow := low
+    wHigh := high
+    anomS := false
+    anomL := false
+    doneS := false
+    doneL := false
+sumPV += tp3 * v
+sumV += v
+wLow := na(wLow) ? low : math.min(wLow, low)
+wHigh := na(wHigh) ? high : math.max(wHigh, high)
+if not na(atrD)
+    if high - wLow >= atrD
+        anomS := true
+    if wHigh - low >= atrD
+        anomL := true
+
+r = ta.rsi(close, rsiLen)
+wantS = bias != "Long"
+wantL = bias != "Short"
+
+sigS = barstate.isconfirmed and wantS and not doneS and anomS and close > prevVwap and r >= rsiShort
+sigL = barstate.isconfirmed and wantL and not doneL and anomL and close < prevVwap and r <= rsiLong
+
+dist = atrD + spreadPips * pip
+if sigS
+    doneS := true
+    sl = close + dist
+    tp = close - dist * rr
+    line.new(bar_index, sl, bar_index + 60, sl, color = color.red, style = line.style_dashed)
+    line.new(bar_index, tp, bar_index + 60, tp, color = color.green, style = line.style_dashed)
+    label.new(bar_index, high, "SHORT\nSL " + str.tostring(sl, format.mintick) + "\nTP " + str.tostring(tp, format.mintick), style = label.style_label_down, color = color.new(color.red, 10), textcolor = color.white, size = size.small)
+if sigL
+    doneL := true
+    sl = close - dist
+    tp = close + dist * rr
+    line.new(bar_index, sl, bar_index + 60, sl, color = color.red, style = line.style_dashed)
+    line.new(bar_index, tp, bar_index + 60, tp, color = color.green, style = line.style_dashed)
+    label.new(bar_index, low, "LONG\nSL " + str.tostring(sl, format.mintick) + "\nTP " + str.tostring(tp, format.mintick), style = label.style_label_up, color = color.new(color.green, 10), textcolor = color.white, size = size.small)
+
+plot(prevVwap, "VWAP settimana precedente", color = color.new(color.orange, 0), linewidth = 2, style = plot.style_stepline)
+plot(showLevels and wantS ? wLow + atrD : na, "Anomalia SHORT (min + ATR)", color = color.new(color.red, 40), style = plot.style_stepline)
+plot(showLevels and wantL ? wHigh - atrD : na, "Anomalia LONG (max − ATR)", color = color.new(color.green, 40), style = plot.style_stepline)
+
+alertcondition(sigS, "Strategia Dani SHORT", "Strategia Dani: entrata SHORT su {{ticker}} a {{close}}")
+alertcondition(sigL, "Strategia Dani LONG", "Strategia Dani: entrata LONG su {{ticker}} a {{close}}")

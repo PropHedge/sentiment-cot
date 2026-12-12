@@ -1,0 +1,193 @@
+//+------------------------------------------------------------------+
+//| Strategia Dani — indicatore per MetaTrader 5                      |
+//| Usalo su un grafico M15. Il bias (3/3) lo scegli tu dalla         |
+//| dashboard Sentiment & COT.                                        |
+//|                                                                    |
+//| SHORT (il LONG è specchiato):                                      |
+//|  1. bias macro SHORT (coppia a 3/3)                                |
+//|  2. anomalia: dal minimo della settimana il prezzo sale di         |
+//|     1 ATR(50) giornaliero                                          |
+//|  3. una candela chiude SOPRA il VWAP della settimana precedente   |
+//|  4. RSI(9) >= 70                                                   |
+//|  -> entrata; stop = 1 ATR + spread; target = 1:1,5                 |
+//| Una sola entrata per direzione per settimana.                      |
+//| Studio/simulazione: non è un consiglio finanziario.                |
+//+------------------------------------------------------------------+
+#property copyright "Sentiment & COT"
+#property version   "1.00"
+#property indicator_chart_window
+#property indicator_buffers 5
+#property indicator_plots   5
+
+#property indicator_label1  "VWAP settimana precedente"
+#property indicator_type1   DRAW_LINE
+#property indicator_color1  clrOrange
+#property indicator_width1  2
+#property indicator_label2  "Anomalia SHORT (min + ATR)"
+#property indicator_type2   DRAW_LINE
+#property indicator_color2  clrIndianRed
+#property indicator_style2  STYLE_DOT
+#property indicator_label3  "Anomalia LONG (max - ATR)"
+#property indicator_type3   DRAW_LINE
+#property indicator_color3  clrMediumSeaGreen
+#property indicator_style3  STYLE_DOT
+#property indicator_label4  "Entrata SHORT"
+#property indicator_type4   DRAW_ARROW
+#property indicator_color4  clrRed
+#property indicator_width4  3
+#property indicator_label5  "Entrata LONG"
+#property indicator_type5   DRAW_ARROW
+#property indicator_color5  clrLime
+#property indicator_width5  3
+
+enum ENUM_BIAS { BIAS_LONG = 1, BIAS_SHORT = -1, BIAS_BOTH = 0 };
+
+input ENUM_BIAS InpBias     = BIAS_SHORT; // Bias macro (3/3)
+input int       InpAtrLen   = 50;         // ATR giornaliero: periodi
+input int       InpRsiLen   = 9;          // RSI: periodi (4, 9 o 14)
+input double    InpRsiShort = 70;         // RSI per SHORT (>=)
+input double    InpRsiLong  = 30;         // RSI per LONG (<=)
+input double    InpRR       = 1.5;        // Rapporto rischio/rendimento
+input double    InpSpread   = 1.5;        // Spread (pips)
+input bool      InpAlert    = true;       // Avviso (popup + notifica telefono MT5)
+
+double BufVwap[], BufAnS[], BufAnL[], BufSigS[], BufSigL[];
+int hAtr = INVALID_HANDLE, hRsi = INVALID_HANDLE;
+datetime lastAlert = 0;
+
+long WeekId(datetime t) { return (long)((t + 4 * 86400) / 604800); }   // settimane da lunedì 00:00 (ora del broker)
+double Pip() { return (_Digits == 3 || _Digits == 5) ? _Point * 10 : _Point; }
+
+int OnInit()
+{
+   SetIndexBuffer(0, BufVwap, INDICATOR_DATA);
+   SetIndexBuffer(1, BufAnS, INDICATOR_DATA);
+   SetIndexBuffer(2, BufAnL, INDICATOR_DATA);
+   SetIndexBuffer(3, BufSigS, INDICATOR_DATA);
+   SetIndexBuffer(4, BufSigL, INDICATOR_DATA);
+   PlotIndexSetInteger(3, PLOT_ARROW, 234);
+   PlotIndexSetInteger(4, PLOT_ARROW, 233);
+   for(int p = 0; p < 5; p++) PlotIndexSetDouble(p, PLOT_EMPTY_VALUE, EMPTY_VALUE);
+   hAtr = iATR(_Symbol, PERIOD_D1, InpAtrLen);
+   hRsi = iRSI(_Symbol, _Period, InpRsiLen, PRICE_CLOSE);
+   if(hAtr == INVALID_HANDLE || hRsi == INVALID_HANDLE) return INIT_FAILED;
+   IndicatorSetString(INDICATOR_SHORTNAME, "Strategia Dani");
+   return INIT_SUCCEEDED;
+}
+
+void OnDeinit(const int reason) { ObjectsDeleteAll(0, "SDANI_"); }
+
+// ATR dell'ultimo giorno CHIUSO prima della candela t
+double AtrAt(datetime t)
+{
+   int sh = iBarShift(_Symbol, PERIOD_D1, t, false);
+   if(sh < 0) return 0;
+   double v[1];
+   if(CopyBuffer(hAtr, 0, sh + 1, 1, v) != 1) return 0;
+   return v[0];
+}
+
+void DrawTrade(int i, const datetime &time[], double entry, double sl, double tp, bool isShort)
+{
+   string id = "SDANI_" + IntegerToString((long)time[i]) + (isShort ? "S" : "L");
+   datetime t2 = time[i] + PeriodSeconds() * 60;
+   ObjectCreate(0, id + "_sl", OBJ_TREND, 0, time[i], sl, t2, sl);
+   ObjectSetInteger(0, id + "_sl", OBJPROP_COLOR, clrRed);
+   ObjectSetInteger(0, id + "_sl", OBJPROP_STYLE, STYLE_DASH);
+   ObjectCreate(0, id + "_tp", OBJ_TREND, 0, time[i], tp, t2, tp);
+   ObjectSetInteger(0, id + "_tp", OBJPROP_COLOR, clrLime);
+   ObjectSetInteger(0, id + "_tp", OBJPROP_STYLE, STYLE_DASH);
+   ObjectCreate(0, id + "_txt", OBJ_TEXT, 0, time[i], isShort ? sl : tp);
+   ObjectSetString(0, id + "_txt", OBJPROP_TEXT, (isShort ? "SHORT " : "LONG ") + DoubleToString(entry, _Digits) +
+                   "  SL " + DoubleToString(sl, _Digits) + "  TP " + DoubleToString(tp, _Digits));
+   ObjectSetInteger(0, id + "_txt", OBJPROP_COLOR, isShort ? clrTomato : clrLime);
+   ObjectSetInteger(0, id + "_txt", OBJPROP_FONTSIZE, 8);
+}
+
+int OnCalculate(const int rates_total, const int prev_calculated, const datetime &time[],
+                const double &open[], const double &high[], const double &low[], const double &close[],
+                const long &tick_volume[], const long &volume[], const int &spread[])
+{
+   if(rates_total < 100) return 0;
+   if(BarsCalculated(hRsi) < rates_total || BarsCalculated(hAtr) <= InpAtrLen) return prev_calculated;
+   double rsi[];
+   ArraySetAsSeries(rsi, false);
+   if(CopyBuffer(hRsi, 0, 0, rates_total, rsi) != rates_total) return prev_calculated;
+
+   // si ricalcola dall'inizio della settimana PRECEDENTE (serve il suo VWAP)
+   // (al primo calcolo: ultime 6000 candele, circa 2 mesi in M15)
+   int start = MathMax(0, rates_total - 6000), writeFrom = start;
+   if(prev_calculated > 0)
+   {
+      int i = rates_total - 1, changes = 0;
+      while(i > 0 && changes < 2)
+      {
+         if(WeekId(time[i - 1]) != WeekId(time[i])) { changes++; if(changes == 1) writeFrom = i; }
+         if(changes < 2) i--;
+      }
+      start = i;
+   }
+   else
+   {
+      ArrayInitialize(BufVwap, EMPTY_VALUE); ArrayInitialize(BufAnS, EMPTY_VALUE); ArrayInitialize(BufAnL, EMPTY_VALUE);
+      ArrayInitialize(BufSigS, EMPTY_VALUE); ArrayInitialize(BufSigL, EMPTY_VALUE);
+   }
+
+   double sumPV = 0, sumV = 0, prevVwap = EMPTY_VALUE, wLow = 0, wHigh = 0;
+   bool anomS = false, anomL = false, doneS = false, doneL = false;
+   bool wantS = InpBias != BIAS_LONG, wantL = InpBias != BIAS_SHORT;
+   double pip = Pip();
+
+   for(int i = start; i < rates_total; i++)
+   {
+      bool newWeek = (i == start) || WeekId(time[i]) != WeekId(time[i - 1]);
+      if(newWeek)
+      {
+         if(i != start && sumV > 0) prevVwap = sumPV / sumV;
+         sumPV = 0; sumV = 0; wLow = low[i]; wHigh = high[i];
+         anomS = anomL = doneS = doneL = false;
+      }
+      double v = (double)MathMax(tick_volume[i], 1);
+      sumPV += (high[i] + low[i] + close[i]) / 3.0 * v;
+      sumV += v;
+      wLow = MathMin(wLow, low[i]);
+      wHigh = MathMax(wHigh, high[i]);
+      double a = AtrAt(time[i]);
+      if(a > 0) { if(high[i] - wLow >= a) anomS = true; if(wHigh - low[i] >= a) anomL = true; }
+
+      if(i < writeFrom) continue;      // settimana precedente: serve solo per il suo VWAP
+      BufVwap[i] = prevVwap;
+      BufAnS[i] = (wantS && a > 0 && prevVwap != EMPTY_VALUE) ? wLow + a : EMPTY_VALUE;
+      BufAnL[i] = (wantL && a > 0 && prevVwap != EMPTY_VALUE) ? wHigh - a : EMPTY_VALUE;
+      BufSigS[i] = EMPTY_VALUE;
+      BufSigL[i] = EMPTY_VALUE;
+      if(i == rates_total - 1 || prevVwap == EMPTY_VALUE || a <= 0) continue;   // solo candele chiuse
+
+      double dist = a + InpSpread * pip;
+      if(wantS && !doneS && anomS && close[i] > prevVwap && rsi[i] >= InpRsiShort)
+      {
+         doneS = true;
+         BufSigS[i] = high[i] + 10 * _Point;
+         DrawTrade(i, time, close[i], close[i] + dist, close[i] - dist * InpRR, true);
+         if(InpAlert && i == rates_total - 2 && lastAlert != time[i])
+         {
+            lastAlert = time[i];
+            string msg = "Strategia Dani: SHORT " + _Symbol + " a " + DoubleToString(close[i], _Digits);
+            Alert(msg); SendNotification(msg);
+         }
+      }
+      if(wantL && !doneL && anomL && close[i] < prevVwap && rsi[i] <= InpRsiLong)
+      {
+         doneL = true;
+         BufSigL[i] = low[i] - 10 * _Point;
+         DrawTrade(i, time, close[i], close[i] - dist, close[i] + dist * InpRR, false);
+         if(InpAlert && i == rates_total - 2 && lastAlert != time[i])
+         {
+            lastAlert = time[i];
+            string msg = "Strategia Dani: LONG " + _Symbol + " a " + DoubleToString(close[i], _Digits);
+            Alert(msg); SendNotification(msg);
+         }
+      }
+   }
+   return rates_total;
+}
