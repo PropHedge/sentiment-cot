@@ -4,8 +4,8 @@
 #property indicator_separate_window
 #property indicator_minimum 0
 #property indicator_maximum 100
-#property indicator_level1 70
-#property indicator_level2 30
+#property indicator_level1 75
+#property indicator_level2 25
 #property indicator_level3 50
 #property indicator_levelcolor clrSilver
 #property indicator_levelstyle STYLE_DOT

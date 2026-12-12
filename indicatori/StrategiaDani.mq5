@@ -1,6 +1,6 @@
 ﻿//+------------------------------------------------------------------+
 //| Strategia Dani — indicatore per MetaTrader 5                      |
-//| Usalo su un grafico M15. Il bias (3/3) lo scegli tu dalla         |
+//| Usalo su un grafico H1.  Il bias (3/3) lo scegli tu dalla         |
 //| dashboard Sentiment & COT.                                        |
 //|                                                                    |
 //| SHORT (il LONG è specchiato):                                      |
@@ -48,8 +48,8 @@ enum ENUM_BIAS { BIAS_LONG = 1, BIAS_SHORT = -1, BIAS_BOTH = 0 };
 input ENUM_BIAS InpBias     = BIAS_SHORT; // Bias macro (3/3)
 input int       InpAtrLen   = 50;         // ATR giornaliero: periodi
 input int       InpRsiLen   = 9;          // RSI: periodi (4, 9 o 14)
-input double    InpRsiShort = 70;         // RSI per SHORT (>=)
-input double    InpRsiLong  = 30;         // RSI per LONG (<=)
+input double    InpRsiShort = 75;         // RSI per SHORT (>=)
+input double    InpRsiLong  = 25;         // RSI per LONG (<=)
 input double    InpRR       = 1.5;        // Rapporto rischio/rendimento
 input double    InpSpread   = 1.5;        // Spread (pips)
 input bool      InpAlert    = true;       // Avviso (popup + notifica telefono MT5)

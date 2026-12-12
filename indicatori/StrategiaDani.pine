@@ -1,5 +1,5 @@
 // Strategia Dani — indicatore per TradingView (Pine Script v5)
-// Grafico consigliato: M15 o M30. Tutto in un solo indicatore: VWAP, livelli e segnali sul grafico,
+// Grafico consigliato: H1 (come nel video). Tutto in un solo indicatore: VWAP, livelli e segnali sul grafico,
 // RSI(9) nel pannello sotto, ATR(50) giornaliero in pips nel riquadro in alto a destra.
 //
 // SHORT (il LONG è specchiato):
@@ -16,8 +16,8 @@ indicator("Strategia Dani", overlay = false, max_lines_count = 100, max_labels_c
 bias       = input.string("Short", "Bias macro (3/3)", options = ["Long", "Short", "Entrambi"])
 atrLen     = input.int(50, "ATR giornaliero: periodi", minval = 1)
 rsiLen     = input.int(9, "RSI: periodi", options = [4, 9, 14])
-rsiShort   = input.float(70, "RSI per SHORT (>=)")
-rsiLong    = input.float(30, "RSI per LONG (<=)")
+rsiShort   = input.float(75, "RSI per SHORT (>=)")
+rsiLong    = input.float(25, "RSI per LONG (<=)")
 rr         = input.float(1.5, "Rischio/rendimento", step = 0.1)
 spreadPips = input.float(1.5, "Spread (pips)", step = 0.1)
 showRound  = input.bool(true, "Numeri tondi")

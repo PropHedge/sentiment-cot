@@ -3,8 +3,8 @@ Backtest della Strategia Dani sulle barre M1 esportate da MT5 (cartella Desktop/
 
 Regole (identiche all'indicatore e alla simulazione su GitHub), esempio SHORT:
   - anomalia: nella settimana il prezzo sale di >= 1 ATR(50, D1) dal minimo della settimana
-  - una candela M15 chiude SOPRA il VWAP ancorato alla settimana precedente (volume tick)
-  - RSI(9) M15 >= 70           (LONG: <= 30, sotto il VWAP, anomalia dal massimo)
+  - una candela H1 chiude SOPRA il VWAP ancorato alla settimana precedente (volume tick)
+  - RSI(9) H1 >= 75           (LONG: <= 25, sotto il VWAP, anomalia dal massimo)
   - entrata all'apertura della candela M1 successiva
   - stop = 1 ATR + 1,5 pips, target = 1,5 x stop; gestione minuto per minuto (se nello
     stesso minuto tocca stop e target, conta lo stop)
@@ -29,7 +29,8 @@ OUT = Path(__file__).parent / "risultati"
 CACHE = Path(__file__).parent / "cache"
 PAIRS = ["EURUSD", "GBPUSD", "AUDUSD", "NZDUSD", "USDJPY", "EURJPY", "GBPJPY", "AUDJPY",
          "NZDJPY", "CADJPY", "CHFJPY", "EURGBP"]
-ATR_LEN, RSI_LEN, RSI_S, RSI_L, RR, SPREAD_PIPS = 50, 9, 70, 30, 1.5, 1.5
+ATR_LEN, RSI_LEN, RSI_S, RSI_L, RR, SPREAD_PIPS = 50, 9, 75, 25, 1.5, 1.5
+TF_MIN = int(os.environ.get("TF_MIN", 60))      # timeframe di entrata: H1 (come nel video)
 
 pip_of = lambda p: 0.01 if "JPY" in p else 0.0001
 point_of = lambda p: 0.001 if "JPY" in p else 0.00001
@@ -120,7 +121,7 @@ def backtest(pair, m1):
     pip, pt = pip_of(pair), point_of(pair)
     d1 = m1.resample("1D").agg({"open": "first", "high": "max", "low": "min", "close": "last"}).dropna()
     atr_prev = atr_wilder(d1, ATR_LEN).shift(1)                 # ATR dell'ultimo giorno CHIUSO
-    m15 = m1.resample("15min", label="left", closed="left").agg(
+    m15 = m1.resample(f"{TF_MIN}min", label="left", closed="left").agg(
         {"open": "first", "high": "max", "low": "min", "close": "last", "tickvol": "sum"}).dropna()
     m15["rsi"] = rsi_wilder(m15["close"], RSI_LEN)
     m15["atr"] = atr_prev.reindex(m15.index.normalize()).values
@@ -134,7 +135,7 @@ def backtest(pair, m1):
 
     m1_t = m1.index.values
     m1h, m1l, m1o, m1s = m1["high"].values, m1["low"].values, m1["open"].values, m1["spread"].values
-    end_t = m15.index.values + np.timedelta64(15, "m")
+    end_t = m15.index.values + np.timedelta64(TF_MIN, "m")
     entry_idx = np.searchsorted(m1_t, end_t)                   # prima M1 dopo la chiusura della M15
 
     signals = []

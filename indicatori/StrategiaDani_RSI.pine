@@ -2,8 +2,8 @@
 //@version=5
 indicator("Strategia Dani · RSI", overlay = false)
 len  = input.int(9, "Periodi", options = [4, 9, 14])
-up   = input.float(70, "Livello SHORT")
-dn   = input.float(30, "Livello LONG")
+up   = input.float(75, "Livello SHORT")
+dn   = input.float(25, "Livello LONG")
 maL  = input.int(14, "Media dell'RSI")
 r = ta.rsi(close, len)
 hUp = hline(up, "SHORT", color = color.gray, linestyle = hline.style_dashed)
