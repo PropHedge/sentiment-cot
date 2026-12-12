@@ -1,4 +1,4 @@
-//+------------------------------------------------------------------+
+﻿//+------------------------------------------------------------------+
 //| Strategia Dani — indicatore per MetaTrader 5                      |
 //| Usalo su un grafico M15. Il bias (3/3) lo scegli tu dalla         |
 //| dashboard Sentiment & COT.                                        |
@@ -14,6 +14,9 @@
 //| Studio/simulazione: non è un consiglio finanziario.                |
 //+------------------------------------------------------------------+
 #property copyright "Sentiment & COT"
+// i pannelli RSI e ATR sono inclusi dentro questo file (non servono altri file)
+#resource "\\Indicators\\StrategiaDani\\StrategiaDani_RSI.ex5"
+#resource "\\Indicators\\StrategiaDani\\StrategiaDani_ATR.ex5"
 #property version   "1.00"
 #property indicator_chart_window
 #property indicator_buffers 5
@@ -51,9 +54,10 @@ input double    InpRR       = 1.5;        // Rapporto rischio/rendimento
 input double    InpSpread   = 1.5;        // Spread (pips)
 input bool      InpAlert    = true;       // Avviso (popup + notifica telefono MT5)
 input bool      InpRound    = true;       // Numeri tondi
+input bool      InpPanels   = true;       // Apri i pannelli RSI e ATR sotto il grafico
 
 double BufVwap[], BufAnS[], BufAnL[], BufSigS[], BufSigL[];
-int hAtr = INVALID_HANDLE, hRsi = INVALID_HANDLE;
+int hAtr = INVALID_HANDLE, hRsi = INVALID_HANDLE, hPanRsi = INVALID_HANDLE, hPanAtr = INVALID_HANDLE;
 datetime lastAlert = 0;
 
 long WeekId(datetime t) { return (long)((t + 4 * 86400) / 604800); }   // settimane da lunedì 00:00 (ora del broker)
@@ -73,10 +77,32 @@ int OnInit()
    hRsi = iRSI(_Symbol, _Period, InpRsiLen, PRICE_CLOSE);
    if(hAtr == INVALID_HANDLE || hRsi == INVALID_HANDLE) return INIT_FAILED;
    IndicatorSetString(INDICATOR_SHORTNAME, "Strategia Dani");
+   if(InpPanels)
+   {
+      int sub = (int)ChartGetInteger(0, CHART_WINDOWS_TOTAL);
+      hPanRsi = iCustom(_Symbol, _Period, "::Indicators\\StrategiaDani\\StrategiaDani_RSI.ex5", InpRsiLen, 14);
+      if(hPanRsi != INVALID_HANDLE && ChartIndicatorAdd(0, sub, hPanRsi)) sub++;
+      hPanAtr = iCustom(_Symbol, _Period, "::Indicators\\StrategiaDani\\StrategiaDani_ATR.ex5", InpAtrLen);
+      if(hPanAtr != INVALID_HANDLE) ChartIndicatorAdd(0, sub, hPanAtr);
+   }
    return INIT_SUCCEEDED;
 }
 
-void OnDeinit(const int reason) { ObjectsDeleteAll(0, "SDANI_"); }
+void RemovePanel(string prefix)
+{
+   for(int w = (int)ChartGetInteger(0, CHART_WINDOWS_TOTAL) - 1; w > 0; w--)
+      for(int k = ChartIndicatorsTotal(0, w) - 1; k >= 0; k--)
+      {
+         string n = ChartIndicatorName(0, w, k);
+         if(StringFind(n, prefix) == 0) ChartIndicatorDelete(0, w, n);
+      }
+}
+void OnDeinit(const int reason)
+{
+   ObjectsDeleteAll(0, "SDANI_");
+   RemovePanel("Strategia Dani · RSI");
+   RemovePanel("Strategia Dani · ATR");
+}
 
 // ATR dell'ultimo giorno CHIUSO prima della candela t
 double AtrAt(datetime t)
@@ -214,3 +240,4 @@ int OnCalculate(const int rates_total, const int prev_calculated, const datetime
    }
    return rates_total;
 }
+

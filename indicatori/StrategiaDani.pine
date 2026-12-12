@@ -1,6 +1,6 @@
 // Strategia Dani — indicatore per TradingView (Pine Script v5)
-// Grafico consigliato: M15 o M30. Aggiungi in basso anche gli indicatori di TradingView
-// "Relative Strength Index" (lunghezza 9) e "Average True Range" (lunghezza 50, timeframe 1 giorno).
+// Grafico consigliato: M15 o M30. Tutto in un solo indicatore: VWAP, livelli e segnali sul grafico,
+// RSI(9) nel pannello sotto, ATR(50) giornaliero in pips nel riquadro in alto a destra.
 //
 // SHORT (il LONG è specchiato):
 //  1. bias macro SHORT (coppia a 3/3 nella dashboard)
@@ -11,7 +11,7 @@
 // Studio/simulazione: non è un consiglio finanziario.
 
 //@version=5
-indicator("Strategia Dani", overlay = true, max_lines_count = 100, max_labels_count = 100, max_polylines_count = 2)
+indicator("Strategia Dani", overlay = false, max_lines_count = 100, max_labels_count = 100, max_polylines_count = 2)
 
 bias       = input.string("Short", "Bias macro (3/3)", options = ["Long", "Short", "Entrambi"])
 atrLen     = input.int(50, "ATR giornaliero: periodi", minval = 1)
@@ -89,22 +89,22 @@ if barstate.islast
     while all.size() > 9000
         all.shift()
     if all.size() > 1
-        pl := polyline.new(all, line_color = cVwap, line_width = 2, xloc = xloc.bar_time)
+        pl := polyline.new(all, line_color = cVwap, line_width = 2, xloc = xloc.bar_time, force_overlay = true)
 
 // ---- segnale: triangolo + stop/target brevi ----
 dist = atrD + spreadPips * pip
 f(x) => str.tostring(x, format.mintick)
 if sigS
     doneS := true
-    line.new(bar_index, close + dist, bar_index + 30, close + dist, color = color.new(color.red, 20), width = 1)
-    line.new(bar_index, close - dist * rr, bar_index + 30, close - dist * rr, color = color.new(color.teal, 20), width = 1)
-    label.new(bar_index, high, "", style = label.style_triangledown, color = color.red, size = size.tiny,
+    line.new(bar_index, close + dist, bar_index + 30, close + dist, color = color.new(color.red, 20), width = 1, force_overlay = true)
+    line.new(bar_index, close - dist * rr, bar_index + 30, close - dist * rr, color = color.new(color.teal, 20), width = 1, force_overlay = true)
+    label.new(bar_index, high, "", style = label.style_triangledown, color = color.red, size = size.tiny, force_overlay = true,
          tooltip = "SHORT " + f(close) + "\nSL " + f(close + dist) + "\nTP " + f(close - dist * rr))
 if sigL
     doneL := true
-    line.new(bar_index, close - dist, bar_index + 30, close - dist, color = color.new(color.red, 20), width = 1)
-    line.new(bar_index, close + dist * rr, bar_index + 30, close + dist * rr, color = color.new(color.teal, 20), width = 1)
-    label.new(bar_index, low, "", style = label.style_triangleup, color = color.teal, size = size.tiny,
+    line.new(bar_index, close - dist, bar_index + 30, close - dist, color = color.new(color.red, 20), width = 1, force_overlay = true)
+    line.new(bar_index, close + dist * rr, bar_index + 30, close + dist * rr, color = color.new(color.teal, 20), width = 1, force_overlay = true)
+    label.new(bar_index, low, "", style = label.style_triangleup, color = color.teal, size = size.tiny, force_overlay = true,
          tooltip = "LONG " + f(close) + "\nSL " + f(close - dist) + "\nTP " + f(close + dist * rr))
 
 // ---- livelli della settimana in corso (solo sull'ultima candela, niente gradini nello storico) ----
@@ -118,17 +118,17 @@ if barstate.islast and not na(atrD)
     line.delete(lUp)
     line.delete(lDn)
     if wantS
-        lAnS := line.new(bar_index - 20, wLow + atrD, bar_index + 20, wLow + atrD, color = color.new(color.red, 30), style = line.style_dotted, width = 1)
+        lAnS := line.new(bar_index - 20, wLow + atrD, bar_index + 20, wLow + atrD, color = color.new(color.red, 30), style = line.style_dotted, width = 1, force_overlay = true)
     if wantL
-        lAnL := line.new(bar_index - 20, wHigh - atrD, bar_index + 20, wHigh - atrD, color = color.new(color.teal, 30), style = line.style_dotted, width = 1)
+        lAnL := line.new(bar_index - 20, wHigh - atrD, bar_index + 20, wHigh - atrD, color = color.new(color.teal, 30), style = line.style_dotted, width = 1, force_overlay = true)
     if showRound
         atrP = atrD / pip
         step = (atrP >= 50 ? 100 : atrP >= 25 ? 50 : 25) * pip
-        lUp := line.new(bar_index, math.ceil(close / step) * step, bar_index + 1, math.ceil(close / step) * step, extend = extend.both, color = color.purple, width = 1)
-        lDn := line.new(bar_index, math.floor(close / step) * step, bar_index + 1, math.floor(close / step) * step, extend = extend.both, color = color.aqua, width = 1)
+        lUp := line.new(bar_index, math.ceil(close / step) * step, bar_index + 1, math.ceil(close / step) * step, extend = extend.both, color = color.purple, width = 1, force_overlay = true)
+        lDn := line.new(bar_index, math.floor(close / step) * step, bar_index + 1, math.floor(close / step) * step, extend = extend.both, color = color.aqua, width = 1, force_overlay = true)
 
 // ---- riquadro condizioni ----
-var table t = table.new(position.top_right, 2, 5, bgcolor = color.new(color.black, 85), border_width = 0)
+var table t = table.new(position.top_right, 2, 5, bgcolor = color.new(color.black, 85), border_width = 0, force_overlay = true)
 ok(b) => b ? "✓" : "·"
 if showPanel and barstate.islast
     d = bias == "Long" ? 1 : -1
@@ -145,6 +145,13 @@ if showPanel and barstate.islast
     table.cell(t, 1, 3, ok(vw), text_color = vw ? color.teal : color.gray, text_size = size.small)
     table.cell(t, 0, 4, "RSI " + str.tostring(math.round(r, 1)), text_color = color.gray, text_size = size.small)
     table.cell(t, 1, 4, ok(rs), text_color = rs ? color.teal : color.gray, text_size = size.small)
+
+// ---- pannello sotto: RSI ----
+hUp = hline(rsiShort, "RSI SHORT", color = color.gray, linestyle = hline.style_dashed)
+hDn = hline(rsiLong, "RSI LONG", color = color.gray, linestyle = hline.style_dashed)
+fill(hUp, hDn, color = color.new(color.purple, 92))
+plot(r, "RSI", color = color.rgb(126, 87, 194))
+plot(ta.sma(r, 14), "Media RSI", color = color.rgb(255, 214, 0))
 
 alertcondition(sigS, "Strategia Dani SHORT", "Strategia Dani: entrata SHORT su {{ticker}} a {{close}}")
 alertcondition(sigL, "Strategia Dani LONG", "Strategia Dani: entrata LONG su {{ticker}} a {{close}}")
