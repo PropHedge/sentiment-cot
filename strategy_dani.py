@@ -97,7 +97,7 @@ def analyse(pair, direction):
     prev_ws = ws - timedelta(days=7)
     this_week = [c for c in hourly if c["t"] >= ws.timestamp()]
     prev_week = [c for c in hourly if prev_ws.timestamp() <= c["t"] < ws.timestamp()]
-    if not this_week or not prev_week:
+    if not prev_week:                                      # a inizio settimana (domenica sera) this_week può essere vuota
         return None
     anchored = prev_week + this_week                       # VWAP ancorato alla settimana precedente, che prosegue
     vwap = sum((c["h"] + c["l"] + c["c"]) / 3 for c in anchored) / len(anchored)
