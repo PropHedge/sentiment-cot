@@ -12,6 +12,8 @@ Fonti:
   - Inflazione (CPI):  BIS (WS_LONG_CPI, variazione annua), mensile
   - Rendimenti 2Y:     CNBC (storico giornaliero + quotazione corrente)
   - Calendario:        ForexFactory (settimana corrente: consenso e precedente)
+  - Valori effettivi:  Nasdaq (calendar_actuals.py), con indice delle sorprese
+  - Report:            siti ufficiali delle banche centrali (bank_reports.py)
 
 Scrive il blocco "macro" dentro sentiment_data.json, senza toccare
 "cot" e "sentiment".
@@ -28,6 +30,9 @@ import os
 from datetime import datetime, timedelta, timezone
 
 import requests
+
+import bank_reports
+import calendar_actuals
 
 HEADERS = {"User-Agent": "Mozilla/5.0"}
 TIMEOUT = 30
@@ -280,6 +285,16 @@ def build_macro_block(previous_macro=None):
     prev_cur = previous_macro.get("currencies", {}) or {}
     if not calendar and "calendar" in errors:
         calendar = previous_macro.get("calendar", []) or []
+    releases, days = previous_macro.get("releases", []), previous_macro.get("release_days", [])
+    try:
+        releases, days = calendar_actuals.update(calendar, previous_macro)
+    except Exception as e:  # noqa: BLE001
+        errors["actuals"] = str(e)
+    reports = previous_macro.get("reports") or {}
+    try:
+        reports = bank_reports.update(reports)
+    except Exception as e:  # noqa: BLE001
+        errors["reports"] = str(e)
     currencies = {}
     for c in CURRENCIES:
         old = prev_cur.get(c, {}) or {}
@@ -289,11 +304,16 @@ def build_macro_block(previous_macro=None):
             "y2": y,
             "cpi": i,
             "auto": score_currency(p, y, i),
+            # solo informativo: NON entra nel punteggio macro
+            "surprises": calendar_actuals.surprise_index(releases, c),
         }
     return {
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "currencies": currencies,
         "calendar": calendar,
+        "releases": releases,
+        "release_days": days,
+        "reports": reports,
         "errors": errors,
     }
 

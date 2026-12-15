@@ -24,7 +24,7 @@ jobs:
           python-version: "3.12"
 
       - name: Installa dipendenze
-        run: pip install requests beautifulsoup4 lxml pywebpush
+        run: pip install requests beautifulsoup4 lxml pywebpush pypdf
 
       - name: Scarica dati, calcola conferme, avvisa Discord
         env:

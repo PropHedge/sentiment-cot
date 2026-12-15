@@ -217,6 +217,7 @@
   /* ---------- box informativi ---------- */
   .info-box{ background: var(--surface-2); border:1px solid var(--line); border-radius: var(--r); padding: 14px 16px; font-size:13px; line-height:1.65; margin-bottom:14px; }
   .info-box b{ color: var(--text); }
+  .info-box b.pos, .score-table b.pos{ color: var(--buy); } .info-box b.neg, .score-table b.neg{ color: var(--sell); }
   .info-box a{ color: #8fb7ef; text-decoration: none; border-bottom: 1px solid rgba(143,183,239,0.3); }
   .stat-label{ font: 600 10.5px var(--sans); text-transform: uppercase; letter-spacing:.09em; color: var(--faint); margin-bottom:6px; display:block; }
   .stat-big{ font: 600 22px var(--mono); letter-spacing:-0.02em; color: var(--text); display:block; margin-bottom:4px; }
@@ -583,6 +584,26 @@
   .perf-top{ display:flex; align-items:flex-start; justify-content:space-between; gap:12px; margin-bottom:12px; }
   .perf-tot{ font-size:30px; font-weight:800; letter-spacing:-0.03em; line-height:1; }
   .perf-note{ margin-top:12px; font-size:12px; color:var(--text-dim); padding:10px 12px; border-radius:12px; background: rgba(var(--tint),0.03); border:1px solid var(--line); }
+  /* report delle banche centrali */
+  .rep-grid{ display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:14px; }
+  .rep-grid .info-box, .rep-tone{ margin:0; }
+  .rep-h{ display:flex; align-items:center; gap:10px; font-weight:700; color:var(--text); font-size:14px; margin-bottom:8px; }
+  .rep-h i{ font-style:normal; width:22px; height:22px; border-radius:50%; display:grid; place-items:center; font-size:12px; background:rgba(var(--tint),0.10); }
+  .rep-dots{ display:inline-flex; gap:4px; margin-left:10px; vertical-align:middle; }
+  .rep-dots span{ width:10px; height:10px; border-radius:50%; background:#c9a24b; }
+  .rep-dots span.no{ background:var(--sell); }
+  .rep-chips{ display:flex; flex-wrap:wrap; gap:6px; }
+  .rep-chips span{ padding:3px 10px; border-radius:999px; background:rgba(var(--tint),0.08); color:var(--text); font-size:12px; cursor:help; }
+  .rep-q{ color:var(--dim, inherit); font-style:italic; border-left:2px solid var(--line); padding-left:10px; margin-top:8px; }
+  .rep-fc{ width:100%; border-collapse:collapse; font-size:12.5px; }
+  .rep-fc td, .rep-fc th{ padding:4px 6px; text-align:right; font-weight:500; } .rep-fc td:first-child, .rep-fc th:first-child{ text-align:left; }
+  .rep-bar{ position:relative; height:12px; border-radius:999px; margin:14px 0 8px; background:linear-gradient(90deg,#4aa3f0,rgba(var(--tint),0.12) 50%,#c9a24b); }
+  .rep-bar span{ position:absolute; top:-5px; width:6px; height:22px; border-radius:3px; background:var(--text); transform:translateX(-50%); }
+  .rep-bar span.old{ opacity:.4; }
+  .rep-src a{ color:#8fb7ef; text-decoration:none; border-bottom:1px solid rgba(143,183,239,0.3); }
+  .rep-ends{ display:flex; justify-content:space-between; font-size:11px; font-weight:700; }
+  .rep-chg{ display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:12px; }
+  @media (max-width: 760px){ .rep-grid, .rep-chg{ grid-template-columns:1fr; } }
   .dw-row{ margin-top:6px; display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
   .dw{ font-size:11px; padding:2px 8px; border-radius:999px; background: rgba(var(--tint),0.06); color: var(--faint); }
   .dw.ok{ color: var(--buy); background: var(--buy-soft); }
@@ -908,7 +929,7 @@
   <section id="tab-metodo">
     <div class="panel">
       <h2>Calendario della settimana</h2>
-      <div class="sub">Eventi ad impatto alto e medio delle 8 valute, con consenso e precedente (fonte ForexFactory). La sorpresa è effettivo − consenso: guarda soprattutto quelli rossi.</div>
+      <div class="sub">Eventi ad impatto alto e medio delle 8 valute, con consenso, precedente ed effettivo (fonti ForexFactory e Nasdaq). ▲ sopra il consenso, ▼ sotto; verde = meglio per la valuta. La sorpresa è effettivo − consenso: guarda soprattutto quelli rossi.</div>
       <div id="week-calendar"></div>
     </div>
     <div class="panel">
@@ -2395,13 +2416,69 @@ function fmtEvDate(iso){
 }
 function calendarFor(curs){ return (COT_DATA?.macro?.calendar || []).filter(e=>curs.includes(e.country)); }
 
+function escTxt(x){ return String(x ?? '').replace(/[&<>"']/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+function numOf(x){
+  const m = String(x ?? '').replace(/,/g,'').match(/-?\d+\.?\d*/);
+  if(!m) return null;
+  return +m[0] * ({K:1e3,M:1e6,B:1e9,T:1e12}[String(x).trim().slice(-1).toUpperCase()] || 1);
+}
+// effettivo colorato: verde = meglio del consenso per la valuta, rosso = peggio
+function actualCell(e){
+  if(!e.actual) return new Date(e.date).getTime() < Date.now() && (e.forecast || e.previous) ? '<span class="dim" title="Uscito, ma valore non trovato nella fonte">n.d.</span>' : '—';
+  const a = numOf(e.actual), f = numOf(e.forecast);
+  if(a == null || f == null) return escTxt(e.actual);
+  const d = a - f, inv = /unemployment|claims/i.test(e.title) ? -1 : 1;
+  return `<b class="${cls(d*inv)}" title="${d===0?'In linea con il consenso':d>0?'Sopra il consenso':'Sotto il consenso'}">${escTxt(e.actual)} ${d===0?'=':d>0?'▲':'▼'}</b>`;
+}
+function surpriseBox(c){
+  const x = autoMacro(c)?.surprises;
+  if(!x) return '';
+  const rel = (COT_DATA?.macro?.releases || []).filter(r=>r.cur===c).slice(-6).reverse();
+  return `<div class="info-box"><span class="stat-label">Sorprese · ultimi 45 giorni</span>${x.index==null ? `<span class="dim">Solo ${x.n} pubblicazioni con consenso: troppo poche per un indice.</span>`
+    : `<span class="stat-big ${cls(x.score)}">${fmtSigned(x.index,2)}</span><span class="dim">${x.score>0?'dati sopra le attese':x.score<0?'dati sotto le attese':'dati misti o in linea'} · ${x.n} pubblicazioni · da −1 a +1 · informativo, non entra nel punteggio</span>`}
+    ${rel.length?`<div style="margin-top:8px">${rel.map(r=>`<div><span class="dim">${fmtDateOnly(r.t.slice(0,10))}</span> ${escTxt(r.name)}: <b class="${cls(r.s)}">${escTxt(r.a)}</b> <span class="dim">vs ${escTxt(r.f)} atteso</span></div>`).join('')}</div>`:''}</div>`;
+}
+function toneWord(v){ return v > 0.2 ? 'hawkish' : v < -0.2 ? 'dovish' : 'neutro'; }
+function reportBox(c){
+  const r = COT_DATA?.macro?.reports?.banks?.[c];
+  if(!r) return '';
+  const lk = (u, t)=>/^https:\/\//.test(u||'') ? `<a href="${escTxt(u)}" target="_blank" rel="noopener">${t}</a>` : '';
+  const dec = {rialzo:'▲ Rialzo', taglio:'▼ Taglio', pausa:'= Pausa'}[r.decision] || 'Decisione non riconosciuta';
+  const head = `<h3 class="sec">Report della banca centrale</h3>`;
+  if(r.status === 'link') return head + `<div class="info-box">Il sito di questa banca non permette la lettura automatica: ${lk(r.link,'apri le decisioni ufficiali ↗')} e compila i campi qui sotto.</div>`;
+  if(r.status === 'breve') return head + `<div class="info-box"><b>${dec}</b> · ${fmtDateOnly(r.date)}<br><span class="dim">Di questa banca si può leggere in automatico solo la decisione, non il testo.</span> ${lk(r.url,'Apri il comunicato ↗')}</div>`;
+  const v = r.vote || {}, none = t=>`<span class="dim">${t}</span>`;
+  const dots = v.for ? `<span class="rep-dots">${'<span></span>'.repeat(v.for)}${'<span class="no"></span>'.repeat(v.against)}</span>` : '';
+  const fc = r.forecasts || [];
+  const rows = fc.map(f=>{ const d = f.prev!=null ? +f.now - +f.prev : null;
+    return `<tr><td>${escTxt(f.name)} ${escTxt(f.year)}</td><td class="dim">${f.prev!=null?escTxt(f.prev)+'%':'—'}</td><td><b>${escTxt(f.now)}%</b></td><td>${!d?(d===0?'=':''):d>0?'▲':'▼'}</td></tr>`; }).join('');
+  const t = r.tone || {}, pv = r.prev?.tone, pos = x=>(50 + 46*Math.max(-1, Math.min(1, x))).toFixed(1);
+  const diff = t.v!=null && pv!=null ? t.v - pv : null;
+  const rel = diff==null ? '' : Math.abs(diff) < 0.25 ? 'simile al precedente' : diff > 0 ? '▶ relativamente hawkish' : '◀ relativamente dovish';
+  const ch = r.changed || {};
+  return head + `
+    <div class="sub rep-src" style="margin-bottom:10px">Comunicato del ${fmtDateOnly(r.date)} · ${lk(r.url,'originale ↗')}${r.prev?` · confrontato con ${lk(r.prev.url, fmtDateOnly(r.prev.date)+' ↗')}`:''}. Estratto con regole sul testo, frasi in lingua originale: per decidere leggi l'originale.</div>
+    <div class="rep-grid">
+      <div class="info-box"><div class="rep-h"><i>1</i>Decisione e voto</div><b>${dec}</b>${v.text?` · voto <b>${escTxt(v.text)}</b>${dots}`:''}${v.dissent?`<br>Chi ha votato contro voleva <b>${escTxt(v.dissent)}</b>.`:''}${v.note?`<br>${none(escTxt(v.note))}`:''}</div>
+      <div class="info-box"><div class="rep-h"><i>2</i>Diagnosi dell'economia</div>${(r.diagnosis||[]).length?`<div class="rep-chips">${r.diagnosis.map(x=>`<span title="${escTxt(x.quote)}">${escTxt(x.theme)} · ${x.n}</span>`).join('')}</div><div class="rep-q">“${escTxt(r.diagnosis[0].quote)}”</div>`:none('Questo comunicato non descrive l\'economia: guarda il report completo.')}</div>
+      <div class="info-box"><div class="rep-h"><i>3</i>Previsioni${r.forecasts_date?` <span class="dim" style="font-weight:500">del ${fmtDateOnly(r.forecasts_date)}</span>`:''}</div>${fc.length?`<table class="rep-fc"><tr class="dim"><th></th><th>prima</th><th>ora</th><th></th></tr>${rows}</table>`:none('Non sono nel comunicato: guarda il report completo della banca.')}</div>
+      <div class="info-box"><div class="rep-h"><i>4</i>Condizioni per la prossima mossa</div>${(r.conditions||[]).length?r.conditions.map(x=>`<div class="rep-q">“${escTxt(x)}”</div>`).join(''):none('Nessuna frase di guida riconosciuta.')}</div>
+    </div>
+    <div class="info-box"><div class="rep-h">Tono: hawkish o dovish</div>${t.v==null?none('Troppo poco testo per stimare il tono.'):`
+      <b>${escTxt(r.decision||'')} ${toneWord(t.v)==='neutro'?(r.decision==='pausa'?'neutra':'neutro'):toneWord(t.v)}</b>${rel?` · ${rel}`:''}
+      <div class="rep-bar">${pv!=null?`<span class="old" style="left:${pos(pv)}%" title="Comunicato precedente"></span>`:''}<span style="left:${pos(t.v)}%" title="Comunicato attuale"></span></div>
+      <div class="rep-ends"><span style="color:#4aa3f0">◀ DOVISH</span><span class="dim">NEUTRO</span><span style="color:#c9a24b">HAWKISH ▶</span></div>
+      <div class="dim" style="font-size:12px;margin-top:6px">Stima: conta le espressioni hawkish (${t.h}) e dovish (${t.d}). Non capisce il senso delle frasi e non entra nel punteggio.</div>`}
+      ${(ch.old||[]).length||(ch.new||[]).length?`<div class="rep-chg"><div><span class="stat-label">Frase tolta dal precedente</span>${(ch.old||[]).length?`<div class="rep-q">“${escTxt(ch.old[0])}”</div>`:none('nessuna')}</div><div><span class="stat-label">Frase nuova</span>${(ch.new||[]).length?`<div class="rep-q">“${escTxt(ch.new[0])}”</div>`:none('nessuna')}</div></div>`:''}</div>`;
+}
+
 function calendarTable(events){
   if(!events.length) return emptyMsg('Nessun evento ad alto/medio impatto in calendario questa settimana (o dati macro non ancora scaricati).');
   const now = Date.now();
   return `<div class="table-scroll"><table class="score-table"><thead><tr><th>Quando</th><th>Valuta</th><th>Evento</th><th>Impatto</th><th>Consenso</th><th>Precedente</th><th>Effettivo</th></tr></thead><tbody>` +
     events.map(e=>`<tr style="${new Date(e.date).getTime()<now?'opacity:.55':''}"><td>${fmtEvDate(e.date)}</td><td>${FLAGS[e.country]||e.country}</td>
       <td class="txt">${e.title}</td><td class="${e.impact==='High'?'neg':'dim'}">${e.impact==='High'?'● Alto':'○ Medio'}</td>
-      <td>${e.forecast||'—'}</td><td>${e.previous||'—'}</td><td>${e.actual||'—'}</td></tr>`).join('') + '</tbody></table></div>';
+      <td>${e.forecast||'—'}</td><td>${e.previous||'—'}</td><td>${actualCell(e)}</td></tr>`).join('') + '</tbody></table></div>';
 }
 
 function renderSchedaAuto(c){
@@ -2418,7 +2495,9 @@ function renderSchedaAuto(c){
     </div>
     <div class="info-box"><span class="stat-label">Punteggio macro</span><span class="stat-big ${cls(curScore(c)||0)}">${curScore(c)!=null?fmtSigned(curScore(c)):'—'}</span>ciclo/tono ${part('tone')} · dati ${part('surprise')} · repricing ${part('repricing')}<br>
       <span class="dim">${a.reasons.join(' · ')}</span><br>
-      <span class="dim" style="font-size:12px;">I punteggi automatici sono un'approssimazione con dati gratuiti: il tono è letto dall'ultima mossa della banca e da cosa prezza il 2Y rispetto al tasso, i "dati" dalla tendenza dell'inflazione (il consenso storico non è gratuito). Se dal report vedi altro, imposta il valore a mano qui sotto.</span></div>
+      <span class="dim" style="font-size:12px;">I punteggi automatici sono un'approssimazione con dati gratuiti: il tono è letto dall'ultima mossa della banca e da cosa prezza il 2Y rispetto al tasso, i "dati" dalla tendenza dell'inflazione a 3 mesi. Se dal report vedi altro, imposta il valore a mano qui sotto.</span></div>
+    ${surpriseBox(c)}
+    ${reportBox(c)}
     <h3 class="sec">Calendario ${c} questa settimana</h3>
     ${calendarTable(calendarFor([c]))}`;
 }
