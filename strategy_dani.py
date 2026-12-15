@@ -1,15 +1,17 @@
 """
-Strategia Dani — entrata meccanica sopra il filtro 3/3 (simulazione).
+Strategia Dani — entrata meccanica sopra il filtro macro + retail (simulazione).
 
 Regole (esempio SHORT; il LONG è specchiato):
-  1. Filtro: la coppia è a 3/3 SHORT (macro + 2Y + COT + retail contrario).
+  1. Filtro (video e libro p. 14 e 40): macro SHORT, cioè valuta debole contro valuta forte
+     (almeno MACRO_GAP punti di differenza), e maggioranza dei retail dalla parte opposta.
+     COT e variazione del 2Y non sono richiesti: nel video non ci sono.
   2. "Anomalia di volatilità": nella settimana in corso il prezzo è salito di almeno
      1 ATR(50, D1) dal minimo della settimana (movimento contro la macro).
   3. Conferma: l'ultima candela H1 chiusa è SOPRA il "VWAP" della settimana precedente
      (approssimato con il prezzo medio (H+L+C)/3 delle candele H1: sul forex non c'è volume reale).
   4. Ultima conferma: RSI(9) su H1 >= 75 (per il LONG <= 25).
   5. Entrata al prezzo attuale. Stop = 1 ATR + spread; Take profit = 1,5 volte lo stop.
-  6. Uscita solo a stop o take profit (la perdita del 3/3 non chiude l'operazione).
+  6. Uscita solo a stop o take profit (la perdita del filtro non chiude l'operazione).
 Una sola operazione aperta per coppia; al massimo un'entrata per coppia per settimana.
 """
 from datetime import datetime, timedelta, timezone
@@ -22,6 +24,8 @@ ATR_PERIOD = 50
 RSI_PERIOD = 9
 RSI_SHORT, RSI_LONG = 75, 25
 RR = 1.5
+MACRO_GAP = 2                    # differenza minima tra i punteggi macro delle due valute (scelta nostra)
+RETAIL_MIN = 60                  # % minima di retail dalla parte opposta
 SPREAD_PIPS = 1.5
 UA = {"User-Agent": "Mozilla/5.0"}
 TF, TF_SEC = "1h", 3600          # timeframe di entrata: H1
@@ -82,17 +86,44 @@ def week_start(ts):
     return s
 
 
+def daily_from_hourly(hourly):
+    """Candele giornaliere chiuse alle 17 di New York, come broker e TradingView.
+    Le giornaliere di Yahoo hanno massimi e minimi più larghi e gonfiano l'ATR."""
+    from zoneinfo import ZoneInfo
+    ny, days = ZoneInfo("America/New_York"), {}
+    for c in hourly:
+        t = datetime.fromtimestamp(c["t"], ny).replace(tzinfo=None) + timedelta(hours=7)
+        if t.weekday() > 4:
+            continue
+        d = days.setdefault(t.date(), {"h": c["h"], "l": c["l"]})
+        d["h"], d["l"], d["c"] = max(d["h"], c["h"]), min(d["l"], c["l"]), c["c"]
+    today = (datetime.now(ny).replace(tzinfo=None) + timedelta(hours=7)).date()
+    return [days[k] for k in sorted(days) if k < today]
+
+
+def filters(scores, retail):
+    """{coppia: direzione} per le coppie con macro forte contro debole e retail dalla parte opposta."""
+    out = {}
+    for pair, s in retail.items():
+        a, b, long = scores.get(pair[:3]), scores.get(pair[3:]), (s or {}).get("long")
+        if a is None or b is None or long is None or abs(a - b) < MACRO_GAP:
+            continue
+        d = 1 if a > b else -1
+        if (100 - long if d > 0 else long) >= RETAIL_MIN:
+            out[pair] = d
+    return out
+
+
 def iso(ts):
     return datetime.fromtimestamp(ts, timezone.utc).isoformat()
 
 
 def analyse(pair, direction):
-    """Restituisce lo stato della strategia per una coppia nella direzione del 3/3."""
-    daily, _ = candles(pair, "1d", "1y")
-    hourly, live = candles(pair, TF, "1mo")
+    """Restituisce lo stato della strategia per una coppia nella direzione del filtro."""
+    hourly, live = candles(pair, TF, "1y")
     now = datetime.now(timezone.utc)
     hourly = [c for c in hourly if c["t"] + TF_SEC <= now.timestamp()]     # solo candele chiuse
-    a = atr(daily[:-1] if daily and daily[-1]["t"] > now.timestamp() - 86400 else daily)
+    a = atr(daily_from_hourly(hourly))
     if not a or len(hourly) < 30:
         return None
     ws = week_start(now.timestamp())
@@ -135,16 +166,15 @@ def check_exits(pair, t, hourly):
     return None
 
 
-def run(state, signals, now_iso, tab):
+def run(state, full, now_iso, tab):
     """Aggiorna state['dani'] e restituisce gli eventi (entrate/uscite) da notificare."""
     D = state.setdefault("dani", {"open": {}, "closed": [], "last_week": {}, "watch": {}})
     D.setdefault("watch", {})
     events, watch = [], {}
-    full = {p: s for p, s in signals.items() if s and s.get("dir") and s.get("n") == 3 and not s.get("ag")}
     for pair in sorted(set(full) | set(D["open"])):
         try:
             o = D["open"].get(pair)
-            info = analyse(pair, o["dir"] if o else full[pair]["dir"])
+            info = analyse(pair, o["dir"] if o else full[pair])
         except Exception as e:  # noqa: BLE001
             print(f"ERR  Strategia Dani {pair}: {e}")
             continue
@@ -158,7 +188,7 @@ def run(state, signals, now_iso, tab):
                 D["closed"].append(c); del D["open"][pair]
                 events.append({"kind": "exit", "trade": c})
             continue
-        d = full[pair]["dir"]
+        d = full[pair]
         watch[pair] = {k: info[k] for k in ("atr_pips", "rsi", "anomaly", "vwap_ok", "rsi_ok")} | {"dir": d, "vwap": round(info["vwap"], 5)}
         if D["last_week"].get(pair) == info["week"]:
             continue                                            # già entrata questa settimana

@@ -351,7 +351,7 @@ def dani_messages(evs):
             title = f"🎯 Strategia Dani · {P} · {arrow} {D} · ENTRATA"
             desc = (f"**Entrata {D}** a **{t['entry']}**\n🛑 Stop **{t['sl']}** (−{t['risk_pips']} pips)\n"
                     f"✅ Target **{t['tp']}** (+{round(t['risk_pips'] * strategy_dani.RR, 1)} pips · 1:{strategy_dani.RR})")
-            why = f"• 3/3 {D}\n• Anomalia di volatilità: 1 ATR(50 D1) = {t['atr_pips']} pips contro la macro\n• Chiusura H1 oltre il VWAP della settimana precedente\n• RSI(9) H1 = {t['rsi']}"
+            why = f"• Macro {D} (valuta forte contro debole) e retail dalla parte opposta\n• Anomalia di volatilità: 1 ATR(50 D1) = {t['atr_pips']} pips contro la macro\n• Chiusura H1 oltre il VWAP della settimana precedente\n• RSI(9) H1 = {t['rsi']}"
             embeds.append({"title": title, "description": desc, "color": 0x8B93FF, "fields": [{"name": "Perché", "value": why}],
                            "footer": {"text": "Strategia Dani · simulazione, non è un consiglio finanziario"}, "timestamp": now_iso()})
             pushes.append((f"🎯 Dani · {P} {D}", f"Entrata {t['entry']} · SL {t['sl']} · TP {t['tp']}", "dani-" + t["pair"]))
@@ -430,7 +430,7 @@ def main():
     state["updated_at"] = now_iso()
     state["source_errors"] = errors
     try:
-        dani_events = strategy_dani.run(state, {p: v.get("total") for p, v in state.get("signals", {}).items()}, now_iso(), cost_table(data))
+        dani_events = strategy_dani.run(state, strategy_dani.filters({c: cur_score(data, c) for c in macro_fetcher.CURRENCIES}, (data.get("sentiment") or {}).get("pairs") or {}), now_iso(), cost_table(data))
         print(f"Strategia Dani: {len(dani_events)} eventi · aperte {list(state['dani']['open'])}")
     except Exception as e:  # noqa: BLE001
         dani_events = []

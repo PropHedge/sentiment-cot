@@ -2189,7 +2189,7 @@ function daniWatch(){
   if(!DANI) return `<div class="perf-note">La Strategia Dani viene calcolata su GitHub ogni 15 minuti: passa a <b>☁ Online</b> per vederla.</div>`;
   const w = Object.entries(DANI.watch || {});
   const ck = (ok, txt)=>`<span class="dw ${ok?'ok':''}">${ok?'✓':'·'} ${txt}</span>`;
-  return `<div class="perf-note"><b>In attesa di entrata</b> (coppie a 3/3): ${w.length ? w.map(([p, x])=>`<div class="dw-row"><b>${p.slice(0,3)}/${p.slice(3)}</b> ${x.dir>0?'▲':'▼'} ${ck(x.anomaly, 'anomalia '+x.atr_pips+' pips')} ${ck(x.vwap_ok, 'oltre VWAP sett. prec.')} ${ck(x.rsi_ok, 'RSI9 '+(x.rsi ?? '—'))}</div>`).join('') : ' nessuna'}</div>`;
+  return `<div class="perf-note"><b>In attesa di entrata</b> (macro forte contro debole + retail contrario): ${w.length ? w.map(([p, x])=>`<div class="dw-row"><b>${p.slice(0,3)}/${p.slice(3)}</b> ${x.dir>0?'▲':'▼'} ${ck(x.anomaly, 'anomalia '+x.atr_pips+' pips')} ${ck(x.vwap_ok, 'oltre VWAP sett. prec.')} ${ck(x.rsi_ok, 'RSI9 '+(x.rsi ?? '—'))}</div>`).join('') : ' nessuna'}</div>`;
 }
 function renderPerf(){
   const d = perfData(PERF_PERIOD);
@@ -2232,7 +2232,7 @@ function renderPerf(){
         <div class="perf-top"><div><h3 class="sec" style="margin:0 0 6px">Andamento complessivo</h3>${head}</div>${perfPeriodSeg()}</div>
         ${perfChartSvg(d, 1000, 280)}
         ${daniWatch()}
-        ${perfStrat()==='dani' ? `<p class="dim" style="margin:12px 0 0;font-size:12.5px"><b>Strategia Dani</b>: con la coppia a 3/3 si aspetta che il prezzo si muova di 1 ATR(50, D1) contro la macro partendo dal minimo/massimo della settimana, che una candela H1 chiuda oltre il VWAP della settimana precedente (approssimato col prezzo medio) e che l'RSI(9) H1 sia oltre 75 (short) o sotto 25 (long). Stop a 1 ATR + spread, target a 1:1,5. Esce solo a stop o target. Simulazione.</p>` : ''}
+        ${perfStrat()==='dani' ? `<p class="dim" style="margin:12px 0 0;font-size:12.5px"><b>Strategia Dani</b>: filtro come nel suo video, cioè valuta forte contro debole (almeno 2 punti macro di differenza) e almeno il 60% dei retail dalla parte opposta; COT e 2Y non servono. Poi si aspetta che il prezzo si muova di 1 ATR(50, D1) contro la macro partendo dal minimo/massimo della settimana, che una candela H1 chiuda oltre il VWAP della settimana precedente (approssimato col prezzo medio) e che l'RSI(9) H1 sia oltre 75 (short) o sotto 25 (long). Stop a 1 ATR + spread, target a 1:1,5. Esce solo a stop o target. Simulazione.</p>` : ''}
         <p class="dim" style="margin:12px 0 0;font-size:12.5px">Regola: quando una coppia arriva a <b>3/3</b> si entra nella direzione del bias al prezzo del momento; appena scende sotto 3/3 (o la direzione cambia) si esce. I segnali cambiano solo con dati nuovi, quindi entrate e uscite avvengono all'aggiornamento in cui il dato esce. Simulazione.</p>
         <p class="dim" style="margin:8px 0 0;font-size:12.5px"><b>Pips netti.</b> Spread: mediana di un anno del tuo broker per 12 coppie, valore tipico stimato per le altre; più alto nell'ora del rollover. Swap: stima dai tassi delle due banche centrali, meno un ricarico del broker dell'1% annuo, per ogni notte (triplo il mercoledì). Commissioni non incluse.</p>
       </div>

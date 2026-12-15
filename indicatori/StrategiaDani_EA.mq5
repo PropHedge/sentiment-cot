@@ -1,6 +1,6 @@
 //+------------------------------------------------------------------+
 //| Strategia Dani EA — MetaTrader 5                                  |
-//| Per ogni coppia scegli il bias del 3/3 dalla dashboard:           |
+//| Per ogni coppia scegli il bias (macro + retail contrario):         |
 //|   Disattivo = non apre niente · Long · Short                      |
 //| Su ogni candela H1 chiusa controlla le regole della Strategia Dani|
 //| e, se ci sono tutte, apre a mercato con SL e TP.                  |
@@ -23,7 +23,7 @@
 enum ENUM_BIAS { BIAS_OFF = 0, BIAS_LONG = 1, BIAS_SHORT = -1 };
 enum ENUM_SIZE { SIZE_LOTS = 0, SIZE_RISK = 1 };
 
-input group "Bias 3/3 per coppia (dalla dashboard)"
+input group "Bias per coppia (pannello Strategia Dani)"
 input ENUM_BIAS P_EURUSD = BIAS_OFF; // EUR/USD
 input ENUM_BIAS P_GBPUSD = BIAS_OFF; // GBP/USD
 input ENUM_BIAS P_AUDUSD = BIAS_OFF; // AUD/USD

@@ -15,6 +15,7 @@ Regole (identiche all'indicatore e alla simulazione su GitHub), esempio SHORT:
 Filtri confrontati (i dati sono usati solo da quando erano pubblici):
   A. nessun filtro (solo tecnica, entrambe le direzioni)
   M. direzione macro (tono della banca + repricing 2Y)
+  D. macro forte contro debole (almeno 2 punti): il filtro di Dani, senza il retail
   C. macro + COT
   B. macro + COT + 2Y: il 3/3 ricostruito
 Differenze dal 3/3 dal vivo: il retail (FXSSI) e le sorprese sui dati non hanno uno storico gratuito.
@@ -165,10 +166,11 @@ def pair_filters(pair, index):
     y_dir = np.sign((yd > 0.02).astype(int) - (yd < -0.02).astype(int))
     c = cot_dir.reindex(index, method="ffill").fillna(0).astype(int).values
     y = y_dir.reindex(index, method="ffill").fillna(0).astype(int).values
-    return m, c, y
+    g = (macro_score(A) - macro_score(B)).reindex(index, method="ffill").fillna(0).abs().values >= 2
+    return m, c, y, g
 
 
-VARIANTS = {"A": "Solo tecnica", "M": "Tecnica + macro", "C": "Tecnica + macro + COT", "B": "Tecnica + macro + COT + 2Y (3/3 ricostruito)"}
+VARIANTS = {"A": "Solo tecnica", "M": "Tecnica + macro", "D": "Tecnica + macro forte/debole", "C": "Tecnica + macro + COT", "B": "Tecnica + macro + COT + 2Y (3/3 ricostruito)"}
 
 
 # ------------------------------------------------------------------ backtest di una coppia
@@ -181,7 +183,7 @@ def backtest(pair, m1):
     m15["rsi"] = rsi_wilder(m15["close"], RSI_LEN)
     m15["atr"] = atr_prev.reindex(m15.index.normalize()).values
     m15["week"] = (m15.index - pd.to_timedelta(m15.index.weekday, unit="D")).normalize()
-    macro_dir, cot_dir, y_dir = pair_filters(pair, m15.index)
+    macro_dir, cot_dir, y_dir, strong = pair_filters(pair, m15.index)
 
     H, L, C, V = (m15[k].values for k in ("high", "low", "close", "tickvol"))
     R, A, W = m15["rsi"].values, m15["atr"].values, m15["week"].values
@@ -219,6 +221,7 @@ def backtest(pair, m1):
         done = set()
         for i, d, a in signals:
             if variant != "A" and macro_dir[i] != d: continue
+            if variant == "D" and not strong[i]: continue
             if variant in "CB" and cot_dir[i] != d: continue
             if variant == "B" and y_dir[i] != d: continue
             key = (W[i], d if variant == "A" else 0)
