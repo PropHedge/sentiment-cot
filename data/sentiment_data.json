@@ -1,7 +1,7 @@
 {
   "generated_at": "2026-09-12T11:48:09.149441+00:00",
   "cot": {
-    "generated_at": "2026-12-15T14:15:55.150366+00:00",
+    "generated_at": "2026-12-15T14:31:11.612626+00:00",
     "by_currency": {
       "EUR": [
         {
@@ -25672,7 +25672,7 @@
     }
   },
   "sentiment": {
-    "generated_at": "2026-12-15T14:15:46.721748+00:00",
+    "generated_at": "2026-12-15T14:31:03.385186+00:00",
     "pairs": {
       "AUDJPY": {
         "long": 78.0,
@@ -25685,8 +25685,8 @@
         "source": "myfxbook"
       },
       "EURAUD": {
-        "long": 28.0,
-        "short": 72.0,
+        "long": 27.0,
+        "short": 73.0,
         "source": "myfxbook"
       },
       "EURGBP": {
@@ -25705,8 +25705,8 @@
         "source": "myfxbook"
       },
       "GBPJPY": {
-        "long": 68.0,
-        "short": 32.0,
+        "long": 69.0,
+        "short": 31.0,
         "source": "myfxbook"
       },
       "GBPUSD": {
@@ -25725,8 +25725,8 @@
         "source": "myfxbook"
       },
       "USDCHF": {
-        "long": 47.0,
-        "short": 53.0,
+        "long": 48.0,
+        "short": 52.0,
         "source": "myfxbook"
       },
       "USDJPY": {
@@ -25740,8 +25740,8 @@
         "source": "myfxbook"
       },
       "XAUUSD": {
-        "long": 59.0,
-        "short": 41.0,
+        "long": 60.0,
+        "short": 40.0,
         "source": "myfxbook"
       },
       "GBPCHF": {
@@ -25757,18 +25757,18 @@
     },
     "currencies": {
       "EUR": {
-        "long": 56.6,
-        "short": 43.4,
+        "long": 56.4,
+        "short": 43.6,
         "n_pairs": 5
       },
       "GBP": {
-        "long": 56.8,
-        "short": 43.2,
+        "long": 57.0,
+        "short": 43.0,
         "n_pairs": 4
       },
       "AUD": {
-        "long": 76.0,
-        "short": 24.0,
+        "long": 76.3,
+        "short": 23.7,
         "n_pairs": 3
       },
       "NZD": {
@@ -25777,8 +25777,8 @@
         "n_pairs": 1
       },
       "USD": {
-        "long": 28.1,
-        "short": 71.9,
+        "long": 28.3,
+        "short": 71.7,
         "n_pairs": 7
       },
       "CAD": {
@@ -25787,19 +25787,19 @@
         "n_pairs": 1
       },
       "CHF": {
-        "long": 50.3,
-        "short": 49.7,
+        "long": 50.0,
+        "short": 50.0,
         "n_pairs": 3
       },
       "JPY": {
-        "long": 38.8,
-        "short": 61.2,
+        "long": 38.5,
+        "short": 61.5,
         "n_pairs": 4
       }
     }
   },
   "macro": {
-    "generated_at": "2026-12-15T14:15:58.222025+00:00",
+    "generated_at": "2026-12-15T14:31:55.277602+00:00",
     "currencies": {
       "EUR": {
         "policy": {
@@ -25813,10 +25813,10 @@
         },
         "y2": {
           "symbol": "DE2Y-DE",
-          "value": 3.011,
+          "value": 3.013,
           "date": "2026-12-15",
-          "chg_1w_bp": -2.2,
-          "chg_4w_bp": -11.3,
+          "chg_1w_bp": -2.1,
+          "chg_4w_bp": -11.2,
           "history": [
             {
               "date": "2026-09-05",
@@ -26176,7 +26176,7 @@
             },
             {
               "date": "2026-12-15",
-              "value": 3.011
+              "value": 3.013
             }
           ]
         },
@@ -26220,13 +26220,18 @@
           "tone": 2,
           "surprise": 1,
           "repricing": -1,
-          "pricing_spread": 0.511,
+          "pricing_spread": 0.513,
           "reasons": [
             "ultima mossa rialzo di 25bp il 2026-09-16",
             "2Y 3.01% vs tasso 2.50% → il mercato prezza rialzi",
             "CPI 4.0% a/a (+1.1 pt in 3 mesi)",
             "2Y -11bp in 4 settimane"
           ]
+        },
+        "surprises": {
+          "index": -0.12,
+          "n": 25,
+          "score": 0
         }
       },
       "GBP": {
@@ -26243,7 +26248,7 @@
           "symbol": "UK2Y-GB",
           "value": 4.681,
           "date": "2026-12-15",
-          "chg_1w_bp": -19.2,
+          "chg_1w_bp": -19.3,
           "chg_4w_bp": -31.3,
           "history": [
             {
@@ -26655,6 +26660,11 @@
             "CPI 3.6% a/a (+0.8 pt in 3 mesi)",
             "2Y -31bp in 4 settimane"
           ]
+        },
+        "surprises": {
+          "index": 0.13,
+          "n": 13,
+          "score": 0
         }
       },
       "AUD": {
@@ -27083,6 +27093,11 @@
             "CPI 3.9% a/a (-0.0 pt in 3 mesi)",
             "2Y -45bp in 4 settimane"
           ]
+        },
+        "surprises": {
+          "index": 0.27,
+          "n": 7,
+          "score": 1
         }
       },
       "NZD": {
@@ -27202,6 +27217,11 @@
             "2Y 3.86% vs tasso 2.75% → il mercato prezza rialzi",
             "CPI 3.7% a/a (-0.3 pt in 3 mesi)"
           ]
+        },
+        "surprises": {
+          "index": -0.6,
+          "n": 3,
+          "score": -1
         }
       },
       "USD": {
@@ -27216,10 +27236,10 @@
         },
         "y2": {
           "symbol": "US2Y",
-          "value": 4.736,
+          "value": 4.742,
           "date": "2026-12-15",
-          "chg_1w_bp": -8.8,
-          "chg_4w_bp": -5.3,
+          "chg_1w_bp": -8.2,
+          "chg_4w_bp": -4.7,
           "history": [
             {
               "date": "2026-08-17",
@@ -27239,7 +27259,7 @@
             },
             {
               "date": "2026-08-21",
-              "value": 4.234
+              "value": 4.225
             },
             {
               "date": "2026-08-24",
@@ -27563,7 +27583,7 @@
             },
             {
               "date": "2026-12-15",
-              "value": 4.736
+              "value": 4.742
             }
           ]
         },
@@ -27603,13 +27623,18 @@
           "tone": 2,
           "surprise": 0,
           "repricing": 0,
-          "pricing_spread": 0.611,
+          "pricing_spread": 0.617,
           "reasons": [
             "ultima mossa rialzo di 25bp il 2026-12-10",
             "2Y 4.74% vs tasso 4.12% → il mercato prezza rialzi",
             "CPI 3.7% a/a (+0.2 pt in 3 mesi)",
             "2Y -5bp in 4 settimane"
           ]
+        },
+        "surprises": {
+          "index": 0.07,
+          "n": 15,
+          "score": 0
         }
       },
       "CAD": {
@@ -27624,10 +27649,10 @@
         },
         "y2": {
           "symbol": "CA2Y-CA",
-          "value": 3.156,
+          "value": 3.169,
           "date": "2026-12-15",
-          "chg_1w_bp": -18.8,
-          "chg_4w_bp": -15.8,
+          "chg_1w_bp": -17.5,
+          "chg_4w_bp": -14.5,
           "history": [
             {
               "date": "2026-08-17",
@@ -27967,7 +27992,7 @@
             },
             {
               "date": "2026-12-15",
-              "value": 3.156
+              "value": 3.169
             }
           ]
         },
@@ -28011,13 +28036,18 @@
           "tone": 2,
           "surprise": 0,
           "repricing": -1,
-          "pricing_spread": 0.656,
+          "pricing_spread": 0.669,
           "reasons": [
             "ultima mossa rialzo di 25bp il 2026-10-29",
-            "2Y 3.16% vs tasso 2.50% → il mercato prezza rialzi",
+            "2Y 3.17% vs tasso 2.50% → il mercato prezza rialzi",
             "CPI 3.1% a/a (+0.1 pt in 3 mesi)",
-            "2Y -16bp in 4 settimane"
+            "2Y -14bp in 4 settimane"
           ]
+        },
+        "surprises": {
+          "index": -0.35,
+          "n": 6,
+          "score": -1
         }
       },
       "CHF": {
@@ -28234,10 +28264,6 @@
               "value": 0.203
             },
             {
-              "date": "2026-10-21",
-              "value": 0.209
-            },
-            {
               "date": "2026-10-22",
               "value": 0.198
             },
@@ -28442,6 +28468,11 @@
             "CPI 1.5% a/a (+1.1 pt in 3 mesi)",
             "2Y -10bp in 4 settimane"
           ]
+        },
+        "surprises": {
+          "index": 0.0,
+          "n": 7,
+          "score": 0
         }
       },
       "JPY": {
@@ -28456,10 +28487,10 @@
         },
         "y2": {
           "symbol": "JP2Y-JP",
-          "value": 1.824,
+          "value": 1.825,
           "date": "2026-12-15",
-          "chg_1w_bp": -1.6,
-          "chg_4w_bp": -5.0,
+          "chg_1w_bp": -1.5,
+          "chg_4w_bp": -4.9,
           "history": [
             {
               "date": "2026-08-26",
@@ -28538,6 +28569,10 @@
               "value": 1.851
             },
             {
+              "date": "2026-09-17",
+              "value": 1.867
+            },
+            {
               "date": "2026-09-18",
               "value": 1.843
             },
@@ -28576,10 +28611,6 @@
             {
               "date": "2026-10-02",
               "value": 1.923
-            },
-            {
-              "date": "2026-10-03",
-              "value": 1.91
             },
             {
               "date": "2026-10-05",
@@ -28819,7 +28850,7 @@
             },
             {
               "date": "2026-12-15",
-              "value": 1.824
+              "value": 1.825
             }
           ]
         },
@@ -28863,13 +28894,18 @@
           "tone": 2,
           "surprise": 1,
           "repricing": 0,
-          "pricing_spread": 0.574,
+          "pricing_spread": 0.575,
           "reasons": [
             "ultima mossa rialzo di 25bp il 2026-09-24",
             "2Y 1.82% vs tasso 1.25% → il mercato prezza rialzi",
             "CPI 2.1% a/a (+0.4 pt in 3 mesi)",
             "2Y -5bp in 4 settimane"
           ]
+        },
+        "surprises": {
+          "index": -0.47,
+          "n": 10,
+          "score": -1
         }
       }
     },
@@ -28881,7 +28917,7 @@
         "impact": "High",
         "forecast": "-0.4%",
         "previous": "0.2%",
-        "actual": ""
+        "actual": "-0.6%"
       },
       {
         "title": "Median CPI y/y",
@@ -28890,7 +28926,7 @@
         "impact": "High",
         "forecast": "2.1%",
         "previous": "2.0%",
-        "actual": ""
+        "actual": "2.0%"
       },
       {
         "title": "Trimmed CPI y/y",
@@ -28899,7 +28935,7 @@
         "impact": "High",
         "forecast": "1.9%",
         "previous": "1.8%",
-        "actual": ""
+        "actual": "1.7%"
       },
       {
         "title": "Unemployment Rate",
@@ -28908,7 +28944,7 @@
         "impact": "High",
         "forecast": "4.6%",
         "previous": "4.6%",
-        "actual": ""
+        "actual": "4.7%"
       },
       {
         "title": "Average Earnings Index 3m/y",
@@ -28917,7 +28953,7 @@
         "impact": "Medium",
         "forecast": "3.4%",
         "previous": "3.6%",
-        "actual": ""
+        "actual": "3.3%"
       },
       {
         "title": "Core PPI m/m",
@@ -28926,7 +28962,7 @@
         "impact": "High",
         "forecast": "0.2%",
         "previous": "0.3%",
-        "actual": ""
+        "actual": "0.4%"
       },
       {
         "title": "PPI m/m",
@@ -28935,7 +28971,7 @@
         "impact": "High",
         "forecast": "-0.1%",
         "previous": "0.3%",
-        "actual": ""
+        "actual": "-0.1%"
       },
       {
         "title": "BOC Gov Macklem Speaks",
@@ -29190,39 +29226,2310 @@
         "actual": ""
       }
     ],
+    "releases": [
+      {
+        "t": "2026-11-02T07:00:00+00:00",
+        "cur": "EUR",
+        "name": "German Retail Sales",
+        "fam": "consumi",
+        "w": 1,
+        "a": "-2.0%",
+        "f": "0.4%",
+        "p": "1.2%",
+        "s": -1
+      },
+      {
+        "t": "2026-11-02T07:30:00+00:00",
+        "cur": "CHF",
+        "name": "Retail Sales",
+        "fam": "consumi",
+        "w": 1,
+        "a": "1.6%",
+        "f": "3.0%",
+        "p": "3.9%",
+        "s": -1
+      },
+      {
+        "t": "2026-11-02T08:30:00+00:00",
+        "cur": "CHF",
+        "name": "procure.ch Manufacturing PMI",
+        "fam": "pmi",
+        "w": 1,
+        "a": "56.7",
+        "f": "55.3",
+        "p": "55.3",
+        "s": 1
+      },
+      {
+        "t": "2026-11-02T08:55:00+00:00",
+        "cur": "EUR",
+        "name": "HCOB Germany Manufacturing PMI",
+        "fam": "pmi",
+        "w": 1,
+        "a": "54.2",
+        "f": "54.2",
+        "p": "53.9",
+        "s": 0
+      },
+      {
+        "t": "2026-11-02T09:00:00+00:00",
+        "cur": "EUR",
+        "name": "HCOB Eurozone Manufacturing PMI",
+        "fam": "pmi",
+        "w": 1,
+        "a": "52.7",
+        "f": "52.4",
+        "p": "52.9",
+        "s": 1
+      },
+      {
+        "t": "2026-11-02T09:30:00+00:00",
+        "cur": "GBP",
+        "name": "S&P Global Manufacturing PMI",
+        "fam": "pmi",
+        "w": 1,
+        "a": "52.8",
+        "f": "52.8",
+        "p": "51.9",
+        "s": 0
+      },
+      {
+        "t": "2026-11-02T14:45:00+00:00",
+        "cur": "USD",
+        "name": "S&P Global Manufacturing PMI",
+        "fam": "pmi",
+        "w": 1,
+        "a": "54.9",
+        "f": "56.0",
+        "p": "56.0",
+        "s": -1
+      },
+      {
+        "t": "2026-11-02T15:00:00+00:00",
+        "cur": "USD",
+        "name": "ISM Manufacturing PMI",
+        "fam": "pmi",
+        "w": 1,
+        "a": "55.5",
+        "f": "54.5",
+        "p": "54.5",
+        "s": 1
+      },
+      {
+        "t": "2026-11-03T07:30:00+00:00",
+        "cur": "CHF",
+        "name": "CPI",
+        "fam": "inflazione",
+        "w": 2,
+        "a": "1.5%",
+        "f": "1.3%",
+        "p": "1.0%",
+        "s": 1
+      },
+      {
+        "t": "2026-11-03T07:30:00+00:00",
+        "cur": "CHF",
+        "name": "CPI",
+        "fam": "inflazione",
+        "w": 2,
+        "a": "0.2%",
+        "f": "0.0%",
+        "p": "0.0%",
+        "s": 1
+      },
+      {
+        "t": "2026-11-03T21:45:00+00:00",
+        "cur": "NZD",
+        "name": "Employment Change",
+        "fam": "lavoro",
+        "w": 2,
+        "a": "-0.1%",
+        "f": "0.4%",
+        "p": "0.3%",
+        "s": -1
+      },
+      {
+        "t": "2026-11-03T21:45:00+00:00",
+        "cur": "NZD",
+        "name": "Labor Cost Index",
+        "fam": "salari",
+        "w": 2,
+        "a": "0.4%",
+        "f": "0.5%",
+        "p": "0.7%",
+        "s": -1
+      },
+      {
+        "t": "2026-11-03T21:45:00+00:00",
+        "cur": "NZD",
+        "name": "Labor Cost Index",
+        "fam": "salari",
+        "w": 2,
+        "a": "2.0%",
+        "f": "2.1%",
+        "p": "2.1%",
+        "s": -1
+      },
+      {
+        "t": "2026-11-03T21:45:00+00:00",
+        "cur": "NZD",
+        "name": "Unemployment Rate",
+        "fam": "lavoro",
+        "w": 2,
+        "a": "5.7%",
+        "f": "5.5%",
+        "p": "5.6%",
+        "s": -1
+      },
+      {
+        "t": "2026-11-03T22:00:00+00:00",
+        "cur": "AUD",
+        "name": "S&P Global Manufacturing & Services PMI",
+        "fam": "pmi",
+        "w": 1,
+        "a": "48.20",
+        "f": "47.70",
+        "p": "51.30",
+        "s": 1
+      },
+      {
+        "t": "2026-11-03T22:00:00+00:00",
+        "cur": "AUD",
+        "name": "S&P Global Services PMI",
+        "fam": "pmi",
+        "w": 1,
+        "a": "48.5",
+        "f": "47.8",
+        "p": "51.9",
+        "s": 1
+      },
+      {
+        "t": "2026-11-04T08:55:00+00:00",
+        "cur": "EUR",
+        "name": "HCOB Germany Composite PMI",
+        "fam": "pmi",
+        "w": 1,
+        "a": "53.4",
+        "f": "52.8",
+        "p": "53.8",
+        "s": 1
+      },
+      {
+        "t": "2026-11-04T08:55:00+00:00",
+        "cur": "EUR",
+        "name": "HCOB Germany Services PMI",
+        "fam": "pmi",
+        "w": 1,
+        "a": "52.5",
+        "f": "51.7",
+        "p": "52.9",
+        "s": 1
+      },
+      {
+        "t": "2026-11-04T09:00:00+00:00",
+        "cur": "EUR",
+        "name": "HCOB Eurozone Composite PMI",
+        "fam": "pmi",
+        "w": 1,
+        "a": "51.7",
+        "f": "51.9",
+        "p": "53.1",
+        "s": -1
+      },
+      {
+        "t": "2026-11-04T09:00:00+00:00",
+        "cur": "EUR",
+        "name": "HCOB Eurozone Services PMI",
+        "fam": "pmi",
+        "w": 1,
+        "a": "51.4",
+        "f": "51.7",
+        "p": "53.0",
+        "s": -1
+      },
+      {
+        "t": "2026-11-04T09:30:00+00:00",
+        "cur": "GBP",
+        "name": "S&P Global Composite PMI",
+        "fam": "pmi",
+        "w": 1,
+        "a": "52.9",
+        "f": "53.1",
+        "p": "52.0",
+        "s": -1
+      },
+      {
+        "t": "2026-11-04T09:30:00+00:00",
+        "cur": "GBP",
+        "name": "S&P Global Services PMI",
+        "fam": "pmi",
+        "w": 1,
+        "a": "52.8",
+        "f": "53.1",
+        "p": "52.1",
+        "s": -1
+      },
+      {
+        "t": "2026-11-04T10:00:00+00:00",
+        "cur": "EUR",
+        "name": "Core CPI",
+        "fam": "inflazione",
+        "w": 2,
+        "a": "2.5%",
+        "f": "2.5%",
+        "p": "2.5%",
+        "s": 0
+      },
+      {
+        "t": "2026-11-04T10:00:00+00:00",
+        "cur": "EUR",
+        "name": "CPI",
+        "fam": "inflazione",
+        "w": 2,
+        "a": "4.0%",
+        "f": "4.0%",
+        "p": "3.8%",
+        "s": 0
+      },
+      {
+        "t": "2026-11-04T10:00:00+00:00",
+        "cur": "EUR",
+        "name": "CPI",
+        "fam": "inflazione",
+        "w": 2,
+        "a": "0.4%",
+        "f": "0.4%",
+        "p": "0.6%",
+        "s": 0
+      },
+      {
+        "t": "2026-11-04T14:45:00+00:00",
+        "cur": "USD",
+        "name": "S&P Global Composite PMI",
+        "fam": "pmi",
+        "w": 1,
+        "a": "55.9",
+        "f": "57.6",
+        "p": "58.4",
+        "s": -1
+      },
+      {
+        "t": "2026-11-04T14:45:00+00:00",
+        "cur": "USD",
+        "name": "S&P Global Services PMI",
+        "fam": "pmi",
+        "w": 1,
+        "a": "56.1",
+        "f": "57.9",
+        "p": "58.8",
+        "s": -1
+      },
+      {
+        "t": "2026-11-04T15:00:00+00:00",
+        "cur": "USD",
+        "name": "ISM Non-Manufacturing PMI",
+        "fam": "pmi",
+        "w": 1,
+        "a": "54.5",
+        "f": "54.8",
+        "p": "54.9",
+        "s": -1
+      },
+      {
+        "t": "2026-11-05T00:30:00+00:00",
+        "cur": "JPY",
+        "name": "Manufacturing & Services PMI",
+        "fam": "pmi",
+        "w": 1,
+        "a": "52.10",
+        "f": "52.30",
+        "p": "52.30",
+        "s": -1
+      },
+      {
+        "t": "2026-11-05T00:30:00+00:00",
+        "cur": "JPY",
+        "name": "S&P Global Services PMI",
+        "fam": "pmi",
+        "w": 1,
+        "a": "51.7",
+        "f": "52.0",
+        "p": "51.3",
+        "s": -1
+      },
+      {
+        "t": "2026-11-06T10:00:00+00:00",
+        "cur": "EUR",
+        "name": "Retail Sales",
+        "fam": "consumi",
+        "w": 1,
+        "a": "-0.7%",
+        "f": "-0.1%",
+        "p": "0.4%",
+        "s": -1
+      },
+      {
+        "t": "2026-11-06T10:00:00+00:00",
+        "cur": "EUR",
+        "name": "Retail Sales",
+        "fam": "consumi",
+        "w": 1,
+        "a": "0.4%",
+        "f": "0.6%",
+        "p": "1.3%",
+        "s": -1
+      },
+      {
+        "t": "2026-11-06T13:30:00+00:00",
+        "cur": "USD",
+        "name": "Average Hourly Earnings",
+        "fam": "salari",
+        "w": 2,
+        "a": "0.4%",
+        "f": "0.3%",
+        "p": "0.3%",
+        "s": 1
+      },
+      {
+        "t": "2026-11-06T13:30:00+00:00",
+        "cur": "USD",
+        "name": "Average Hourly Earnings",
+        "fam": "salari",
+        "w": 2,
+        "a": "3.1%",
+        "f": "2.9%",
+        "p": "3.2%",
+        "s": 1
+      },
+      {
+        "t": "2026-11-06T13:30:00+00:00",
+        "cur": "USD",
+        "name": "Nonfarm Payrolls",
+        "fam": "lavoro",
+        "w": 2,
+        "a": "165K",
+        "f": "65K",
+        "p": "60K",
+        "s": 1
+      },
+      {
+        "t": "2026-11-06T13:30:00+00:00",
+        "cur": "USD",
+        "name": "Unemployment Rate",
+        "fam": "lavoro",
+        "w": 2,
+        "a": "4.1%",
+        "f": "4.2%",
+        "p": "4.2%",
+        "s": 1
+      },
+      {
+        "t": "2026-11-06T13:30:00+00:00",
+        "cur": "CAD",
+        "name": "Employment Change",
+        "fam": "lavoro",
+        "w": 2,
+        "a": "-4.7K",
+        "f": "14.6K",
+        "p": "-68.3K",
+        "s": -1
+      },
+      {
+        "t": "2026-11-06T13:30:00+00:00",
+        "cur": "CAD",
+        "name": "Unemployment Rate",
+        "fam": "lavoro",
+        "w": 2,
+        "a": "6.7%",
+        "f": "6.5%",
+        "p": "6.5%",
+        "s": -1
+      },
+      {
+        "t": "2026-11-11T07:00:00+00:00",
+        "cur": "GBP",
+        "name": "GDP",
+        "fam": "pil",
+        "w": 2,
+        "a": "0.7%",
+        "f": "0.7%",
+        "p": "0.5%",
+        "s": 0
+      },
+      {
+        "t": "2026-11-11T07:00:00+00:00",
+        "cur": "GBP",
+        "name": "GDP",
+        "fam": "pil",
+        "w": 2,
+        "a": "0.2%",
+        "f": "0.0%",
+        "p": "0.0%",
+        "s": 1
+      },
+      {
+        "t": "2026-11-11T07:00:00+00:00",
+        "cur": "GBP",
+        "name": "GDP",
+        "fam": "pil",
+        "w": 2,
+        "a": "1.9%",
+        "f": "1.9%",
+        "p": "1.4%",
+        "s": 0
+      },
+      {
+        "t": "2026-11-11T07:00:00+00:00",
+        "cur": "GBP",
+        "name": "GDP",
+        "fam": "pil",
+        "w": 2,
+        "a": "2.1%",
+        "f": "1.9%",
+        "p": "2.0%",
+        "s": 1
+      },
+      {
+        "t": "2026-11-12T07:00:00+00:00",
+        "cur": "GBP",
+        "name": "GDP",
+        "fam": "pil",
+        "w": 2,
+        "a": "0.7%",
+        "f": "0.7%",
+        "p": "0.5%",
+        "s": 0
+      },
+      {
+        "t": "2026-11-12T07:00:00+00:00",
+        "cur": "GBP",
+        "name": "GDP",
+        "fam": "pil",
+        "w": 2,
+        "a": "0.2%",
+        "f": "0.0%",
+        "p": "0.0%",
+        "s": 1
+      },
+      {
+        "t": "2026-11-12T07:00:00+00:00",
+        "cur": "GBP",
+        "name": "GDP",
+        "fam": "pil",
+        "w": 2,
+        "a": "1.9%",
+        "f": "1.9%",
+        "p": "1.4%",
+        "s": 0
+      },
+      {
+        "t": "2026-11-12T07:00:00+00:00",
+        "cur": "GBP",
+        "name": "GDP",
+        "fam": "pil",
+        "w": 2,
+        "a": "2.1%",
+        "f": "1.9%",
+        "p": "2.0%",
+        "s": 1
+      },
+      {
+        "t": "2026-11-13T10:00:00+00:00",
+        "cur": "EUR",
+        "name": "Employment Change",
+        "fam": "lavoro",
+        "w": 2,
+        "a": "0.1%",
+        "f": "0.2%",
+        "p": "0.1%",
+        "s": -1
+      },
+      {
+        "t": "2026-11-13T10:00:00+00:00",
+        "cur": "EUR",
+        "name": "Employment Change",
+        "fam": "lavoro",
+        "w": 2,
+        "a": "0.5%",
+        "f": "0.4%",
+        "p": "0.5%",
+        "s": 1
+      },
+      {
+        "t": "2026-11-13T10:00:00+00:00",
+        "cur": "EUR",
+        "name": "GDP",
+        "fam": "pil",
+        "w": 2,
+        "a": "0.4%",
+        "f": "0.4%",
+        "p": "0.6%",
+        "s": 0
+      },
+      {
+        "t": "2026-11-13T10:00:00+00:00",
+        "cur": "EUR",
+        "name": "GDP",
+        "fam": "pil",
+        "w": 2,
+        "a": "1.3%",
+        "f": "1.3%",
+        "p": "1.2%",
+        "s": 0
+      },
+      {
+        "t": "2026-11-15T23:50:00+00:00",
+        "cur": "JPY",
+        "name": "GDP",
+        "fam": "pil",
+        "w": 2,
+        "a": "0.0%",
+        "f": "0.1%",
+        "p": "0.4%",
+        "s": -1
+      },
+      {
+        "t": "2026-11-15T23:50:00+00:00",
+        "cur": "JPY",
+        "name": "GDP",
+        "fam": "pil",
+        "w": 2,
+        "a": "-0.1%",
+        "f": "0.3%",
+        "p": "1.7%",
+        "s": -1
+      },
+      {
+        "t": "2026-11-16T13:30:00+00:00",
+        "cur": "CAD",
+        "name": "Core CPI",
+        "fam": "inflazione",
+        "w": 2,
+        "a": "0.4%",
+        "f": "0.2%",
+        "p": "0.0%",
+        "s": 1
+      },
+      {
+        "t": "2026-11-16T13:30:00+00:00",
+        "cur": "CAD",
+        "name": "CPI",
+        "fam": "inflazione",
+        "w": 2,
+        "a": "3.1%",
+        "f": "3.2%",
+        "p": "3.1%",
+        "s": -1
+      },
+      {
+        "t": "2026-11-16T13:30:00+00:00",
+        "cur": "CAD",
+        "name": "CPI",
+        "fam": "inflazione",
+        "w": 2,
+        "a": "0.2%",
+        "f": "0.3%",
+        "p": "0.1%",
+        "s": -1
+      },
+      {
+        "t": "2026-11-16T13:30:00+00:00",
+        "cur": "CAD",
+        "name": "Median CPI",
+        "fam": "inflazione",
+        "w": 2,
+        "a": "2.0%",
+        "f": "2.0%",
+        "p": "2.0%",
+        "s": 0
+      },
+      {
+        "t": "2026-11-16T13:30:00+00:00",
+        "cur": "CAD",
+        "name": "Trimmed CPI",
+        "fam": "inflazione",
+        "w": 2,
+        "a": "1.8%",
+        "f": "1.9%",
+        "p": "1.9%",
+        "s": -1
+      },
+      {
+        "t": "2026-11-17T07:00:00+00:00",
+        "cur": "GBP",
+        "name": "Average Earnings ex Bonus",
+        "fam": "salari",
+        "w": 2,
+        "a": "3.5%",
+        "f": "3.5%",
+        "p": "3.7%",
+        "s": 0
+      },
+      {
+        "t": "2026-11-17T07:00:00+00:00",
+        "cur": "GBP",
+        "name": "Unemployment Rate",
+        "fam": "lavoro",
+        "w": 2,
+        "a": "4.6%",
+        "f": "4.7%",
+        "p": "4.7%",
+        "s": 1
+      },
+      {
+        "t": "2026-11-17T13:30:00+00:00",
+        "cur": "USD",
+        "name": "Core Retail Sales",
+        "fam": "consumi",
+        "w": 1,
+        "a": "0.6%",
+        "f": "0.4%",
+        "p": "1.1%",
+        "s": 1
+      },
+      {
+        "t": "2026-11-17T13:30:00+00:00",
+        "cur": "USD",
+        "name": "Retail Sales",
+        "fam": "consumi",
+        "w": 1,
+        "a": "0.2%",
+        "f": "0.1%",
+        "p": "0.8%",
+        "s": 1
+      },
+      {
+        "t": "2026-11-18T00:30:00+00:00",
+        "cur": "AUD",
+        "name": "Wage Price Index",
+        "fam": "salari",
+        "w": 2,
+        "a": "1.1%",
+        "f": "1.0%",
+        "p": "0.7%",
+        "s": 1
+      },
+      {
+        "t": "2026-11-18T07:00:00+00:00",
+        "cur": "GBP",
+        "name": "Core CPI",
+        "fam": "inflazione",
+        "w": 2,
+        "a": "2.8%",
+        "f": "2.8%",
+        "p": "2.8%",
+        "s": 0
+      },
+      {
+        "t": "2026-11-18T07:00:00+00:00",
+        "cur": "GBP",
+        "name": "CPI",
+        "fam": "inflazione",
+        "w": 2,
+        "a": "3.6%",
+        "f": "3.6%",
+        "p": "3.5%",
+        "s": 0
+      },
+      {
+        "t": "2026-11-18T07:00:00+00:00",
+        "cur": "GBP",
+        "name": "CPI",
+        "fam": "inflazione",
+        "w": 2,
+        "a": "0.5%",
+        "f": "0.5%",
+        "p": "0.4%",
+        "s": 0
+      },
+      {
+        "t": "2026-11-18T10:00:00+00:00",
+        "cur": "EUR",
+        "name": "Core CPI",
+        "fam": "inflazione",
+        "w": 2,
+        "a": "2.6%",
+        "f": "2.5%",
+        "p": "2.5%",
+        "s": 1
+      },
+      {
+        "t": "2026-11-18T10:00:00+00:00",
+        "cur": "EUR",
+        "name": "Core CPI",
+        "fam": "inflazione",
+        "w": 2,
+        "a": "0.3%",
+        "f": "0.3%",
+        "p": "0.2%",
+        "s": 0
+      },
+      {
+        "t": "2026-11-18T10:00:00+00:00",
+        "cur": "EUR",
+        "name": "CPI",
+        "fam": "inflazione",
+        "w": 2,
+        "a": "4.0%",
+        "f": "4.0%",
+        "p": "3.8%",
+        "s": 0
+      },
+      {
+        "t": "2026-11-18T10:00:00+00:00",
+        "cur": "EUR",
+        "name": "CPI",
+        "fam": "inflazione",
+        "w": 2,
+        "a": "0.5%",
+        "f": "0.4%",
+        "p": "0.6%",
+        "s": 1
+      },
+      {
+        "t": "2026-11-19T00:30:00+00:00",
+        "cur": "AUD",
+        "name": "Employment Change",
+        "fam": "lavoro",
+        "w": 2,
+        "a": "-43.5K",
+        "f": "25.5K",
+        "p": "-36.4K",
+        "s": -1
+      },
+      {
+        "t": "2026-11-19T00:30:00+00:00",
+        "cur": "AUD",
+        "name": "Unemployment Rate",
+        "fam": "lavoro",
+        "w": 2,
+        "a": "4.9%",
+        "f": "4.7%",
+        "p": "4.7%",
+        "s": -1
+      },
+      {
+        "t": "2026-11-19T23:30:00+00:00",
+        "cur": "JPY",
+        "name": "National Core CPI",
+        "fam": "inflazione",
+        "w": 2,
+        "a": "2.2%",
+        "f": "2.3%",
+        "p": "2.1%",
+        "s": -1
+      },
+      {
+        "t": "2026-11-20T07:00:00+00:00",
+        "cur": "GBP",
+        "name": "Core Retail Sales",
+        "fam": "consumi",
+        "w": 1,
+        "a": "0.9%",
+        "f": "-0.1%",
+        "p": "-0.9%",
+        "s": 1
+      },
+      {
+        "t": "2026-11-20T07:00:00+00:00",
+        "cur": "GBP",
+        "name": "Core Retail Sales",
+        "fam": "consumi",
+        "w": 1,
+        "a": "2.5%",
+        "f": "1.7%",
+        "p": "0.4%",
+        "s": 1
+      },
+      {
+        "t": "2026-11-20T07:00:00+00:00",
+        "cur": "GBP",
+        "name": "Retail Sales",
+        "fam": "consumi",
+        "w": 1,
+        "a": "0.7%",
+        "f": "0.0%",
+        "p": "-0.6%",
+        "s": 1
+      },
+      {
+        "t": "2026-11-20T07:00:00+00:00",
+        "cur": "GBP",
+        "name": "Retail Sales",
+        "fam": "consumi",
+        "w": 1,
+        "a": "2.3%",
+        "f": "1.7%",
+        "p": "0.4%",
+        "s": 1
+      },
+      {
+        "t": "2026-11-20T13:30:00+00:00",
+        "cur": "CAD",
+        "name": "Core Retail Sales",
+        "fam": "consumi",
+        "w": 1,
+        "a": "1.0%",
+        "f": "0.7%",
+        "p": "1.4%",
+        "s": 1
+      },
+      {
+        "t": "2026-11-20T13:30:00+00:00",
+        "cur": "CAD",
+        "name": "Retail Sales",
+        "fam": "consumi",
+        "w": 1,
+        "a": "0.8%",
+        "f": "0.7%",
+        "p": "1.2%",
+        "s": 1
+      },
+      {
+        "t": "2026-11-22T21:45:00+00:00",
+        "cur": "NZD",
+        "name": "Core Retail Sales",
+        "fam": "consumi",
+        "w": 1,
+        "a": "1.4%",
+        "f": "0.8%",
+        "p": "0.8%",
+        "s": 1
+      },
+      {
+        "t": "2026-11-22T21:45:00+00:00",
+        "cur": "NZD",
+        "name": "Retail Sales",
+        "fam": "consumi",
+        "w": 1,
+        "a": "2.2%",
+        "f": "0.5%",
+        "p": "-0.4%",
+        "s": 1
+      },
+      {
+        "t": "2026-11-23T08:30:00+00:00",
+        "cur": "EUR",
+        "name": "HCOB Germany Composite PMI",
+        "fam": "pmi",
+        "w": 1,
+        "a": "55.0",
+        "f": "53.3",
+        "p": "53.4",
+        "s": 1
+      },
+      {
+        "t": "2026-11-23T08:30:00+00:00",
+        "cur": "EUR",
+        "name": "HCOB Germany Manufacturing PMI",
+        "fam": "pmi",
+        "w": 1,
+        "a": "55.0",
+        "f": "54.1",
+        "p": "54.2",
+        "s": 1
+      },
+      {
+        "t": "2026-11-23T08:30:00+00:00",
+        "cur": "EUR",
+        "name": "HCOB Germany Services PMI",
+        "fam": "pmi",
+        "w": 1,
+        "a": "54.0",
+        "f": "52.4",
+        "p": "52.5",
+        "s": 1
+      },
+      {
+        "t": "2026-11-23T09:00:00+00:00",
+        "cur": "EUR",
+        "name": "HCOB Eurozone Manufacturing PMI",
+        "fam": "pmi",
+        "w": 1,
+        "a": "52.9",
+        "f": "52.7",
+        "p": "52.7",
+        "s": 1
+      },
+      {
+        "t": "2026-11-23T09:00:00+00:00",
+        "cur": "EUR",
+        "name": "HCOB Eurozone Composite PMI",
+        "fam": "pmi",
+        "w": 1,
+        "a": "51.7",
+        "f": "51.9",
+        "p": "51.7",
+        "s": -1
+      },
+      {
+        "t": "2026-11-23T09:00:00+00:00",
+        "cur": "EUR",
+        "name": "HCOB Eurozone Services PMI",
+        "fam": "pmi",
+        "w": 1,
+        "a": "51.2",
+        "f": "51.8",
+        "p": "51.4",
+        "s": -1
+      },
+      {
+        "t": "2026-11-23T09:30:00+00:00",
+        "cur": "GBP",
+        "name": "S&P Global Composite PMI",
+        "fam": "pmi",
+        "w": 1,
+        "a": "52.3",
+        "f": "51.9",
+        "p": "52.9",
+        "s": 1
+      },
+      {
+        "t": "2026-11-23T09:30:00+00:00",
+        "cur": "GBP",
+        "name": "S&P Global Manufacturing PMI",
+        "fam": "pmi",
+        "w": 1,
+        "a": "52.7",
+        "f": "53.0",
+        "p": "52.8",
+        "s": -1
+      },
+      {
+        "t": "2026-11-23T09:30:00+00:00",
+        "cur": "GBP",
+        "name": "S&P Global Services PMI",
+        "fam": "pmi",
+        "w": 1,
+        "a": "52.0",
+        "f": "53.0",
+        "p": "52.8",
+        "s": -1
+      },
+      {
+        "t": "2026-11-23T14:45:00+00:00",
+        "cur": "USD",
+        "name": "S&P Global Manufacturing PMI",
+        "fam": "pmi",
+        "w": 1,
+        "a": "54.5",
+        "f": "54.5",
+        "p": "54.9",
+        "s": 0
+      },
+      {
+        "t": "2026-11-23T14:45:00+00:00",
+        "cur": "USD",
+        "name": "S&P Global Composite PMI",
+        "fam": "pmi",
+        "w": 1,
+        "a": "54.6",
+        "f": "55.6",
+        "p": "55.9",
+        "s": -1
+      },
+      {
+        "t": "2026-11-23T14:45:00+00:00",
+        "cur": "USD",
+        "name": "S&P Global Services PMI",
+        "fam": "pmi",
+        "w": 1,
+        "a": "54.7",
+        "f": "55.6",
+        "p": "56.1",
+        "s": -1
+      },
+      {
+        "t": "2026-11-24T00:30:00+00:00",
+        "cur": "JPY",
+        "name": "S&P Global Manufacturing PMI",
+        "fam": "pmi",
+        "w": 1,
+        "a": "53.7",
+        "f": "53.5",
+        "p": "53.3",
+        "s": 1
+      },
+      {
+        "t": "2026-11-25T00:30:00+00:00",
+        "cur": "AUD",
+        "name": "Trimmed Mean CPI",
+        "fam": "inflazione",
+        "w": 2,
+        "a": "3.8%",
+        "f": "3.6%",
+        "p": "3.6%",
+        "s": 1
+      },
+      {
+        "t": "2026-11-25T00:30:00+00:00",
+        "cur": "AUD",
+        "name": "Monthly CPI Indicator",
+        "fam": "inflazione",
+        "w": 2,
+        "a": "4.90%",
+        "f": "4.70%",
+        "p": "4.30%",
+        "s": 1
+      },
+      {
+        "t": "2026-11-26T23:30:00+00:00",
+        "cur": "JPY",
+        "name": "Tokyo Core CPI",
+        "fam": "inflazione",
+        "w": 2,
+        "a": "2.9%",
+        "f": "3.0%",
+        "p": "2.6%",
+        "s": -1
+      },
+      {
+        "t": "2026-11-27T08:55:00+00:00",
+        "cur": "EUR",
+        "name": "German Unemployment Rate",
+        "fam": "lavoro",
+        "w": 2,
+        "a": "6.4%",
+        "f": "6.4%",
+        "p": "6.4%",
+        "s": 0
+      },
+      {
+        "t": "2026-11-29T23:50:00+00:00",
+        "cur": "JPY",
+        "name": "Retail Sales",
+        "fam": "consumi",
+        "w": 1,
+        "a": "3.6%",
+        "f": "2.7%",
+        "p": "2.4%",
+        "s": 1
+      },
+      {
+        "t": "2026-11-30T07:00:00+00:00",
+        "cur": "EUR",
+        "name": "German Retail Sales",
+        "fam": "consumi",
+        "w": 1,
+        "a": "0.5%",
+        "f": "1.5%",
+        "p": "-1.8%",
+        "s": -1
+      },
+      {
+        "t": "2026-11-30T08:00:00+00:00",
+        "cur": "CHF",
+        "name": "GDP",
+        "fam": "pil",
+        "w": 2,
+        "a": "-0.1%",
+        "f": "0.2%",
+        "p": "1.7%",
+        "s": -1
+      },
+      {
+        "t": "2026-11-30T13:00:00+00:00",
+        "cur": "EUR",
+        "name": "German CPI",
+        "fam": "inflazione",
+        "w": 2,
+        "a": "-0.5%",
+        "f": "-0.3%",
+        "p": "-0.2%",
+        "s": -1
+      },
+      {
+        "t": "2026-11-30T13:00:00+00:00",
+        "cur": "EUR",
+        "name": "German CPI",
+        "fam": "inflazione",
+        "w": 2,
+        "a": "2.6%",
+        "f": "2.8%",
+        "p": "2.8%",
+        "s": -1
+      },
+      {
+        "t": "2026-11-30T13:00:00+00:00",
+        "cur": "EUR",
+        "name": "German HICP",
+        "fam": "inflazione",
+        "w": 2,
+        "a": "-0.6%",
+        "f": "-0.4%",
+        "p": "-0.1%",
+        "s": -1
+      },
+      {
+        "t": "2026-11-30T13:00:00+00:00",
+        "cur": "EUR",
+        "name": "German HICP",
+        "fam": "inflazione",
+        "w": 2,
+        "a": "2.7%",
+        "f": "2.9%",
+        "p": "2.8%",
+        "s": -1
+      },
+      {
+        "t": "2026-11-30T13:30:00+00:00",
+        "cur": "CAD",
+        "name": "GDP",
+        "fam": "pil",
+        "w": 2,
+        "a": "-0.3%",
+        "f": "-0.1%",
+        "p": "-0.1%",
+        "s": -1
+      },
+      {
+        "t": "2026-11-30T22:00:00+00:00",
+        "cur": "AUD",
+        "name": "S&P Global Manufacturing PMI",
+        "fam": "pmi",
+        "w": 1,
+        "a": "49.1",
+        "f": "48.7",
+        "p": "49.6",
+        "s": 1
+      },
+      {
+        "t": "2026-11-30T23:30:00+00:00",
+        "cur": "JPY",
+        "name": "Unemployment Rate",
+        "fam": "lavoro",
+        "w": 2,
+        "a": "2.4%",
+        "f": "2.4%",
+        "p": "2.4%",
+        "s": 0
+      },
+      {
+        "t": "2026-12-01T00:30:00+00:00",
+        "cur": "JPY",
+        "name": "S&P Global Manufacturing PMI",
+        "fam": "pmi",
+        "w": 1,
+        "a": "53.6",
+        "f": "53.7",
+        "p": "53.3",
+        "s": -1
+      },
+      {
+        "t": "2026-12-01T07:30:00+00:00",
+        "cur": "CHF",
+        "name": "Retail Sales",
+        "fam": "consumi",
+        "w": 1,
+        "a": "3.8%",
+        "f": "1.8%",
+        "p": "2.0%",
+        "s": 1
+      },
+      {
+        "t": "2026-12-01T08:30:00+00:00",
+        "cur": "CHF",
+        "name": "procure.ch Manufacturing PMI",
+        "fam": "pmi",
+        "w": 1,
+        "a": "56.7",
+        "f": "56.2",
+        "p": "56.7",
+        "s": 1
+      },
+      {
+        "t": "2026-12-01T08:55:00+00:00",
+        "cur": "EUR",
+        "name": "HCOB Germany Manufacturing PMI",
+        "fam": "pmi",
+        "w": 1,
+        "a": "55.1",
+        "f": "55.0",
+        "p": "54.2",
+        "s": 1
+      },
+      {
+        "t": "2026-12-01T09:00:00+00:00",
+        "cur": "EUR",
+        "name": "HCOB Eurozone Manufacturing PMI",
+        "fam": "pmi",
+        "w": 1,
+        "a": "53.0",
+        "f": "52.9",
+        "p": "52.7",
+        "s": 1
+      },
+      {
+        "t": "2026-12-01T09:30:00+00:00",
+        "cur": "GBP",
+        "name": "S&P Global Manufacturing PMI",
+        "fam": "pmi",
+        "w": 1,
+        "a": "53.0",
+        "f": "52.7",
+        "p": "52.8",
+        "s": 1
+      },
+      {
+        "t": "2026-12-01T10:00:00+00:00",
+        "cur": "EUR",
+        "name": "Core CPI",
+        "fam": "inflazione",
+        "w": 2,
+        "a": "2.4%",
+        "f": "2.6%",
+        "p": "2.6%",
+        "s": -1
+      },
+      {
+        "t": "2026-12-01T10:00:00+00:00",
+        "cur": "EUR",
+        "name": "CPI",
+        "fam": "inflazione",
+        "w": 2,
+        "a": "3.7%",
+        "f": "3.8%",
+        "p": "4.0%",
+        "s": -1
+      },
+      {
+        "t": "2026-12-01T10:00:00+00:00",
+        "cur": "EUR",
+        "name": "CPI",
+        "fam": "inflazione",
+        "w": 2,
+        "a": "-0.6%",
+        "f": "-0.4%",
+        "p": "0.5%",
+        "s": -1
+      },
+      {
+        "t": "2026-12-01T14:45:00+00:00",
+        "cur": "USD",
+        "name": "S&P Global Manufacturing PMI",
+        "fam": "pmi",
+        "w": 1,
+        "a": "53.8",
+        "f": "54.5",
+        "p": "54.9",
+        "s": -1
+      },
+      {
+        "t": "2026-12-01T15:00:00+00:00",
+        "cur": "USD",
+        "name": "ISM Manufacturing PMI",
+        "fam": "pmi",
+        "w": 1,
+        "a": "55.4",
+        "f": "55.0",
+        "p": "55.5",
+        "s": 1
+      },
+      {
+        "t": "2026-12-02T00:30:00+00:00",
+        "cur": "AUD",
+        "name": "GDP",
+        "fam": "pil",
+        "w": 2,
+        "a": "0.3%",
+        "f": "0.5%",
+        "p": "0.5%",
+        "s": -1
+      },
+      {
+        "t": "2026-12-02T00:30:00+00:00",
+        "cur": "AUD",
+        "name": "GDP",
+        "fam": "pil",
+        "w": 2,
+        "a": "1.9%",
+        "f": "2.1%",
+        "p": "2.0%",
+        "s": -1
+      },
+      {
+        "t": "2026-12-02T07:30:00+00:00",
+        "cur": "CHF",
+        "name": "CPI",
+        "fam": "inflazione",
+        "w": 2,
+        "a": "-0.3%",
+        "f": "-0.2%",
+        "p": "0.2%",
+        "s": -1
+      },
+      {
+        "t": "2026-12-02T10:00:00+00:00",
+        "cur": "EUR",
+        "name": "Unemployment Rate",
+        "fam": "lavoro",
+        "w": 2,
+        "a": "6.6%",
+        "f": "6.5%",
+        "p": "6.5%",
+        "s": -1
+      },
+      {
+        "t": "2026-12-02T22:00:00+00:00",
+        "cur": "AUD",
+        "name": "S&P Global Manufacturing & Services PMI",
+        "fam": "pmi",
+        "w": 1,
+        "a": "46.30",
+        "f": "46.10",
+        "p": "48.20",
+        "s": 1
+      },
+      {
+        "t": "2026-12-02T22:00:00+00:00",
+        "cur": "AUD",
+        "name": "S&P Global Services PMI",
+        "fam": "pmi",
+        "w": 1,
+        "a": "46.3",
+        "f": "46.2",
+        "p": "48.5",
+        "s": 1
+      },
+      {
+        "t": "2026-12-03T00:30:00+00:00",
+        "cur": "JPY",
+        "name": "Manufacturing & Services PMI",
+        "fam": "pmi",
+        "w": 1,
+        "a": "51.70",
+        "f": "51.50",
+        "p": "52.10",
+        "s": 1
+      },
+      {
+        "t": "2026-12-03T00:30:00+00:00",
+        "cur": "JPY",
+        "name": "S&P Global Services PMI",
+        "fam": "pmi",
+        "w": 1,
+        "a": "50.9",
+        "f": "50.5",
+        "p": "51.7",
+        "s": 1
+      },
+      {
+        "t": "2026-12-03T08:55:00+00:00",
+        "cur": "EUR",
+        "name": "HCOB Germany Composite PMI",
+        "fam": "pmi",
+        "w": 1,
+        "a": "55.9",
+        "f": "55.0",
+        "p": "53.4",
+        "s": 1
+      },
+      {
+        "t": "2026-12-03T08:55:00+00:00",
+        "cur": "EUR",
+        "name": "HCOB Germany Services PMI",
+        "fam": "pmi",
+        "w": 1,
+        "a": "55.1",
+        "f": "54.0",
+        "p": "52.5",
+        "s": 1
+      },
+      {
+        "t": "2026-12-03T09:00:00+00:00",
+        "cur": "EUR",
+        "name": "HCOB Eurozone Composite PMI",
+        "fam": "pmi",
+        "w": 1,
+        "a": "51.9",
+        "f": "51.7",
+        "p": "51.7",
+        "s": 1
+      },
+      {
+        "t": "2026-12-03T09:00:00+00:00",
+        "cur": "EUR",
+        "name": "HCOB Eurozone Services PMI",
+        "fam": "pmi",
+        "w": 1,
+        "a": "51.4",
+        "f": "51.2",
+        "p": "51.4",
+        "s": 1
+      },
+      {
+        "t": "2026-12-03T09:30:00+00:00",
+        "cur": "GBP",
+        "name": "S&P Global Composite PMI",
+        "fam": "pmi",
+        "w": 1,
+        "a": "53.4",
+        "f": "52.3",
+        "p": "52.9",
+        "s": 1
+      },
+      {
+        "t": "2026-12-03T09:30:00+00:00",
+        "cur": "GBP",
+        "name": "S&P Global Services PMI",
+        "fam": "pmi",
+        "w": 1,
+        "a": "53.3",
+        "f": "52.0",
+        "p": "52.8",
+        "s": 1
+      },
+      {
+        "t": "2026-12-03T14:45:00+00:00",
+        "cur": "USD",
+        "name": "S&P Global Composite PMI",
+        "fam": "pmi",
+        "w": 1,
+        "a": "53.7",
+        "f": "54.6",
+        "p": "55.9",
+        "s": -1
+      },
+      {
+        "t": "2026-12-03T14:45:00+00:00",
+        "cur": "USD",
+        "name": "S&P Global Services PMI",
+        "fam": "pmi",
+        "w": 1,
+        "a": "53.8",
+        "f": "54.7",
+        "p": "56.1",
+        "s": -1
+      },
+      {
+        "t": "2026-12-03T15:00:00+00:00",
+        "cur": "USD",
+        "name": "ISM Non-Manufacturing PMI",
+        "fam": "pmi",
+        "w": 1,
+        "a": "55.8",
+        "f": "54.6",
+        "p": "54.5",
+        "s": 1
+      },
+      {
+        "t": "2026-12-04T10:00:00+00:00",
+        "cur": "EUR",
+        "name": "Retail Sales",
+        "fam": "consumi",
+        "w": 1,
+        "a": "0.4%",
+        "f": "0.3%",
+        "p": "-0.7%",
+        "s": 1
+      },
+      {
+        "t": "2026-12-04T10:00:00+00:00",
+        "cur": "EUR",
+        "name": "Retail Sales",
+        "fam": "consumi",
+        "w": 1,
+        "a": "0.1%",
+        "f": "0.4%",
+        "p": "0.2%",
+        "s": -1
+      },
+      {
+        "t": "2026-12-04T13:30:00+00:00",
+        "cur": "USD",
+        "name": "Average Hourly Earnings",
+        "fam": "salari",
+        "w": 2,
+        "a": "0.2%",
+        "f": "0.3%",
+        "p": "0.4%",
+        "s": -1
+      },
+      {
+        "t": "2026-12-04T13:30:00+00:00",
+        "cur": "USD",
+        "name": "Average Hourly Earnings",
+        "fam": "salari",
+        "w": 2,
+        "a": "3.0%",
+        "f": "3.0%",
+        "p": "3.2%",
+        "s": 0
+      },
+      {
+        "t": "2026-12-04T13:30:00+00:00",
+        "cur": "USD",
+        "name": "Nonfarm Payrolls",
+        "fam": "lavoro",
+        "w": 2,
+        "a": "-6K",
+        "f": "92K",
+        "p": "144K",
+        "s": -1
+      },
+      {
+        "t": "2026-12-04T13:30:00+00:00",
+        "cur": "USD",
+        "name": "Unemployment Rate",
+        "fam": "lavoro",
+        "w": 2,
+        "a": "4.0%",
+        "f": "4.1%",
+        "p": "4.1%",
+        "s": 1
+      },
+      {
+        "t": "2026-12-04T13:30:00+00:00",
+        "cur": "CAD",
+        "name": "Employment Change",
+        "fam": "lavoro",
+        "w": 2,
+        "a": "23.9K",
+        "f": "20.0K",
+        "p": "-4.7K",
+        "s": 1
+      },
+      {
+        "t": "2026-12-04T13:30:00+00:00",
+        "cur": "CAD",
+        "name": "Unemployment Rate",
+        "fam": "lavoro",
+        "w": 2,
+        "a": "6.4%",
+        "f": "6.7%",
+        "p": "6.7%",
+        "s": 1
+      },
+      {
+        "t": "2026-12-07T10:00:00+00:00",
+        "cur": "EUR",
+        "name": "Employment Change",
+        "fam": "lavoro",
+        "w": 2,
+        "a": "0.0%",
+        "f": "0.1%",
+        "p": "0.1%",
+        "s": -1
+      },
+      {
+        "t": "2026-12-07T10:00:00+00:00",
+        "cur": "EUR",
+        "name": "Employment Change",
+        "fam": "lavoro",
+        "w": 2,
+        "a": "0.4%",
+        "f": "0.5%",
+        "p": "0.5%",
+        "s": -1
+      },
+      {
+        "t": "2026-12-07T10:00:00+00:00",
+        "cur": "EUR",
+        "name": "GDP",
+        "fam": "pil",
+        "w": 2,
+        "a": "0.4%",
+        "f": "0.4%",
+        "p": "0.7%",
+        "s": 0
+      },
+      {
+        "t": "2026-12-07T10:00:00+00:00",
+        "cur": "EUR",
+        "name": "GDP",
+        "fam": "pil",
+        "w": 2,
+        "a": "1.3%",
+        "f": "1.3%",
+        "p": "0.5%",
+        "s": 0
+      },
+      {
+        "t": "2026-12-07T23:50:00+00:00",
+        "cur": "JPY",
+        "name": "GDP",
+        "fam": "pil",
+        "w": 2,
+        "a": "-0.2%",
+        "f": "0.0%",
+        "p": "0.0%",
+        "s": -1
+      },
+      {
+        "t": "2026-12-10T07:00:00+00:00",
+        "cur": "EUR",
+        "name": "German CPI",
+        "fam": "inflazione",
+        "w": 2,
+        "a": "2.6%",
+        "f": "2.6%",
+        "p": "2.8%",
+        "s": 0
+      },
+      {
+        "t": "2026-12-10T07:00:00+00:00",
+        "cur": "EUR",
+        "name": "German CPI",
+        "fam": "inflazione",
+        "w": 2,
+        "a": "-0.5%",
+        "f": "-0.5%",
+        "p": "-0.2%",
+        "s": 0
+      },
+      {
+        "t": "2026-12-10T07:00:00+00:00",
+        "cur": "EUR",
+        "name": "German HICP",
+        "fam": "inflazione",
+        "w": 2,
+        "a": "2.7%",
+        "f": "2.7%",
+        "p": "2.8%",
+        "s": 0
+      },
+      {
+        "t": "2026-12-10T07:00:00+00:00",
+        "cur": "EUR",
+        "name": "German HICP",
+        "fam": "inflazione",
+        "w": 2,
+        "a": "-0.6%",
+        "f": "-0.6%",
+        "p": "-0.1%",
+        "s": 0
+      },
+      {
+        "t": "2026-12-10T13:30:00+00:00",
+        "cur": "USD",
+        "name": "Core CPI",
+        "fam": "inflazione",
+        "w": 2,
+        "a": "0.2%",
+        "f": "0.2%",
+        "p": "0.3%",
+        "s": 0
+      },
+      {
+        "t": "2026-12-10T13:30:00+00:00",
+        "cur": "USD",
+        "name": "Core CPI",
+        "fam": "inflazione",
+        "w": 2,
+        "a": "2.9%",
+        "f": "2.9%",
+        "p": "2.6%",
+        "s": 0
+      },
+      {
+        "t": "2026-12-10T13:30:00+00:00",
+        "cur": "USD",
+        "name": "CPI",
+        "fam": "inflazione",
+        "w": 2,
+        "a": "-0.1%",
+        "f": "-0.1%",
+        "p": "0.4%",
+        "s": 0
+      },
+      {
+        "t": "2026-12-10T13:30:00+00:00",
+        "cur": "USD",
+        "name": "CPI",
+        "fam": "inflazione",
+        "w": 2,
+        "a": "3.7%",
+        "f": "3.7%",
+        "p": "3.7%",
+        "s": 0
+      },
+      {
+        "t": "2026-12-14T13:30:00+00:00",
+        "cur": "CAD",
+        "name": "CPI",
+        "fam": "inflazione",
+        "w": 2,
+        "a": "-0.6%",
+        "f": "-0.4%",
+        "p": "0.2%",
+        "s": -1
+      },
+      {
+        "t": "2026-12-14T13:30:00+00:00",
+        "cur": "CAD",
+        "name": "CPI",
+        "fam": "inflazione",
+        "w": 2,
+        "a": "2.4%",
+        "f": "2.6%",
+        "p": "3.1%",
+        "s": -1
+      },
+      {
+        "t": "2026-12-14T13:30:00+00:00",
+        "cur": "CAD",
+        "name": "Median CPI",
+        "fam": "inflazione",
+        "w": 2,
+        "a": "2.0%",
+        "f": "2.1%",
+        "p": "2.0%",
+        "s": -1
+      },
+      {
+        "t": "2026-12-14T13:30:00+00:00",
+        "cur": "CAD",
+        "name": "Trimmed CPI",
+        "fam": "inflazione",
+        "w": 2,
+        "a": "1.7%",
+        "f": "1.9%",
+        "p": "1.8%",
+        "s": -1
+      },
+      {
+        "t": "2026-12-15T07:00:00+00:00",
+        "cur": "GBP",
+        "name": "Average Earnings ex Bonus",
+        "fam": "salari",
+        "w": 2,
+        "a": "3.4%",
+        "f": "3.4%",
+        "p": "3.6%",
+        "s": 0
+      },
+      {
+        "t": "2026-12-15T07:00:00+00:00",
+        "cur": "GBP",
+        "name": "Average Earnings Index +Bonus",
+        "fam": "salari",
+        "w": 2,
+        "a": "3.3%",
+        "f": "3.4%",
+        "p": "3.7%",
+        "s": -1
+      },
+      {
+        "t": "2026-12-15T07:00:00+00:00",
+        "cur": "GBP",
+        "name": "Unemployment Rate",
+        "fam": "lavoro",
+        "w": 2,
+        "a": "4.7%",
+        "f": "4.6%",
+        "p": "4.6%",
+        "s": -1
+      }
+    ],
+    "release_days": [
+      "2026-10-31",
+      "2026-11-01",
+      "2026-11-02",
+      "2026-11-03",
+      "2026-11-04",
+      "2026-11-05",
+      "2026-11-06",
+      "2026-11-07",
+      "2026-11-08",
+      "2026-11-09",
+      "2026-11-11",
+      "2026-11-12",
+      "2026-11-13",
+      "2026-11-14",
+      "2026-11-15",
+      "2026-11-16",
+      "2026-11-17",
+      "2026-11-18",
+      "2026-11-19",
+      "2026-11-20",
+      "2026-11-21",
+      "2026-11-22",
+      "2026-11-23",
+      "2026-11-24",
+      "2026-11-26",
+      "2026-11-27",
+      "2026-11-28",
+      "2026-11-29",
+      "2026-11-30",
+      "2026-12-01",
+      "2026-12-02",
+      "2026-12-03",
+      "2026-12-04",
+      "2026-12-05",
+      "2026-12-06",
+      "2026-12-07",
+      "2026-12-08",
+      "2026-12-09",
+      "2026-12-10",
+      "2026-12-12",
+      "2026-12-13",
+      "2026-12-14",
+      "2026-12-15"
+    ],
+    "reports": {
+      "v": 1,
+      "checked_at": "2026-12-15T14:31:44.088461+00:00",
+      "banks": {
+        "USD": {
+          "link": "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm",
+          "status": "ok",
+          "date": "2026-12-09",
+          "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20261209a.htm",
+          "decision": "rialzo",
+          "vote": {
+            "text": "12-0",
+            "for": 12,
+            "against": 0,
+            "note": null,
+            "dissent": null
+          },
+          "diagnosis": [
+            {
+              "theme": "Inflazione persistente",
+              "n": 1,
+              "quote": "Inflation remains elevated."
+            },
+            {
+              "theme": "Domanda",
+              "n": 1,
+              "quote": "While uncertainty remains elevated owing, in part, to geopolitical developments, domestic spending has been resilient."
+            },
+            {
+              "theme": "Disoccupazione",
+              "n": 1,
+              "quote": "Job gains have kept pace with the workforce, and the unemployment rate has changed little."
+            }
+          ],
+          "forecasts": [
+            {
+              "name": "PIL",
+              "year": "2026",
+              "prev": "2.3",
+              "now": "2.9"
+            },
+            {
+              "name": "PIL",
+              "year": "2027",
+              "prev": "2.4",
+              "now": "2.5"
+            },
+            {
+              "name": "Disoccupazione",
+              "year": "2026",
+              "prev": "4.1",
+              "now": "4.1"
+            },
+            {
+              "name": "Disoccupazione",
+              "year": "2027",
+              "prev": "4.1",
+              "now": "4.2"
+            },
+            {
+              "name": "Inflazione",
+              "year": "2026",
+              "prev": "3.7",
+              "now": "3.7"
+            },
+            {
+              "name": "Inflazione",
+              "year": "2027",
+              "prev": "2.3",
+              "now": "2.4"
+            },
+            {
+              "name": "Inflazione core",
+              "year": "2026",
+              "prev": "3.4",
+              "now": "3.3"
+            },
+            {
+              "name": "Inflazione core",
+              "year": "2027",
+              "prev": "2.5",
+              "now": "2.7"
+            },
+            {
+              "name": "Tassi",
+              "year": "2026",
+              "prev": "4.1",
+              "now": "4.1"
+            },
+            {
+              "name": "Tassi",
+              "year": "2027",
+              "prev": "4.1",
+              "now": "4.6"
+            }
+          ],
+          "forecasts_date": "2026-12-09",
+          "conditions": [
+            "The Committee will deliver price stability."
+          ],
+          "tone": {
+            "v": 0.71,
+            "h": 5,
+            "d": 0,
+            "hawk": "Productivity growth is strong, and capital investment is robust.",
+            "dove": null
+          },
+          "prev": {
+            "date": "2026-10-28",
+            "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20261028a.htm",
+            "decision": "pausa",
+            "tone": 0.75
+          },
+          "changed": {
+            "new": [],
+            "old": []
+          }
+        },
+        "EUR": {
+          "link": "https://www.ecb.europa.eu/press/govcdec/mopo/html/index.en.html",
+          "status": "ok",
+          "date": "2026-10-29",
+          "url": "https://www.ecb.europa.eu/press/pr/date/2026/html/ecb.mp261029~9a493adf17.en.html",
+          "decision": "pausa",
+          "vote": {
+            "text": null,
+            "note": "questa banca non pubblica il voto"
+          },
+          "diagnosis": [
+            {
+              "theme": "Inflazione persistente",
+              "n": 3,
+              "quote": "While the full effects of the energy shock are still unfolding, underlying inflation has remained broadly stable so far and wages do not show a material response at this stage."
+            },
+            {
+              "theme": "Energia",
+              "n": 3,
+              "quote": "Energy prices have continued to rise, posing upside risks to the inflation outlook and downside risks to the growth outlook."
+            },
+            {
+              "theme": "Credito",
+              "n": 2,
+              "quote": "Financing conditions have tightened since the Governing Council’s last meeting, which is likely to weigh on inflation and growth."
+            },
+            {
+              "theme": "Salari",
+              "n": 1,
+              "quote": "While the full effects of the energy shock are still unfolding, underlying inflation has remained broadly stable so far and wages do not show a material response at this stage."
+            }
+          ],
+          "forecasts": [
+            {
+              "name": "Inflazione",
+              "year": "2026",
+              "prev": "3.0",
+              "now": "3.0"
+            },
+            {
+              "name": "Inflazione",
+              "year": "2027",
+              "prev": "2.3",
+              "now": "2.5"
+            },
+            {
+              "name": "Inflazione",
+              "year": "2028",
+              "prev": "2.0",
+              "now": "2.1"
+            },
+            {
+              "name": "Inflazione core",
+              "year": "2026",
+              "prev": "2.5",
+              "now": "2.5"
+            },
+            {
+              "name": "Inflazione core",
+              "year": "2027",
+              "prev": null,
+              "now": "2.6"
+            },
+            {
+              "name": "Inflazione core",
+              "year": "2028",
+              "prev": "2.2",
+              "now": "2.3"
+            },
+            {
+              "name": "PIL",
+              "year": "2026",
+              "prev": "0.8",
+              "now": "0.9"
+            },
+            {
+              "name": "PIL",
+              "year": "2027",
+              "prev": "1.2",
+              "now": "1.4"
+            },
+            {
+              "name": "PIL",
+              "year": "2028",
+              "prev": "1.5",
+              "now": "1.5"
+            }
+          ],
+          "forecasts_date": "2026-09-10",
+          "conditions": [
+            "It will follow a data-dependent and meeting-by-meeting approach to determining the appropriate monetary policy stance.",
+            "The Governing Council is not pre-committing to a particular rate path."
+          ],
+          "tone": {
+            "v": -0.09,
+            "h": 4,
+            "d": 5,
+            "hawk": "Energy prices have continued to rise, posing upside risks to the inflation outlook and downside risks to the growth outlook.",
+            "dove": "While the full effects of the energy shock are still unfolding, underlying inflation has remained broadly stable so far and wages do not show a material response at this stage."
+          },
+          "prev": {
+            "date": "2026-09-10",
+            "url": "https://www.ecb.europa.eu/press/pr/date/2026/html/ecb.mp260910~314e508016.en.html",
+            "decision": "rialzo",
+            "tone": 0.6
+          },
+          "changed": {
+            "new": [],
+            "old": []
+          }
+        },
+        "GBP": {
+          "link": "https://www.bankofengland.co.uk/monetary-policy-summary-and-minutes/monetary-policy-summary-and-minutes",
+          "status": "ok",
+          "date": "2026-11-04",
+          "url": "https://www.bankofengland.co.uk/monetary-policy-summary-and-minutes/2026/november-2026",
+          "decision": "rialzo",
+          "vote": {
+            "text": "8-1",
+            "for": 8,
+            "against": 1,
+            "note": null,
+            "dissent": "tassi più alti"
+          },
+          "diagnosis": [
+            {
+              "theme": "Energia",
+              "n": 4,
+              "quote": "Global energy prices have continued to rise from an already elevated level."
+            },
+            {
+              "theme": "Salari",
+              "n": 2,
+              "quote": "While the direct effects of higher energy prices are clear, and will continue to feed into firm and household energy bills, there remains limited evidence of knock-on effects on other prices and wages."
+            },
+            {
+              "theme": "Disoccupazione",
+              "n": 1,
+              "quote": "The Committee will continue to assess the evidence at each meeting, in particular how likely high energy prices are to feed through to other prices and the economy more broadly, by monitoring the evolution of underlying pay, pricing…"
+            }
+          ],
+          "forecasts": [],
+          "forecasts_date": null,
+          "conditions": [
+            "Monetary policy is not on a pre-set path.",
+            "The Committee will continue to assess the evidence at each meeting, in particular how likely high energy prices are to feed through to other prices and the economy more broadly, by monitoring the evolution of underlying pay, pricing…",
+            "The Committee will adjust Bank Rate as necessary to ensure CPI inflation returns to the 2% target in the medium term."
+          ],
+          "tone": {
+            "v": 0.56,
+            "h": 6,
+            "d": 1,
+            "hawk": "Activity data in recent months have generally been stronger than expected, adding to the case for modestly tighter monetary policy.",
+            "dove": "While the direct effects of higher energy prices are clear, and will continue to feed into firm and household energy bills, there remains limited evidence of knock-on effects on other prices and…"
+          },
+          "prev": {
+            "date": "2026-09-16",
+            "url": "https://www.bankofengland.co.uk/monetary-policy-summary-and-minutes/2026/september-2026",
+            "decision": "pausa",
+            "tone": 0.71
+          },
+          "changed": {
+            "new": [
+              "Monetary policy is not on a pre-set path."
+            ],
+            "old": [
+              "The policy stance required to achieve this will depend on the scale and duration of the shock and how it propagates through the economy."
+            ]
+          }
+        },
+        "JPY": {
+          "link": "https://www.boj.or.jp/en/mopo/mpmdeci/index.htm",
+          "status": "ok",
+          "date": "2026-10-30",
+          "url": "https://www.boj.or.jp/en/mopo/mpmdeci/mpr_2026/k261030a.pdf",
+          "decision": "pausa",
+          "vote": {
+            "text": "8-1",
+            "for": 8,
+            "against": 1,
+            "note": null,
+            "dissent": "tassi più alti"
+          },
+          "diagnosis": [],
+          "forecasts": [],
+          "forecasts_date": null,
+          "conditions": [],
+          "tone": {
+            "v": null,
+            "h": 0,
+            "d": 0,
+            "hawk": null,
+            "dove": null
+          },
+          "prev": {
+            "date": "2026-09-18",
+            "url": "https://www.boj.or.jp/en/mopo/mpmdeci/mpr_2026/k260918a.pdf",
+            "decision": null,
+            "tone": 0.2
+          },
+          "changed": {
+            "new": [],
+            "old": [
+              "Accommodative financial conditions are expected to be maintained after the change in the policy interest rate, continuing to firmly support economic activity. 5. As for the future conduct of monetary policy, given that underlying CPI…"
+            ]
+          }
+        },
+        "CAD": {
+          "link": "https://www.bankofcanada.ca/core-functions/monetary-policy/key-interest-rate/",
+          "status": "breve",
+          "url": "https://www.bankofcanada.ca/2026/12/fad-press-release-2026-12-09/",
+          "date": "2026-12-09",
+          "decision": "rialzo"
+        },
+        "AUD": {
+          "link": "https://www.rba.gov.au/monetary-policy/int-rate-decisions/",
+          "status": "link"
+        },
+        "NZD": {
+          "link": "https://www.rbnz.govt.nz/monetary-policy/monetary-policy-decisions",
+          "status": "link"
+        },
+        "CHF": {
+          "link": "https://www.snb.ch/en/the-snb/mandates-goals/monetary-policy/decisions",
+          "status": "ok",
+          "date": "2026-12-10",
+          "url": "https://www.snb.ch/en/publications/communication/press-releases-restricted/pre_20261210",
+          "decision": "pausa",
+          "vote": {
+            "text": null,
+            "note": "questa banca non pubblica il voto"
+          },
+          "diagnosis": [
+            {
+              "theme": "Energia",
+              "n": 5,
+              "quote": "On the one hand, this is attributable to higher energy prices."
+            },
+            {
+              "theme": "Inflazione persistente",
+              "n": 4,
+              "quote": "On the other hand, the SNB is seeing initial signs of broader inflation dynamics."
+            },
+            {
+              "theme": "Domanda",
+              "n": 1,
+              "quote": "For example, an adjustment in the expectations regarding AI could lead to a decline in prices in the financial markets and weigh on investment and consumption."
+            },
+            {
+              "theme": "Disoccupazione",
+              "n": 1,
+              "quote": "Unemployment has changed little in recent months, having risen steadily for three years running prior to that."
+            }
+          ],
+          "forecasts": [
+            {
+              "name": "Inflazione",
+              "year": "2026",
+              "prev": "0.7",
+              "now": "0.7"
+            },
+            {
+              "name": "Inflazione",
+              "year": "2027",
+              "prev": "0.8",
+              "now": "0.9"
+            },
+            {
+              "name": "Inflazione",
+              "year": "2028",
+              "prev": "0.8",
+              "now": "0.9"
+            },
+            {
+              "name": "PIL",
+              "year": "2026",
+              "prev": null,
+              "now": "1.7"
+            },
+            {
+              "name": "PIL",
+              "year": "2027",
+              "prev": null,
+              "now": "1.5"
+            }
+          ],
+          "forecasts_date": "2026-12-10",
+          "conditions": [
+            "The SNB is closely monitoring the ongoing development of inflationary pressure, including potential second-round effects, and will not hesitate to adjust its monetary policy if necessary, in order to ensure price stability over the medium…"
+          ],
+          "tone": {
+            "v": 0.55,
+            "h": 16,
+            "d": 4,
+            "hawk": "The SNB is closely monitoring the ongoing development of inflationary pressure, including potential second-round effects, and will not hesitate to adjust its monetary policy if necessary, in order to…",
+            "dove": "According to the conditional inflation forecast, inflation will initially decline again in the course of 2027."
+          },
+          "prev": {
+            "date": "2026-09-24",
+            "url": "https://www.snb.ch/en/publications/communication/press-releases-restricted/pre_20260924",
+            "decision": "pausa",
+            "tone": 0.75
+          },
+          "changed": {
+            "new": [
+              "The SNB is closely monitoring the ongoing development of inflationary pressure, including potential second-round effects, and will not hesitate to adjust its monetary policy if necessary, in order to ensure price stability over the medium…"
+            ],
+            "old": []
+          }
+        }
+      },
+      "errors": {}
+    },
     "errors": {}
   },
   "prices": {
-    "generated_at": "2026-12-15T14:15:43.862692+00:00",
+    "generated_at": "2026-12-15T14:31:00.666353+00:00",
     "pairs": {
       "EURGBP": 0.8375,
-      "EURAUD": 1.6666,
-      "EURNZD": 2.0064,
-      "EURUSD": 1.0736,
-      "EURCAD": 1.5482,
-      "EURCHF": 0.9325,
-      "EURJPY": 173.96,
-      "GBPAUD": 1.9896,
-      "GBPNZD": 2.3953,
-      "GBPUSD": 1.2816,
-      "GBPCAD": 1.8482,
-      "GBPCHF": 1.1132,
-      "GBPJPY": 207.67,
-      "AUDNZD": 1.2037,
-      "AUDUSD": 0.6441,
-      "AUDCAD": 0.9289,
-      "AUDCHF": 0.5595,
-      "AUDJPY": 104.36,
+      "EURAUD": 1.6672,
+      "EURNZD": 2.0082,
+      "EURUSD": 1.0745,
+      "EURCAD": 1.549,
+      "EURCHF": 0.9328,
+      "EURJPY": 174.15,
+      "GBPAUD": 1.9905,
+      "GBPNZD": 2.3975,
+      "GBPUSD": 1.2827,
+      "GBPCAD": 1.8491,
+      "GBPCHF": 1.1135,
+      "GBPJPY": 207.9,
+      "AUDNZD": 1.2043,
+      "AUDUSD": 0.6443,
+      "AUDCAD": 0.929,
+      "AUDCHF": 0.5593,
+      "AUDJPY": 104.43,
       "NZDUSD": 0.5349,
-      "NZDCAD": 0.7714,
-      "NZDCHF": 0.4646,
-      "NZDJPY": 86.67,
-      "USDCAD": 1.4421,
-      "USDCHF": 0.8686,
-      "USDJPY": 162.03,
-      "CADCHF": 0.6022,
-      "CADJPY": 112.33,
-      "CHFJPY": 186.48
+      "NZDCAD": 0.7713,
+      "NZDCHF": 0.4644,
+      "NZDJPY": 86.7,
+      "USDCAD": 1.4416,
+      "USDCHF": 0.8681,
+      "USDJPY": 162.09,
+      "CADCHF": 0.6021,
+      "CADJPY": 112.41,
+      "CHFJPY": 186.66
     }
   }
 }
