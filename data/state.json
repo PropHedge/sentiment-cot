@@ -894,17 +894,17 @@
     }
    },
    "total": {
-    "key": "1|2|1",
+    "key": "1|2|0",
     "dir": 1,
     "n": 2,
-    "ag": 1,
-    "since": "2026-12-15T17:16:10.903421+00:00",
+    "ag": 0,
+    "since": "2026-12-15T17:32:00.146243+00:00",
     "prev": {
      "dir": 1,
      "n": 2,
-     "ag": 0,
-     "since": "2026-12-15T17:01:32.696566+00:00",
-     "until": "2026-12-15T17:16:10.903421+00:00"
+     "ag": 1,
+     "since": "2026-12-15T17:16:10.903421+00:00",
+     "until": "2026-12-15T17:32:00.146243+00:00"
     }
    }
   },
@@ -1260,23 +1260,6 @@
   ]
  },
  "events": [
-  {
-   "pair": "CADCHF",
-   "at": "2026-12-08T12:01:37.008063+00:00",
-   "seenAt": "2026-12-08T12:01:37.035153+00:00",
-   "from": {
-    "dir": 1,
-    "n": 0,
-    "ag": 1
-   },
-   "to": {
-    "dir": 0,
-    "n": 0,
-    "ag": 0
-   },
-   "keys": [],
-   "price": 0.5996
-  },
   {
    "pair": "CHFJPY",
    "at": "2026-12-08T12:01:37.008063+00:00",
@@ -8383,10 +8366,29 @@
    },
    "keys": [],
    "price": 186.43
+  },
+  {
+   "pair": "USDJPY",
+   "at": "2026-12-15T17:32:00.146243+00:00",
+   "seenAt": "2026-12-15T17:32:00.172677+00:00",
+   "from": {
+    "dir": 1,
+    "n": 2,
+    "ag": 1
+   },
+   "to": {
+    "dir": 1,
+    "n": 2,
+    "ag": 0
+   },
+   "keys": [],
+   "price": 161.79
   }
  ],
- "updated_at": "2026-12-15T17:16:10.943279+00:00",
- "source_errors": {},
+ "updated_at": "2026-12-15T17:32:00.172717+00:00",
+ "source_errors": {
+  "sentiment": "HTTPSConnectionPool(host='fxssi.com', port=443): Max retries exceeded with url: /tools/current-ratio (Caused by ConnectTimeoutError(<HTTPSConnection(host='fxssi.com', port=443) at 0x71e79c7655b0>, 'Connection to fxssi.com timed out. (connect timeout=20)'))"
+ },
  "dani": {
   "open": {},
   "closed": [],
@@ -8400,8 +8402,26 @@
     "rsi_ok": false,
     "dir": -1,
     "vwap": 0.65428
+   },
+   "GBPUSD": {
+    "atr_pips": 71.9,
+    "rsi": 52.2,
+    "anomaly": false,
+    "vwap_ok": false,
+    "rsi_ok": false,
+    "dir": -1,
+    "vwap": 1.29563
+   },
+   "NZDUSD": {
+    "atr_pips": 44.4,
+    "rsi": 63.4,
+    "anomaly": false,
+    "vwap_ok": false,
+    "rsi_ok": false,
+    "dir": -1,
+    "vwap": 0.53903
    }
   },
-  "updated_at": "2026-12-15T17:16:10.943758+00:00"
+  "updated_at": "2026-12-15T17:32:00.173678+00:00"
  }
 }
