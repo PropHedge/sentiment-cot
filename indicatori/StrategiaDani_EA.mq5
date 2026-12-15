@@ -65,7 +65,6 @@ input double    InpRsiShort = 75;          // RSI per SHORT (>=)
 input double    InpRsiLong  = 25;          // RSI per LONG (<=)
 input double    InpRR       = 1.5;         // Take profit (multiplo dello stop)
 input double    InpSpread   = 1.5;         // Pips aggiunti all'ATR nello stop
-input double    InpMaxSpread= 4.0;         // Non entrare se lo spread supera (pips)
 
 input group "Broker"
 input string    InpSuffix   = "";          // Suffisso dei simboli (es. ".s", "m")
@@ -192,7 +191,6 @@ void Check(int i)
 
    double pip = PipOf(s);
    double ask = SymbolInfoDouble(s, SYMBOL_ASK), bid = SymbolInfoDouble(s, SYMBOL_BID);
-   if((ask - bid) / pip > InpMaxSpread) { Print(s, ": spread troppo alto, salto"); return; }
    int dg = (int)SymbolInfoInteger(s, SYMBOL_DIGITS);
    double dist = atr[0] + InpSpread * pip;
    double price = dir > 0 ? ask : bid;
