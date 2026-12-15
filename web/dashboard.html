@@ -912,7 +912,7 @@
       <div class="grid3">
         <div class="fld"><label>Ciclo / tono banca</label><select data-sc="tone" data-num="1">
           <option value="auto" selected>Auto</option><option value="2">+2 Molto hawkish</option><option value="1">+1 Hawkish</option><option value="0">0 Neutra</option><option value="-1">−1 Dovish</option><option value="-2">−2 Molto dovish</option></select></div>
-        <div class="fld"><label>Dati (auto: tendenza inflazione)</label><select data-sc="surprise" data-num="1">
+        <div class="fld"><label>Dati (auto: sorprese sul consenso)</label><select data-sc="surprise" data-num="1">
           <option value="auto" selected>Auto</option><option value="1">+1 Sopra le attese</option><option value="0">0 In linea / misti</option><option value="-1">−1 Sotto le attese</option></select></div>
         <div class="fld"><label>Repricing dei tassi (auto: 2Y a 4 settimane)</label><select data-sc="repricing" data-num="1">
           <option value="auto" selected>Auto</option><option value="1">+1 Il mercato aggiunge rialzi / toglie tagli</option><option value="0">0 Stabile</option><option value="-1">−1 Il mercato aggiunge tagli / toglie rialzi</option></select></div>
@@ -2450,8 +2450,8 @@ function surpriseBox(c){
   const x = autoMacro(c)?.surprises;
   if(!x) return '';
   const rel = (COT_DATA?.macro?.actuals?.releases || []).filter(r=>r.cur===c && r.s!=null).slice(-6).reverse();
-  return `<div class="info-box"><span class="stat-label">Sorprese · ultimi 45 giorni</span>${x.index==null ? `<span class="dim">Solo ${x.n} pubblicazioni con consenso: troppo poche per un indice.</span>`
-    : `<span class="stat-big ${cls(x.score)}">${fmtSigned(x.index,2)}</span><span class="dim">${x.score>0?'dati sopra le attese':x.score<0?'dati sotto le attese':'dati misti o in linea'} · ${x.n} pubblicazioni · da −1 a +1 · informativo, non entra nel punteggio</span>`}
+  return `<div class="info-box"><span class="stat-label">Sorprese · ultimi 45 giorni</span>${x.index==null ? `<span class="dim">Solo ${x.n} pubblicazioni con consenso: troppo poche per un indice, nel punteggio vale 0.</span>`
+    : `<span class="stat-big ${cls(x.score)}">${fmtSigned(x.index,2)}</span><span class="dim">${x.score>0?'dati sopra le attese':x.score<0?'dati sotto le attese':'dati misti o in linea'} · ${x.n} pubblicazioni · da −1 a +1 · vale ${fmtSigned(x.score||0)} nel punteggio (soglia ±0,20)${x.hot?' · inflazione sopra l\'obiettivo: prezzi e salari pesano il doppio':''}${x.revised?` · ${x.revised} revisioni incluse`:''}</span>`}
     ${rel.length?`<div style="margin-top:8px">${rel.map(r=>`<div><span class="dim">${fmtDateOnly(r.t.slice(0,10))}</span> ${escTxt(r.name)}: <b class="${cls(r.s)}">${escTxt(r.a)}</b> <span class="dim">vs ${escTxt(r.f)} atteso</span></div>`).join('')}</div>`:''}</div>`;
 }
 function toneWord(v){ return v > 0.2 ? 'hawkish' : v < -0.2 ? 'dovish' : 'neutro'; }
@@ -2511,7 +2511,7 @@ function renderSchedaAuto(c){
     </div>
     <div class="info-box"><span class="stat-label">Punteggio macro</span><span class="stat-big ${cls(curScore(c)||0)}">${curScore(c)!=null?fmtSigned(curScore(c)):'—'}</span>ciclo/tono ${part('tone')} · dati ${part('surprise')} · repricing ${part('repricing')}<br>
       <span class="dim">${a.reasons.join(' · ')}</span><br>
-      <span class="dim" style="font-size:12px;">I punteggi automatici sono un'approssimazione con dati gratuiti: il tono è letto dall'ultima mossa della banca e da cosa prezza il 2Y rispetto al tasso, i "dati" dalla tendenza dell'inflazione a 3 mesi. Se dal report vedi altro, imposta il valore a mano qui sotto.</span></div>
+      <span class="dim" style="font-size:12px;">I punteggi automatici sono un'approssimazione con dati gratuiti: il tono è letto dall'ultima mossa della banca e da cosa prezza il 2Y rispetto al tasso, i "dati" dalle sorprese degli ultimi 45 giorni (effettivo meno consenso, più le revisioni). Se dal report vedi altro, imposta il valore a mano qui sotto.</span></div>
     ${surpriseBox(c)}
     ${reportBox(c)}
     <h3 class="sec">Calendario ${c} questa settimana</h3>

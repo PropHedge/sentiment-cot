@@ -37,10 +37,10 @@ FAMILIES = [
     ("lavoro", r"^(german )?unemployment rate$", 2, -1),
     ("lavoro", r"^(nonfarm payrolls|employment change)$", 2, 1),
     ("salari", r"average hourly earnings|average earnings|wage price index|labou?r cost index", 2, 1),
-    ("inflazione", r"^(german |national |tokyo )?(core |trimmed mean |trimmed |median |monthly )?(cpi|hicp)( indicator)?$|^core pce price index$", 2, 1),
-    ("pil", r"^(german )?gdp$", 2, 1),
+    ("inflazione", r"^(german |national |tokyo )?(core |trimmed mean |trimmed |median |monthly )?(cpi|hicp)( indicator)?$|^core pce price index$", 2.5, 1),
+    ("pil", r"^(german )?gdp$", 1, 1),
     ("consumi", r"^(german |core )?retail sales$", 1, 1),
-    ("pmi", r"(manufacturing|services|composite|non-manufacturing) pmi$", 1, 1),
+    ("pmi", r"(manufacturing|services|composite|non-manufacturing) pmi$", 1.5, 1),
 ]
 
 
@@ -206,16 +206,44 @@ def to_release(r):
     return None
 
 
-def surprise_index(releases, cur):
-    groups = {}
+def revision(x, releases):
+    """Precedente rivisto meno quello annunciato un mese prima; None se non confrontabile con certezza."""
+    # lavoro e salari hanno una sola serie: la frequenza, indicata solo da una delle due fonti, non serve
+    keys = ("cur", "country", "name") + (() if x["fam"] in ("lavoro", "salari") else ("k",))
+    same = [r for r in releases if all(r.get(k, "") == x.get(k, "") for k in keys)]
+    t = datetime.fromisoformat(x["t"])
+    old = {r["t"] for r in same if r["t"] < x["t"]}
+    if not old or len({(r["a"], r["p"]) for r in same if r["t"] == x["t"]}) != 1:
+        return None
+    last = max(old)
+    vals = {(r["a"], r["p"]) for r in same if r["t"] == last}
+    if len(vals) != 1 or not 20 <= (t - datetime.fromisoformat(last)).days <= 40:
+        return None
+    a, p = num(next(iter(vals))[0]), num(x["p"])
+    return None if a is None or p is None else round(p - a, 6)
+
+
+def surprise_index(releases, cur, hot=False):
+    """Media pesata delle sorprese (cap. 9 del libro): effettivo - consenso, più la revisione
+    del precedente. hot = inflazione sopra l'obiettivo: prezzi e salari pesano il doppio."""
+    groups, revised = {}, 0
     for x in releases:
-        if x["cur"] == cur and x["s"] is not None:
-            groups.setdefault((x["t"], x["fam"]), []).append(x)
+        if x["cur"] != cur or x["s"] is None:
+            continue
+        rev = revision(x, releases)
+        sense = -1 if "unemployment" in x["name"].lower() else 1
+        d = round(num(x["a"]) - num(x["f"]) + (rev or 0), 6)
+        revised += bool(rev)
+        groups.setdefault((x["t"], x["country"], x["fam"]), []).append((sense * ((d > 0) - (d < 0)), x["w"]))
+    out = {"index": None, "n": len(groups), "revised": revised, "hot": hot, "score": None}
     if len(groups) < MIN_RELEASES:
-        return {"index": None, "n": len(groups), "score": None}
-    tot = sum(v[0]["w"] * sum(x["s"] for x in v) / len(v) for v in groups.values())
-    idx = tot / sum(v[0]["w"] for v in groups.values())
-    return {"index": round(idx, 2), "n": len(groups), "score": 1 if idx > THRESHOLD else -1 if idx < -THRESHOLD else 0}
+        return out
+    tot = den = 0
+    for (_, _, fam), v in groups.items():
+        w = dict((f[0], f[2]) for f in FAMILIES)[fam] * (2 if hot and fam in ("inflazione", "salari") else 1)
+        tot, den = tot + w * sum(x[0] for x in v) / len(v), den + w
+    idx = tot / den
+    return dict(out, index=round(idx, 2), score=1 if idx > THRESHOLD else -1 if idx < -THRESHOLD else 0)
 
 
 VERSION = 2

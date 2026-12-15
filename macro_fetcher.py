@@ -49,7 +49,6 @@ Y2_SYMBOL = {"USD": "US2Y", "EUR": "DE2Y-DE", "GBP": "UK2Y-GB", "JPY": "JP2Y-JP"
 # soglie dei punteggi automatici
 PRICING_THRESHOLD = 0.25   # 2Y - tasso ufficiale, in punti percentuali
 REPRICING_BP = 10          # variazione del 2Y in 4 settimane, in bp
-CPI_TREND_PP = 0.3         # variazione del CPI a/a su 3 mesi, in punti
 RECENT_MOVE_DAYS = 183     # un movimento dei tassi negli ultimi 6 mesi "conta"
 
 
@@ -231,7 +230,7 @@ def _sign_threshold(x, thr):
     return 1 if x > thr else -1 if x < -thr else 0
 
 
-def score_currency(policy, y2, cpi):
+def score_currency(policy, y2, cpi, surprises=None):
     reasons = []
     # 1) Ciclo/tono della banca (-2..+2): ultima mossa recente + cosa prezza il 2Y
     tone = 0
@@ -250,11 +249,15 @@ def score_currency(policy, y2, cpi):
         tone += p
         reasons.append(f"2Y {y2['value']:.2f}% vs tasso {policy['rate']:.2f}% → il mercato prezza "
                        + ("rialzi" if p > 0 else "tagli" if p < 0 else "tassi stabili"))
-    # 2) Dati: tendenza dell'inflazione (proxy: il consenso storico non è gratis)
-    surprise = 0
+    # 2) Dati: distanza dalle attese, non livello del dato (libro cap. 9, slide "Dati")
+    surprise = (surprises or {}).get("score") or 0
+    if surprises:
+        if surprises["index"] is None:
+            reasons.append(f"sorprese: solo {surprises['n']} pubblicazioni, dati neutri")
+        else:
+            reasons.append(f"sorprese {surprises['index']:+.2f} su {surprises['n']} pubblicazioni")
     if cpi and cpi.get("latest") is not None and cpi.get("three_back") is not None:
         d = cpi["latest"] - cpi["three_back"]
-        surprise = _sign_threshold(d, CPI_TREND_PP)
         reasons.append(f"CPI {cpi['latest']:.1f}% a/a ({d:+.1f} pt in 3 mesi)")
     # 3) Repricing: il 2Y nelle ultime 4 settimane
     repricing = 0
@@ -315,13 +318,21 @@ def build_macro_block(previous_macro=None):
         old = prev_cur.get(c, {}) or {}
         p, y, i = policy.get(c) or old.get("policy"), y2.get(c) or old.get("y2"), cpi.get(c) or old.get("cpi")
         p = auto_cards.apply_decision(c, p, decisions.get(c))
+        surprises = {"index": None, "n": 0, "score": None}
+        try:
+            yoy = auto_cards.cpi_yoy(releases, c, i)
+            infl = calendar_actuals.num(yoy["a"]) if yoy else (i or {}).get("latest")
+            hot = infl is not None and infl > auto_cards.TARGET[c][1] + 0.2
+            surprises = calendar_actuals.surprise_index(releases, c, hot)
+        except Exception as e:  # noqa: BLE001
+            errors["sorprese " + c] = str(e)
+            surprises = old.get("surprises") or surprises
         currencies[c] = {
             "policy": p,
             "y2": y,
             "cpi": i,
-            "auto": score_currency(p, y, i),
-            # solo informativo: NON entra nel punteggio macro
-            "surprises": calendar_actuals.surprise_index(releases, c),
+            "auto": score_currency(p, y, i, surprises),
+            "surprises": surprises,
         }
     for c in CURRENCIES:
         try:
