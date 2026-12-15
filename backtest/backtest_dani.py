@@ -16,6 +16,12 @@ Filtri confrontati (i dati sono usati solo da quando erano pubblici):
   A. nessun filtro (solo tecnica, entrambe le direzioni)
   M. direzione macro (tono della banca + repricing 2Y)
   D. macro forte contro debole (almeno 2 punti): il filtro di Dani, senza il retail
+  R. come D, con almeno il 75% di retail STIMATI dalla parte opposta: la versione più vicina al video
+  S. solo retail stimati, senza macro
+     Stima: % long = RETAIL_A + RETAIL_K * (prezzo - EMA50) / ATR50, tarata sui retail veri di
+     14 coppie dal 6 al 15 dicembre 2026 (errore medio su coppia esclusa: circa 10 punti).
+Uscite (variabile EXIT): rr = target 1:1,5; tondo = primo numero tondo oltre 1R, con break even
+  a 1R o alla rottura di un numero tondo; settimana = minimo/massimo della settimana precedente.
   C. macro + COT
   B. macro + COT + 2Y: il 3/3 ricostruito
 Differenze dal 3/3 dal vivo: il retail (FXSSI) e le sorprese sui dati non hanno uno storico gratuito.
@@ -39,6 +45,8 @@ PAIRS = ["EURUSD", "GBPUSD", "AUDUSD", "NZDUSD", "USDJPY", "EURJPY", "GBPJPY", "
          "NZDJPY", "CADJPY", "CHFJPY", "EURGBP"]
 ATR_LEN, RSI_LEN, RSI_S, RSI_L, RR, SPREAD_PIPS = 50, 9, 75, 25, 1.5, 1.5
 START = np.datetime64(os.environ.get("START", "2022-01-01"))
+EXIT = os.environ.get("EXIT", "rr")
+RETAIL_A, RETAIL_K, RETAIL_MIN = 55.8, -5.3, 75
 TF_MIN = int(os.environ.get("TF_MIN", 60))      # timeframe di entrata: H1 (come nel video)
 
 pip_of = lambda p: 0.01 if "JPY" in p else 0.0001
@@ -170,7 +178,35 @@ def pair_filters(pair, index):
     return m, c, y, g
 
 
-VARIANTS = {"A": "Solo tecnica", "M": "Tecnica + macro", "D": "Tecnica + macro forte/debole", "C": "Tecnica + macro + COT", "B": "Tecnica + macro + COT + 2Y (3/3 ricostruito)"}
+VARIANTS = {"A": "Solo tecnica", "M": "Tecnica + macro", "D": "Tecnica + macro forte/debole",
+            "R": "Tecnica + macro forte/debole + retail stimati (Dani)", "S": "Tecnica + retail stimati", "C": "Tecnica + macro + COT", "B": "Tecnica + macro + COT + 2Y (3/3 ricostruito)"}
+
+
+def simulate(mode, d, e, dist, pip, atr_p, wk, hi, lo):
+    """Indice M1 e prezzo di uscita, oppure None se ancora aperta o senza target valido."""
+    sl, be = e - d * dist, None
+    step = (100 if atr_p > 50 else 50 if atr_p >= 25 else 25) * pip
+    rnd = lambda x: (np.floor(x / step + 1e-9) + 1) * step if d > 0 else (np.ceil(x / step - 1e-9) - 1) * step
+    if mode == "rr":
+        tp = e + d * dist * RR
+    elif mode == "tondo":
+        tp, be = rnd(e + d * dist), min(dist, abs(rnd(e) - e))
+    else:
+        tp = wk
+        if (tp - e) * d <= 0:
+            return None
+    first = lambda m: int(np.argmax(m)) if m.any() else 10**12
+    ks = first(hi >= sl if d < 0 else lo <= sl)
+    kt = first(lo <= tp if d < 0 else hi >= tp)
+    if be is not None:
+        kb = first(lo <= e - be if d < 0 else hi >= e + be)
+        if kb < min(ks, kt):
+            k2 = first(hi[kb + 1:] >= e if d < 0 else lo[kb + 1:] <= e)
+            k2 = k2 + kb + 1 if k2 < 10**12 else k2
+            if min(k2, kt) == 10**12: return None
+            return (k2, e, False) if k2 <= kt else (kt, tp, True)
+    if min(ks, kt) == 10**12: return None
+    return (ks, sl, False) if ks <= kt else (kt, tp, True)
 
 
 # ------------------------------------------------------------------ backtest di una coppia
@@ -184,6 +220,11 @@ def backtest(pair, m1):
     m15["atr"] = atr_prev.reindex(m15.index.normalize()).values
     m15["week"] = (m15.index - pd.to_timedelta(m15.index.weekday, unit="D")).normalize()
     macro_dir, cot_dir, y_dir, strong = pair_filters(pair, m15.index)
+
+    ema = d1["close"].ewm(span=50).mean().shift(1).reindex(m15.index.normalize()).values
+    retail = RETAIL_A + RETAIL_K * (m15["close"].values - ema) / m15["atr"].values
+    wkx = m15.groupby("week").agg({"high": "max", "low": "min"}).shift(1).reindex(m15["week"].values)
+    prevH, prevL = wkx["high"].values, wkx["low"].values
 
     H, L, C, V = (m15[k].values for k in ("high", "low", "close", "tickvol"))
     R, A, W = m15["rsi"].values, m15["atr"].values, m15["week"].values
@@ -220,25 +261,21 @@ def backtest(pair, m1):
         busy_until = np.datetime64("1970-01-01")
         done = set()
         for i, d, a in signals:
-            if variant != "A" and macro_dir[i] != d: continue
-            if variant == "D" and not strong[i]: continue
+            if variant not in "AS" and macro_dir[i] != d: continue
+            if variant in "DR" and not strong[i]: continue
+            if variant in "RS" and not (100 - retail[i] if d > 0 else retail[i]) >= RETAIL_MIN: continue
             if variant in "CB" and cot_dir[i] != d: continue
             if variant == "B" and y_dir[i] != d: continue
-            key = (W[i], d if variant == "A" else 0)
+            key = (W[i], d if variant in "AS" else 0)
             if key in done: continue
             j = entry_idx[i]
             if j >= len(m1_t) or m1_t[j] < busy_until or m1_t[j] < START: continue
             done.add(key)
             e = m1o[j]; dist = a + SPREAD_PIPS * pip
+            res = simulate(EXIT, d, e, dist, pip, a / pip, prevL[i] if d < 0 else prevH[i], m1h[j:], m1l[j:])
+            if res is None: continue                                   # ancora aperta a fine dati
+            k, exit_px, win = res
             sl, tp = e - d * dist, e + d * dist * RR
-            hi, lo = m1h[j:], m1l[j:]
-            hit_sl = (hi >= sl) if d < 0 else (lo <= sl)
-            hit_tp = (lo <= tp) if d < 0 else (hi >= tp)
-            ks = np.argmax(hit_sl) if hit_sl.any() else 10**12
-            kt = np.argmax(hit_tp) if hit_tp.any() else 10**12
-            if ks == kt == 10**12: break                               # ancora aperta a fine dati
-            k = min(ks, kt); win = kt < ks
-            exit_px = tp if win else sl
             cost = (m1s[j] + m1s[j + k]) / 2 * pt / pip
             swap = swap_pips(pair, d, e, m1_t[j], m1_t[j + k])
             pips = (exit_px - e) * d / pip - cost + swap
@@ -246,7 +283,7 @@ def backtest(pair, m1):
             trades[variant].append({"pair": pair, "dir": d, "entry_time": str(m1_t[j])[:16], "exit_time": str(m1_t[j + k])[:16],
                                     "entry": round(e, 5), "sl": round(sl, 5), "tp": round(tp, 5), "exit": round(exit_px, 5),
                                     "risk_pips": round(dist / pip, 1), "gross_pips": round((exit_px - e) * d / pip, 1), "spread_pips": round(cost, 2), "swap_pips": round(swap, 2), "pips": round(pips, 1),
-                                    "r": round(pips / (dist / pip), 3), "win": bool(win)})
+                                    "retail": round(retail[i]), "r": round(pips / (dist / pip), 3), "win": bool(win)})
     return trades
 
 
