@@ -1,7 +1,7 @@
 //+------------------------------------------------------------------+
 //| Strategia Dani EA — MetaTrader 5                                  |
 //| Legge da solo dal sito le coppie e la direzione (macro + retail   |
-//| contrario). ATR, VWAP, RSI, prezzi e spread sono quelli di MT5.   |
+//| contrario). ATR, VWAP, RSI, prezzi e spread: dai dati di MT5.   |
 //| In modalità manuale il bias lo scegli tu coppia per coppia.       |
 //| Se il sito non risponde o i dati sono vecchi non apre niente;     |
 //| le operazioni già aperte restano protette da SL e TP.             |
@@ -23,7 +23,7 @@
 //| Provalo prima su DEMO. Non è un consiglio finanziario.             |
 //+------------------------------------------------------------------+
 #property copyright "Sentiment & COT"
-#property version   "2.11"
+#property version   "2.12"
 #include <Trade\Trade.mqh>
 #define PFX "DaniEA_"                       // prefisso degli oggetti del pannello
 
@@ -99,7 +99,6 @@ input bool      InpNotify   = true;        // Avviso + notifica telefono MT5
 string   PAIRS[] = { "EURUSD", "GBPUSD", "AUDUSD", "NZDUSD", "USDJPY", "USDCHF", "USDCAD", "EURGBP", "EURJPY", "EURCHF", "EURAUD", "EURCAD", "EURNZD", "GBPJPY", "GBPCHF", "GBPAUD", "GBPCAD", "GBPNZD", "AUDJPY", "AUDCHF", "AUDCAD", "AUDNZD", "NZDJPY", "NZDCHF", "NZDCAD", "CADJPY", "CADCHF", "CHFJPY" };
 int      BIAS[28];
 string   WHY[28];                          // perché una coppia attiva non ha ancora i dati
-int      hAtr[28], hRsi[28];
 datetime lastBar[28];
 string   SYM[28];
 CTrade   trade;
@@ -117,7 +116,7 @@ int OnInit()
       for(int i = 0; i < 28; i++) if(StringSubstr(_Symbol, 0, 6) == PAIRS[i]) Suffix = StringSubstr(_Symbol, 6);
    for(int i = 0; i < 28; i++)
    {
-      SYM[i] = PAIRS[i] + Suffix; WHY[i] = ""; hAtr[i] = hRsi[i] = INVALID_HANDLE; lastBar[i] = 0; BIAS[i] = 0;
+      SYM[i] = PAIRS[i] + Suffix; WHY[i] = ""; lastBar[i] = 0; BIAS[i] = 0;
       if(InpSource == SRC_MANUAL) SetBias(i, b[i]);
    }
    nextSync = 0; dataTime = 0;
@@ -134,14 +133,9 @@ int OnInit()
 void OnDeinit(const int reason)
 {
    EventKillTimer(); ObjectsDeleteAll(0, PFX);
-   for(int i = 0; i < 28; i++)
-   {
-      if(hAtr[i] != INVALID_HANDLE) IndicatorRelease(hAtr[i]);
-      if(hRsi[i] != INVALID_HANDLE) IndicatorRelease(hRsi[i]);
-   }
 }
 
-// imposta la direzione di una coppia; simbolo e indicatori li prepara Ready()
+// imposta la direzione di una coppia; ATR, RSI e VWAP li calcola Evaluate()
 void SetBias(int i, int dir)
 {
    if(BIAS[i] != dir)
@@ -154,15 +148,57 @@ void SetBias(int i, int dir)
 
 void SetWhy(int i, string w) { if(WHY[i] != w && w != "") Print(SYM[i], ": ", w); WHY[i] = w; }
 
-// simbolo e indicatori di MT5 pronti? Se no la coppia resta attiva e si riprova al giro dopo
-bool Ready(int i)
+// ATR di Wilder (come TradingView) sui giorni chiusi, dal più vecchio al più recente; 0 se non bastano
+double AtrWilder(const double &h[], const double &l[], const double &c[], int n, int len)
 {
-   ResetLastError();
-   if(!SymbolSelect(SYM[i], true)) { SetWhy(i, "simbolo non trovato (errore " + IntegerToString(GetLastError()) + ")"); return false; }
-   if(hAtr[i] == INVALID_HANDLE) hAtr[i] = iATR(SYM[i], PERIOD_D1, InpAtrLen);
-   if(hRsi[i] == INVALID_HANDLE) hRsi[i] = iRSI(SYM[i], PERIOD_H1, InpRsiLen, PRICE_CLOSE);
-   if(hAtr[i] == INVALID_HANDLE || hRsi[i] == INVALID_HANDLE) { SetWhy(i, "indicatori non pronti (errore " + IntegerToString(GetLastError()) + ")"); return false; }
-   return true;
+   if(len < 1 || n < len + 1) return 0;
+   double a = 0;
+   for(int k = 1; k < n; k++)
+   {
+      double tr = MathMax(h[k], c[k - 1]) - MathMin(l[k], c[k - 1]);
+      if(k <= len) a += tr / len; else a = (a * (len - 1) + tr) / len;
+   }
+   return a;
+}
+
+// ATR giornaliero dalle candele D1 del broker; se mancano, dai giorni ricostruiti con le H1
+double DailyAtr(string s)
+{
+   double h[], l[], c[]; int n = 0;
+   MqlRates d[]; ArraySetAsSeries(d, false);
+   int got = CopyRates(s, PERIOD_D1, 1, 250, d);
+   if(got >= InpAtrLen + 1)
+   {
+      ArrayResize(h, got); ArrayResize(l, got); ArrayResize(c, got);
+      for(int k = 0; k < got; k++) { h[k] = d[k].high; l[k] = d[k].low; c[k] = d[k].close; }
+      return AtrWilder(h, l, c, got, InpAtrLen);
+   }
+   got = CopyRates(s, PERIOD_H1, 0, 24 * 250, d);
+   if(got <= 0) return 0;
+   ArrayResize(h, got); ArrayResize(l, got); ArrayResize(c, got);
+   long today = (long)d[got - 1].time / 86400, last = -1;
+   for(int k = 0; k < got; k++)
+   {
+      long day = (long)d[k].time / 86400;
+      if(day == today) break;                                // il giorno in corso non conta
+      if(day != last) { last = day; h[n] = d[k].high; l[n] = d[k].low; n++; }
+      h[n - 1] = MathMax(h[n - 1], d[k].high); l[n - 1] = MathMin(l[n - 1], d[k].low); c[n - 1] = d[k].close;
+   }
+   return AtrWilder(h, l, c, n, InpAtrLen);
+}
+
+// RSI di Wilder sulle chiusure, dalla più vecchia alla più recente; -1 se non bastano
+double RsiWilder(const MqlRates &r[], int n, int len)
+{
+   if(len < 1 || n < len + 1) return -1;
+   double up = 0, dn = 0;
+   for(int k = 1; k < n; k++)
+   {
+      double d = r[k].close - r[k - 1].close, u = MathMax(d, 0), w = MathMax(-d, 0);
+      if(k <= len) { up += u / len; dn += w / len; }
+      else { up = (up * (len - 1) + u) / len; dn = (dn * (len - 1) + w) / len; }
+   }
+   return dn == 0 ? (up == 0 ? 50 : 100) : 100 - 100 / (1 + up / dn);
 }
 
 // legge un file segnali; vero solo se completo, valido e recente
@@ -277,7 +313,7 @@ void PrintSummary()
    else if(!TerminalInfoInteger(TERMINAL_TRADE_ALLOWED) || !MQLInfoInteger(MQL_TRADE_ALLOWED)) stop = "FERMO: attiva Algo Trading";
    else if(!DataFresh()) stop = "FERMO: nessun dato recente dal sito";
 
-   Cell("title", 22, 32, "Strategia Dani 2.11", cTxt, 12);
+   Cell("title", 22, 32, "Strategia Dani 2.12", cTxt, 12);
    Cell("state", 330, 35, stop == "" ? "ATTIVO" : stop, stop == "" ? cOk : cBad);
    string src = "Direzioni scelte a mano";
    bool siteBad = false;
@@ -411,13 +447,14 @@ struct Stato
 bool Evaluate(int i, int start, Stato &o)
 {
    string s = SYM[i]; int dir = BIAS[i];
-   if(!Ready(i)) return false;
+   ResetLastError();
+   if(!SymbolSelect(s, true)) { SetWhy(i, "simbolo non trovato (errore " + IntegerToString(GetLastError()) + ")"); return false; }
    MqlRates r[];
    ArraySetAsSeries(r, false);
    int n = CopyRates(s, PERIOD_H1, start, 24 * 21, r);
-   if(n < 50) { SetWhy(i, "carico lo storico H1"); return false; }
-   double atr[1], rsi[1];
-   if(CopyBuffer(hAtr[i], 0, 1, 1, atr) != 1 || CopyBuffer(hRsi[i], 0, start, 1, rsi) != 1 || atr[0] <= 0) { SetWhy(i, "calcolo ATR e RSI"); return false; }
+   if(n < 50) { SetWhy(i, "carico lo storico H1 (" + IntegerToString(n) + ")"); return false; }
+   double atr = DailyAtr(s), rsi = RsiWilder(r, n, InpRsiLen);
+   if(atr <= 0 || rsi < 0) { SetWhy(i, "manca lo storico per l'ATR"); return false; }
    long wNow = WeekId(r[n - 1].time);
    double pv = 0, vol = 0, prevVol = 0, lo = 0, hi = 0;
    o.move = 0; o.weekStart = 0;
@@ -430,11 +467,11 @@ bool Evaluate(int i, int start, Stato &o)
       if(w == wNow - 1) { prevVol += v; continue; }
       if(o.weekStart == 0) { o.weekStart = r[k].time; lo = r[k].low; hi = r[k].high; }
       lo = MathMin(lo, r[k].low); hi = MathMax(hi, r[k].high);
-      o.move = MathMax(o.move, (dir < 0 ? r[k].high - lo : hi - r[k].low) / atr[0]);
+      o.move = MathMax(o.move, (dir < 0 ? r[k].high - lo : hi - r[k].low) / atr);
    }
    if(prevVol == 0 || o.weekStart == 0) { SetWhy(i, "manca lo storico della settimana scorsa"); return false; }
    SetWhy(i, "");
-   o.atr = atr[0]; o.rsi = rsi[0]; o.vwap = pv / vol; o.close = r[n - 1].close;
+   o.atr = atr; o.rsi = rsi; o.vwap = pv / vol; o.close = r[n - 1].close;
    o.anom = o.move >= 1.0;
    o.vwOk = dir < 0 ? o.close > o.vwap : o.close < o.vwap;
    o.rsOk = dir < 0 ? o.rsi >= InpRsiShort : o.rsi <= InpRsiLong;
