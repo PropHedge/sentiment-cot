@@ -23,11 +23,17 @@
 //| Provalo prima su DEMO. Non è un consiglio finanziario.             |
 //+------------------------------------------------------------------+
 #property copyright "Sentiment & COT"
-#property version   "2.00"
+#property version   "2.10"
 #include <Trade\Trade.mqh>
+#define PFX "DaniEA_"                       // prefisso degli oggetti del pannello
 
 enum ENUM_BIAS { BIAS_OFF = 0, BIAS_LONG = 1, BIAS_SHORT = -1 };
-enum ENUM_SIZE { SIZE_LOTS = 0, SIZE_RISK = 1 };
+enum ENUM_SIZE
+{
+   SIZE_MONEY = 2,  // Rischio in denaro
+   SIZE_RISK  = 1,  // Rischio in % del saldo
+   SIZE_LOTS  = 0   // Lotti fissi
+};
 
 enum ENUM_SOURCE { SRC_SITE = 0, SRC_MANUAL = 1 };
 
@@ -72,7 +78,8 @@ input ENUM_BIAS P_CADCHF = BIAS_OFF; // CAD/CHF
 input ENUM_BIAS P_CHFJPY = BIAS_OFF; // CHF/JPY
 
 input group "Dimensione"
-input ENUM_SIZE InpSizeMode = SIZE_LOTS;   // Lotti fissi o % di rischio
+input ENUM_SIZE InpSizeMode = SIZE_MONEY;  // Come calcolare la dimensione
+input double    InpRiskMoney = 50;         // Rischio per operazione (valuta del conto, es. $)
 input double    InpLots     = 0.01;        // Lotti fissi
 input double    InpRiskPct  = 0.5;         // Rischio per operazione (% del saldo)
 
@@ -113,6 +120,9 @@ int OnInit()
       if(InpSource == SRC_MANUAL) SetBias(i, b[i]);
    }
    nextSync = 0; dataTime = 0;
+   ObjectsDeleteAll(0, PFX);
+   PanelBack(140);                                           // creato per primo: resta dietro ai testi
+   ChartSetInteger(0, CHART_FOREGROUND, false);              // candele dietro al pannello
    trade.SetExpertMagicNumber(InpMagic);
    trade.SetDeviationInPoints(30);
    EventSetTimer(20);
@@ -122,7 +132,7 @@ int OnInit()
 
 void OnDeinit(const int reason)
 {
-   EventKillTimer(); Comment("");
+   EventKillTimer(); ObjectsDeleteAll(0, PFX);
    for(int i = 0; i < 28; i++)
    {
       if(hAtr[i] != INVALID_HANDLE) IndicatorRelease(hAtr[i]);
@@ -198,22 +208,134 @@ void Sync()
 bool DataFresh() { return InpSource == SRC_MANUAL || (dataTime > 0 && (long)TimeGMT() - (long)dataTime <= InpMaxAge * 60); }
 bool AccountOk() { return !InpOnlyDemo || AccountInfoInteger(ACCOUNT_TRADE_MODE) == ACCOUNT_TRADE_MODE_DEMO; }
 
+// ------------------------------------------------------------------ pannello
+int Px(int v) { return (int)MathRound(v * TerminalInfoInteger(TERMINAL_SCREEN_DPI) / 96.0); }
+
+void Cell(string id, int x, int y, string txt, color col, int size = 9)
+{
+   string n = PFX + id;
+   if(ObjectFind(0, n) < 0)
+   {
+      ObjectCreate(0, n, OBJ_LABEL, 0, 0, 0);
+      ObjectSetInteger(0, n, OBJPROP_CORNER, CORNER_LEFT_UPPER);
+      ObjectSetInteger(0, n, OBJPROP_SELECTABLE, false);
+      ObjectSetInteger(0, n, OBJPROP_HIDDEN, true);
+      ObjectSetString(0, n, OBJPROP_FONT, "Segoe UI");
+   }
+   ObjectSetInteger(0, n, OBJPROP_XDISTANCE, Px(x));
+   ObjectSetInteger(0, n, OBJPROP_YDISTANCE, Px(y));
+   ObjectSetInteger(0, n, OBJPROP_FONTSIZE, size);
+   ObjectSetInteger(0, n, OBJPROP_COLOR, col);
+   ObjectSetString(0, n, OBJPROP_TEXT, txt == "" ? " " : txt);
+}
+
+void PanelBack(int h)
+{
+   string n = PFX + "bg";
+   if(ObjectFind(0, n) < 0)
+   {
+      ObjectCreate(0, n, OBJ_RECTANGLE_LABEL, 0, 0, 0);
+      ObjectSetInteger(0, n, OBJPROP_CORNER, CORNER_LEFT_UPPER);
+      ObjectSetInteger(0, n, OBJPROP_XDISTANCE, Px(10));
+      ObjectSetInteger(0, n, OBJPROP_YDISTANCE, Px(24));
+      ObjectSetInteger(0, n, OBJPROP_XSIZE, Px(560));
+      ObjectSetInteger(0, n, OBJPROP_BGCOLOR, C'20,24,33');
+      ObjectSetInteger(0, n, OBJPROP_BORDER_TYPE, BORDER_FLAT);
+      ObjectSetInteger(0, n, OBJPROP_COLOR, C'58,66,84');
+      ObjectSetInteger(0, n, OBJPROP_SELECTABLE, false);
+      ObjectSetInteger(0, n, OBJPROP_HIDDEN, true);
+   }
+   ObjectSetInteger(0, n, OBJPROP_YSIZE, Px(h));
+}
+
+// operazione dell'EA aperta sul simbolo: direzione e profitto
+bool OpenInfo(string s, int &dir, double &profit)
+{
+   for(int k = PositionsTotal() - 1; k >= 0; k--)
+      if(PositionGetSymbol(k) == s && PositionGetInteger(POSITION_MAGIC) == InpMagic)
+      {
+         dir = PositionGetInteger(POSITION_TYPE) == POSITION_TYPE_BUY ? 1 : -1;
+         profit = PositionGetDouble(POSITION_PROFIT) + PositionGetDouble(POSITION_SWAP);
+         return true;
+      }
+   return false;
+}
+
 void PrintSummary()
 {
-   string s = "Strategia Dani EA 2.0 — " + (InpSource == SRC_SITE ? "automatico dal sito" : "manuale") + "\n";
+   color cTxt = C'226,232,240', cDim = C'139,149,168', cOk = C'52,211,153', cBad = C'248,113,113', cWarn = C'251,191,36';
+   string cur = AccountInfoString(ACCOUNT_CURRENCY), stop = "";
+   if(!AccountOk()) stop = "FERMO: il conto non è demo";
+   else if(!TerminalInfoInteger(TERMINAL_TRADE_ALLOWED) || !MQLInfoInteger(MQL_TRADE_ALLOWED)) stop = "FERMO: attiva Algo Trading";
+   else if(!DataFresh()) stop = "FERMO: nessun dato recente dal sito";
+
+   Cell("title", 22, 32, "Strategia Dani", cTxt, 12);
+   Cell("state", 330, 35, stop == "" ? "ATTIVO" : stop, stop == "" ? cOk : cBad);
+   string src = "Direzioni scelte a mano";
+   bool siteBad = false;
    if(InpSource == SRC_SITE)
    {
-      s += "Sito: " + SyncMsg + "\n";
-      if(dataTime > 0) s += "Dati di " + IntegerToString(((long)TimeGMT() - (long)dataTime) / 60) + " minuti fa\n";
+      siteBad = StringFind(SyncMsg, "ERRORE") == 0;
+      src = "Sito: " + SyncMsg;
+      if(!siteBad && dataTime > 0) src += " · dati di " + IntegerToString(((long)TimeGMT() - (long)dataTime) / 60) + " min fa";
    }
-   if(!AccountOk()) s += "FERMO: il conto non è demo (InpOnlyDemo)\n";
-   if(!TerminalInfoInteger(TERMINAL_TRADE_ALLOWED) || !MQLInfoInteger(MQL_TRADE_ALLOWED)) s += "FERMO: attiva Algo Trading\n";
-   if(!DataFresh()) s += "FERMO: nessun dato recente, non apro operazioni\n";
-   s += "Coppie attive:\n";
-   int n = 0;
-   for(int i = 0; i < 28; i++) if(BIAS[i] != 0) { s += "  " + SYM[i] + "  " + (BIAS[i] > 0 ? "LONG" : "SHORT") + "\n"; n++; }
-   if(n == 0) s += "  nessuna\n";
-   Comment(s);
+   if(siteBad)                                               // etichette: massimo 63 caratteri, il testo intero è nella scheda Esperti
+      src = StringFind(SyncMsg, "non autorizzato") >= 0 ? "Sito: autorizza i 2 indirizzi in Opzioni > Expert Advisor" : "Sito: NON collegato, dettagli nella scheda Esperti";
+   Cell("src", 22, 56, src, siteBad ? cBad : cDim, 8);
+   string rk = InpSizeMode == SIZE_MONEY ? DoubleToString(InpRiskMoney, 2) + " " + cur : InpSizeMode == SIZE_RISK ? DoubleToString(InpRiskPct, 2) + "% del saldo" : DoubleToString(InpLots, 2) + " lotti fissi";
+   long left = 3600 - (long)TimeTradeServer() % 3600;
+   Cell("risk", 22, 73, (InpSizeMode == SIZE_LOTS ? "Dimensione: " : "Rischio per operazione: ") + rk, cDim, 8);
+   Cell("bar", 330, 73, "Chiusura candela H1 tra " + IntegerToString((left + 59) / 60) + " min", cDim, 8);
+
+   int X[] = { 22, 100, 160, 260, 335, 415 };
+   string H[] = { "Coppia", "Direz.", "Anomalia", "VWAP", "RSI", "Stato" };
+   for(int c = 0; c < 6; c++) Cell("h" + IntegerToString(c), X[c], 98, H[c], cDim, 8);
+
+   // raccoglie le righe: coppie attive e operazioni aperte, le più vicine all'entrata in alto
+   int idx[28]; double rank[28]; int n = 0;
+   Stato st[28]; bool ok[28], pos[28], done[28]; double prof[28]; int pd[28];
+   for(int i = 0; i < 28; i++)
+   {
+      prof[i] = 0; pd[i] = 0; ok[i] = false; done[i] = false;
+      pos[i] = OpenInfo(SYM[i], pd[i], prof[i]);
+      if(BIAS[i] == 0 && !pos[i]) continue;
+      if(BIAS[i] != 0) ok[i] = Evaluate(i, 0, st[i]);
+      if(ok[i] && !pos[i]) done[i] = EnteredThisWeek(SYM[i], st[i].weekStart);
+      double v = pos[i] ? 100 : -1;
+      if(!pos[i] && ok[i])
+         v = done[i] ? 0 : 1 + (st[i].anom ? 10 : 0) + (st[i].vwOk ? 10 : 0) + (st[i].rsOk ? 10 : 0) + MathMin(st[i].move, 1.0);
+      int k = n++;
+      while(k > 0 && rank[k - 1] < v) { rank[k] = rank[k - 1]; idx[k] = idx[k - 1]; k--; }
+      rank[k] = v; idx[k] = i;
+   }
+
+   int shown = MathMin(n, 14);
+   for(int q = 0; q < 14; q++)
+   {
+      string id = "r" + IntegerToString(q) + "_";
+      if(q >= shown) { for(int c = 0; c < 6; c++) ObjectDelete(0, PFX + id + IntegerToString(c)); continue; }
+      int i = idx[q], y = 116 + q * 20, d = pos[i] ? pd[i] : BIAS[i];
+      Cell(id + "0", X[0], y, PAIRS[i], cTxt);
+      Cell(id + "1", X[1], y, d > 0 ? "LONG" : "SHORT", d > 0 ? cOk : cBad);
+      Cell(id + "2", X[2], y, ok[i] ? (st[i].anom ? "sì (" : "") + DoubleToString(st[i].move * 100, 0) + "%" + (st[i].anom ? ")" : "") : "–", ok[i] && st[i].anom ? cOk : cDim);
+      Cell(id + "3", X[3], y, ok[i] ? (st[i].vwOk ? "sì" : "no") : "–", ok[i] && st[i].vwOk ? cOk : cDim);
+      Cell(id + "4", X[4], y, ok[i] ? DoubleToString(st[i].rsi, 1) : "–", ok[i] && st[i].rsOk ? cOk : cDim);
+      string t = "carico i dati…"; color tc = cDim;
+      if(pos[i]) { t = "APERTA " + (prof[i] >= 0 ? "+" : "") + DoubleToString(prof[i], 2) + " " + cur; tc = prof[i] >= 0 ? cOk : cBad; }
+      else if(done[i]) t = "già entrata";
+      else if(ok[i])
+      {
+         int m = (st[i].anom ? 1 : 0) + (st[i].vwOk ? 1 : 0) + (st[i].rsOk ? 1 : 0);
+         t = m == 3 ? "PRONTA a fine ora" : m == 2 ? "quasi (2 su 3)" : "in attesa (" + IntegerToString(m) + " su 3)";
+         tc = m == 3 ? cOk : m == 2 ? cWarn : cDim;
+      }
+      Cell(id + "5", X[5], y, t, tc);
+   }
+   int yEnd = 116 + MathMax(shown, 1) * 20;
+   if(n == 0) Cell("none", 22, 116, "Nessuna coppia passa il filtro adesso", cDim); else ObjectDelete(0, PFX + "none");
+   Cell("foot", 22, yEnd + 4, "Candela in corso: l'entrata si decide solo alla chiusura H1.", cDim, 8);
+   PanelBack(yEnd + 4);
+   ChartRedraw(0);
 }
 
 void OnTimer()
@@ -253,20 +375,60 @@ bool EnteredThisWeek(string s, datetime weekStart)
    return false;
 }
 
-double LotsFor(string s, double slDist)
+// lotti per la dimensione scelta; 0 = non si può rispettare il rischio
+double LotsFor(string s, int dir, double price, double sl)
 {
-   double lots = InpLots;
-   if(InpSizeMode == SIZE_RISK)
-   {
-      double tv = SymbolInfoDouble(s, SYMBOL_TRADE_TICK_VALUE), ts = SymbolInfoDouble(s, SYMBOL_TRADE_TICK_SIZE);
-      double lossPerLot = slDist / ts * tv;
-      if(lossPerLot <= 0) return 0;
-      lots = AccountInfoDouble(ACCOUNT_BALANCE) * InpRiskPct / 100.0 / lossPerLot;
-   }
    double step = SymbolInfoDouble(s, SYMBOL_VOLUME_STEP), mn = SymbolInfoDouble(s, SYMBOL_VOLUME_MIN), mx = SymbolInfoDouble(s, SYMBOL_VOLUME_MAX);
-   lots = MathFloor(lots / step) * step;
-   if(InpSizeMode == SIZE_RISK && lots < mn) return 0;       // il lotto minimo supererebbe il rischio scelto
+   double lots = InpLots;
+   if(step <= 0) return 0;
+   if(InpSizeMode != SIZE_LOTS)
+   {
+      double risk = InpSizeMode == SIZE_MONEY ? InpRiskMoney : AccountInfoDouble(ACCOUNT_BALANCE) * InpRiskPct / 100.0, loss = 0;
+      if(!OrderCalcProfit(dir > 0 ? ORDER_TYPE_BUY : ORDER_TYPE_SELL, s, 1.0, price, sl, loss) || loss >= 0) return 0;
+      lots = risk / -loss;                                   // perdita di 1 lotto allo stop, già nella valuta del conto
+   }
+   lots = NormalizeDouble(MathFloor(lots / step + 1e-9) * step, 8);
+   if(InpSizeMode != SIZE_LOTS && lots < mn) return 0;       // il lotto minimo supererebbe il rischio scelto
    return MathMax(mn, MathMin(mx, lots));
+}
+
+struct Stato
+{
+   double   atr, rsi, vwap, close, move;   // move: movimento contro la macro, in ATR
+   bool     anom, vwOk, rsOk;
+   datetime weekStart;
+};
+
+// condizioni calcolate sui dati di MT5. start = 1: solo candele chiuse (decisioni); 0: anche quella in corso (pannello)
+bool Evaluate(int i, int start, Stato &o)
+{
+   string s = SYM[i]; int dir = BIAS[i];
+   MqlRates r[];
+   ArraySetAsSeries(r, false);
+   int n = CopyRates(s, PERIOD_H1, start, 24 * 21, r);
+   if(n < 50) return false;
+   double atr[1], rsi[1];
+   if(CopyBuffer(hAtr[i], 0, 1, 1, atr) != 1 || CopyBuffer(hRsi[i], 0, start, 1, rsi) != 1 || atr[0] <= 0) return false;
+   long wNow = WeekId(r[n - 1].time);
+   double pv = 0, vol = 0, prevVol = 0, lo = 0, hi = 0;
+   o.move = 0; o.weekStart = 0;
+   for(int k = 0; k < n; k++)
+   {
+      long w = WeekId(r[k].time);
+      if(w < wNow - 1) continue;
+      double v = (double)MathMax(r[k].tick_volume, 1);
+      pv += (r[k].high + r[k].low + r[k].close) / 3.0 * v; vol += v;
+      if(w == wNow - 1) { prevVol += v; continue; }
+      if(o.weekStart == 0) { o.weekStart = r[k].time; lo = r[k].low; hi = r[k].high; }
+      lo = MathMin(lo, r[k].low); hi = MathMax(hi, r[k].high);
+      o.move = MathMax(o.move, (dir < 0 ? r[k].high - lo : hi - r[k].low) / atr[0]);
+   }
+   if(prevVol == 0 || o.weekStart == 0) return false;
+   o.atr = atr[0]; o.rsi = rsi[0]; o.vwap = pv / vol; o.close = r[n - 1].close;
+   o.anom = o.move >= 1.0;
+   o.vwOk = dir < 0 ? o.close > o.vwap : o.close < o.vwap;
+   o.rsOk = dir < 0 ? o.rsi >= InpRsiShort : o.rsi <= InpRsiLong;
+   return true;
 }
 
 void Check(int i)
@@ -274,49 +436,23 @@ void Check(int i)
    string s = SYM[i]; int dir = BIAS[i];
    datetime cur = iTime(s, PERIOD_H1, 0);
    if(cur == 0 || cur == lastBar[i]) return;                 // aspetta una nuova candela H1
-   MqlRates r[];
-   ArraySetAsSeries(r, false);
-   int n = CopyRates(s, PERIOD_H1, 1, 24 * 21, r);           // ultime 3 settimane di candele H1 CHIUSE
-   if(n < 50) return;
-   double atr[1], rsi[1];
-   if(CopyBuffer(hAtr[i], 0, 1, 1, atr) != 1 || CopyBuffer(hRsi[i], 0, 1, 1, rsi) != 1) return;
+   Stato c;
+   if(!Evaluate(i, 1, c)) return;
    lastBar[i] = cur;
-
-   long wNow = WeekId(r[n - 1].time);
-   double pPV = 0, pV = 0, cPV = 0, cV = 0, wLow = 0, wHigh = 0;
-   bool anom = false; datetime weekStart = 0; bool started = false;
-   for(int k = 0; k < n; k++)
-   {
-      long w = WeekId(r[k].time);
-      double v = (double)MathMax(r[k].tick_volume, 1), tp = (r[k].high + r[k].low + r[k].close) / 3.0;
-      if(w == wNow - 1) { pPV += tp * v; pV += v; }
-      else if(w == wNow)
-      {
-         if(!started) { started = true; weekStart = r[k].time; wLow = r[k].low; wHigh = r[k].high; }
-         cPV += tp * v; cV += v;
-         wLow = MathMin(wLow, r[k].low); wHigh = MathMax(wHigh, r[k].high);
-         if(dir < 0 && r[k].high - wLow >= atr[0]) anom = true;
-         if(dir > 0 && wHigh - r[k].low >= atr[0]) anom = true;
-      }
-   }
-   if(pV == 0 || !started) return;
-   double vwap = (pPV + cPV) / (pV + cV), close = r[n - 1].close;
-   bool vwOk = dir < 0 ? close > vwap : close < vwap;
-   bool rsOk = dir < 0 ? rsi[0] >= InpRsiShort : rsi[0] <= InpRsiLong;
-   PrintFormat("%s %s · ATR %.1f pips · anomalia %s · VWAP %s · RSI %.1f %s", s, dir > 0 ? "LONG" : "SHORT", atr[0] / PipOf(s),
-               anom ? "sì" : "no", vwOk ? "sì" : "no", rsi[0], rsOk ? "sì" : "no");
-   if(!(anom && vwOk && rsOk)) return;
-   if(HasPosition(s) || EnteredThisWeek(s, weekStart)) return;
+   PrintFormat("%s %s · ATR %.1f pips · anomalia %s · VWAP %s · RSI %.1f %s", s, dir > 0 ? "LONG" : "SHORT", c.atr / PipOf(s),
+               c.anom ? "sì" : "no", c.vwOk ? "sì" : "no", c.rsi, c.rsOk ? "sì" : "no");
+   if(!(c.anom && c.vwOk && c.rsOk)) return;
+   if(HasPosition(s) || EnteredThisWeek(s, c.weekStart)) return;
    if(InpMaxOpen > 0 && OpenCount() >= InpMaxOpen) { Print(s, ": segnale saltato, limite di operazioni aperte raggiunto"); return; }
 
    double pip = PipOf(s);
    double ask = SymbolInfoDouble(s, SYMBOL_ASK), bid = SymbolInfoDouble(s, SYMBOL_BID);
    int dg = (int)SymbolInfoInteger(s, SYMBOL_DIGITS);
-   double dist = atr[0] + InpSpread * pip;
+   double dist = c.atr + InpSpread * pip;
    double price = dir > 0 ? ask : bid;
    double sl = NormalizeDouble(price - dir * dist, dg), tp = NormalizeDouble(price + dir * dist * InpRR, dg);
-   double lots = LotsFor(s, dist);
-   if(lots <= 0) { Print(s, ": segnale saltato, il lotto minimo supera il rischio scelto"); return; }
+   double lots = LotsFor(s, dir, price, sl);
+   if(lots <= 0) { Print(s, ": segnale saltato, non posso rispettare il rischio scelto (lotto minimo troppo grande o prezzo non disponibile)"); return; }
    trade.SetTypeFillingBySymbol(s);
    bool ok = dir > 0 ? trade.Buy(lots, s, 0, sl, tp, "Strategia Dani") : trade.Sell(lots, s, 0, sl, tp, "Strategia Dani");
    ok = ok && (trade.ResultRetcode() == TRADE_RETCODE_DONE || trade.ResultRetcode() == TRADE_RETCODE_PLACED);
