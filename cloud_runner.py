@@ -404,6 +404,20 @@ def mt5_trade(events):
 
 # ---------------------------------------------------------------------------
 
+def write_lines(name, rows):
+    path = os.path.join(DATA_DIR, name)
+    with open(path + ".tmp", "w", encoding="ascii", newline="\n") as f:
+        f.write("\n".join(rows) + "\n")
+    os.replace(path + ".tmp", path)
+
+
+def save_ea_signals_33(data, state):
+    """File per l'EA 3/3 di MT5: le operazioni simulate aperte, con direzione e ora di entrata (UTC)."""
+    epoch = lambda s: int(datetime.fromisoformat(s).timestamp())
+    rows = [f"{p}={t['dir']},{epoch(t['entryAt'])}" for p, t in sorted(((state.get("trades") or {}).get("open") or {}).items())]
+    write_lines("ea_signals_33.txt", ["version=33-1", f"updated={epoch(data['sentiment']['generated_at'])}"] + rows + ["end=1"])
+
+
 def save_ea_signals(data, pairs):
     """File per l'EA di MT5: coppie e direzione della Strategia Dani (tutto il resto lo calcola MT5).
     "updated" è l'ora vera dei retail: se la fonte si ferma, l'EA vede dati vecchi e non apre."""
@@ -411,10 +425,7 @@ def save_ea_signals(data, pairs):
     if datetime.now(timezone.utc).timestamp() - ts("macro") > 86400:
         pairs = {}                                              # macro ferma da più di un giorno
     rows = ["version=1", f"updated={int(ts('sentiment'))}"] + [f"{p}={d}" for p, d in sorted(pairs.items())] + ["end=1"]
-    path = os.path.join(DATA_DIR, "ea_signals.txt")
-    with open(path + ".tmp", "w", encoding="ascii", newline="\n") as f:
-        f.write("\n".join(rows) + "\n")
-    os.replace(path + ".tmp", path)
+    write_lines("ea_signals.txt", rows)
 
 
 def main():
@@ -442,6 +453,10 @@ def main():
     events = update_signals(state, data)
     state["updated_at"] = now_iso()
     state["source_errors"] = errors
+    try:
+        save_ea_signals_33(data, state)
+    except Exception as e:  # noqa: BLE001
+        print(f"ERR  segnali 3/3 per MT5: {e}")
     try:
         dani_filter = strategy_dani.filters({c: cur_score(data, c) for c in macro_fetcher.CURRENCIES}, (data.get("sentiment") or {}).get("pairs") or {})
         save_ea_signals(data, dani_filter)
