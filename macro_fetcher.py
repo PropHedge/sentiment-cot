@@ -31,6 +31,7 @@ from datetime import datetime, timedelta, timezone
 
 import requests
 
+import auto_cards
 import bank_reports
 import calendar_actuals
 
@@ -285,20 +286,35 @@ def build_macro_block(previous_macro=None):
     prev_cur = previous_macro.get("currencies", {}) or {}
     if not calendar and "calendar" in errors:
         calendar = previous_macro.get("calendar", []) or []
-    releases, days = previous_macro.get("releases", []), previous_macro.get("release_days", [])
+    actuals = previous_macro.get("actuals") or {}
     try:
-        releases, days = calendar_actuals.update(calendar, previous_macro)
+        actuals = calendar_actuals.update(calendar, previous_macro)
+        err = actuals.pop("error", None)
+        if err and not actuals.get("releases"):       # un giro a vuoto è normale: si riprova al prossimo
+            errors["actuals"] = err
     except Exception as e:  # noqa: BLE001
         errors["actuals"] = str(e)
+    releases, decisions = actuals.get("releases", []), actuals.get("decisions", {})
     reports = previous_macro.get("reports") or {}
     try:
         reports = bank_reports.update(reports)
     except Exception as e:  # noqa: BLE001
         errors["reports"] = str(e)
+    banks = reports.get("banks") or {}
+    for c in ("AUD", "NZD", "CAD"):                   # siti non leggibili: la decisione arriva dal calendario
+        row = auto_cards.decision_row(c, decisions.get(c))
+        if c in banks and row and row["date"] >= (banks[c].get("date") or ""):
+            banks[c].update(row)
+    risk = previous_macro.get("risk") or {}
+    try:
+        risk = auto_cards.risk_env()
+    except Exception as e:  # noqa: BLE001
+        errors["risk"] = str(e)
     currencies = {}
     for c in CURRENCIES:
         old = prev_cur.get(c, {}) or {}
         p, y, i = policy.get(c) or old.get("policy"), y2.get(c) or old.get("y2"), cpi.get(c) or old.get("cpi")
+        p = auto_cards.apply_decision(c, p, decisions.get(c))
         currencies[c] = {
             "policy": p,
             "y2": y,
@@ -307,12 +323,18 @@ def build_macro_block(previous_macro=None):
             # solo informativo: NON entra nel punteggio macro
             "surprises": calendar_actuals.surprise_index(releases, c),
         }
+    for c in CURRENCIES:
+        try:
+            currencies[c]["card"] = auto_cards.build(c, currencies[c], banks.get(c) or {}, decisions.get(c), releases, calendar, risk)
+        except Exception as e:  # noqa: BLE001
+            errors["scheda " + c] = str(e)
+            currencies[c]["card"] = (prev_cur.get(c) or {}).get("card") or {}
     return {
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "currencies": currencies,
         "calendar": calendar,
-        "releases": releases,
-        "release_days": days,
+        "actuals": actuals,
+        "risk": risk,
         "reports": reports,
         "errors": errors,
     }

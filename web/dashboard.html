@@ -601,6 +601,9 @@
   .rep-bar span{ position:absolute; top:-5px; width:6px; height:22px; border-radius:3px; background:var(--text); transform:translateX(-50%); }
   .rep-bar span.old{ opacity:.4; }
   .rep-src a{ color:#8fb7ef; text-decoration:none; border-bottom:1px solid rgba(143,183,239,0.3); }
+  #tab-schede textarea.sc-auto{ min-height:62px; resize:vertical; }
+  .sc-src{ margin-left:8px; font-size:10px; font-weight:600; padding:1px 7px; border-radius:999px; background:rgba(var(--tint),0.07); color:var(--faint); cursor:help; }
+  .sc-src.mine{ background:rgba(143,183,239,0.18); color:#8fb7ef; }
   .rep-ends{ display:flex; justify-content:space-between; font-size:11px; font-weight:700; }
   .rep-chg{ display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:12px; }
   @media (max-width: 760px){ .rep-grid, .rep-chg{ grid-template-columns:1fr; } }
@@ -874,35 +877,35 @@
   <section id="tab-schede">
     <div class="panel">
       <h2>Scheda analitica — <select class="pair-select" id="scheda-cur"></select></h2>
-      <div class="sub">Appendice B del libro. I dati di mercato (tasso ufficiale, 2Y, inflazione, calendario) e i tre punteggi si aggiornano da soli; i campi di testo sono per le tue note dai report della banca.</div>
+      <div class="sub">Appendice B del libro. I dati di mercato (tasso ufficiale, 2Y, inflazione, calendario) i report, i punteggi e tutti i campi qui sotto si aggiornano da soli. Se scrivi un valore tuo, ha la precedenza finché non lo svuoti.</div>
       <div id="scheda-info"></div>
       <h3 class="sec">Dati automatici</h3>
       <div id="scheda-auto"></div>
 
       <h3 class="sec">1 · Banca centrale</h3>
-      <div class="fld" style="margin-bottom:12px;"><label>«La banca vuole vedere...» (la frase del weekend)</label><input data-sc="wants" placeholder="es. il core PCE scendere ancora prima di tagliare di nuovo"></div>
+      <div class="fld" style="margin-bottom:12px;"><label>«La banca vuole vedere...» (la frase del weekend)</label><textarea class="sc-auto" data-sc="wants" placeholder="es. il core PCE scendere ancora prima di tagliare di nuovo"></textarea></div>
       <div class="grid3">
         <div class="fld"><label>Ultimo tasso</label><input data-sc="rate"></div>
         <div class="fld"><label>Ultimo voto</label><input data-sc="vote" placeholder="es. 7-2"></div>
         <div class="fld"><label>Prossima riunione</label><input data-sc="nextMeeting" type="date"></div>
-        <div class="fld"><label>Inflazione prevista</label><input data-sc="inflProj"></div>
-        <div class="fld"><label>Crescita prevista</label><input data-sc="growthProj"></div>
-        <div class="fld"><label>Condizioni per la prossima mossa</label><input data-sc="conditions"></div>
+        <div class="fld"><label>Inflazione prevista</label><textarea class="sc-auto" data-sc="inflProj"></textarea></div>
+        <div class="fld"><label>Crescita prevista</label><textarea class="sc-auto" data-sc="growthProj"></textarea></div>
+        <div class="fld"><label>Condizioni per la prossima mossa</label><textarea class="sc-auto" data-sc="conditions"></textarea></div>
       </div>
 
       <h3 class="sec">2 · Dati (precedente · atteso · effettivo)</h3>
       <div class="grid3">
-        <div class="fld"><label>Ultimo CPI</label><input data-sc="cpi" placeholder="prec · att · eff"></div>
-        <div class="fld"><label>Lavoro</label><input data-sc="labour" placeholder="prec · att · eff"></div>
-        <div class="fld"><label>PIL / PMI</label><input data-sc="growth"></div>
-        <div class="fld"><label>Revisioni</label><input data-sc="revisions"></div>
-        <div class="fld"><label>Il dato che pesa di più</label><input data-sc="keyData"></div>
+        <div class="fld"><label>Ultimo CPI</label><textarea class="sc-auto" data-sc="cpi" placeholder="prec · att · eff"></textarea></div>
+        <div class="fld"><label>Lavoro</label><textarea class="sc-auto" data-sc="labour" placeholder="prec · att · eff"></textarea></div>
+        <div class="fld"><label>PIL / PMI</label><textarea class="sc-auto" data-sc="growth"></textarea></div>
+        <div class="fld"><label>Revisioni</label><textarea class="sc-auto" data-sc="revisions"></textarea></div>
+        <div class="fld"><label>Il dato che pesa di più</label><textarea class="sc-auto" data-sc="keyData"></textarea></div>
         <div class="fld"><label>Risk-on / risk-off</label><select data-sc="riskEnv"><option value="">—</option><option>Risk-on</option><option>Neutro</option><option>Risk-off</option></select></div>
       </div>
 
       <h3 class="sec">3 · Mercato</h3>
       <div class="grid3">
-        <div class="fld"><label>Prossima decisione prezzata</label><input data-sc="priced" placeholder="es. 70% taglio 25bp"></div>
+        <div class="fld"><label>Prossima decisione prezzata</label><textarea class="sc-auto" data-sc="priced" placeholder="es. 70% taglio 25bp"></textarea></div>
       </div>
 
       <h3 class="sec">4 · Punteggio (alimenta il bias) — "Auto" usa i dati scaricati</h3>
@@ -2394,6 +2397,17 @@ function renderThesis(){
   document.getElementById('bias-checklist').innerHTML = BIAS_CHECKS.map((t,i)=>`<label><input type="checkbox" data-bc="${i}"${chk[i]?' checked':''}> ${t}</label>`).join('');
 }
 
+// Schede: ogni campo si compila da solo (macro.currencies[c].card); quello che scrivi tu ha la precedenza
+function cardOf(c){ return autoMacro(c)?.card || {}; }
+function markScheda(el, auto){
+  const lab = el.closest('.fld')?.querySelector('label'); if(!lab || el.dataset.num || el.dataset.sc === 'notes') return;
+  let b = lab.querySelector('.sc-src');
+  if(!b){ b = document.createElement('span'); b.className = 'sc-src'; lab.appendChild(b); }
+  const mine = el.value !== '' && el.value !== (auto || '');
+  b.textContent = mine ? 'tuo' : 'auto'; b.classList.toggle('mine', mine);
+  b.title = mine ? 'Scritto da te. Svuota il campo e salva per tornare al valore automatico: ' + (auto || '—') : 'Compilato e aggiornato da solo';
+  el.title = el.value;
+}
 function renderSchedaForm(){
   const c = document.getElementById('scheda-cur').value;
   const i = CUR_INFO[c], d = curData(c);
@@ -2404,9 +2418,11 @@ function renderSchedaForm(){
     <div class="risk-box"><span class="stat-label" style="color:var(--sell)">Rischio nascosto</span>${i.risk}</div>`;
   document.querySelectorAll('#tab-schede [data-sc]').forEach(el=>{
     const v = d[el.dataset.sc];
-    el.value = (v==null || v==='') ? (el.dataset.num ? 'auto' : '') : v;
+    const auto = cardOf(c)[el.dataset.sc] || '';
+    el.value = (v==null || v==='') ? (el.dataset.num ? 'auto' : auto) : v;
+    markScheda(el, auto); el.oninput = ()=>markScheda(el, auto);
   });
-  document.getElementById('scheda-save-note').textContent = d.updated ? 'Ultimo salvataggio: ' + fmtTime(d.updated) : 'Note mai salvate';
+  document.getElementById('scheda-save-note').textContent = d.updated ? 'Ultimo salvataggio: ' + fmtTime(d.updated) : 'Compilata in automatico: non devi salvare niente';
   renderSchedaAuto(c);
 }
 
@@ -2433,7 +2449,7 @@ function actualCell(e){
 function surpriseBox(c){
   const x = autoMacro(c)?.surprises;
   if(!x) return '';
-  const rel = (COT_DATA?.macro?.releases || []).filter(r=>r.cur===c).slice(-6).reverse();
+  const rel = (COT_DATA?.macro?.actuals?.releases || []).filter(r=>r.cur===c && r.s!=null).slice(-6).reverse();
   return `<div class="info-box"><span class="stat-label">Sorprese · ultimi 45 giorni</span>${x.index==null ? `<span class="dim">Solo ${x.n} pubblicazioni con consenso: troppo poche per un indice.</span>`
     : `<span class="stat-big ${cls(x.score)}">${fmtSigned(x.index,2)}</span><span class="dim">${x.score>0?'dati sopra le attese':x.score<0?'dati sotto le attese':'dati misti o in linea'} · ${x.n} pubblicazioni · da −1 a +1 · informativo, non entra nel punteggio</span>`}
     ${rel.length?`<div style="margin-top:8px">${rel.map(r=>`<div><span class="dim">${fmtDateOnly(r.t.slice(0,10))}</span> ${escTxt(r.name)}: <b class="${cls(r.s)}">${escTxt(r.a)}</b> <span class="dim">vs ${escTxt(r.f)} atteso</span></div>`).join('')}</div>`:''}</div>`;
@@ -2446,7 +2462,7 @@ function reportBox(c){
   const dec = {rialzo:'▲ Rialzo', taglio:'▼ Taglio', pausa:'= Pausa'}[r.decision] || 'Decisione non riconosciuta';
   const head = `<h3 class="sec">Report della banca centrale</h3>`;
   if(r.status === 'link') return head + `<div class="info-box">Il sito di questa banca non permette la lettura automatica: ${lk(r.link,'apri le decisioni ufficiali ↗')} e compila i campi qui sotto.</div>`;
-  if(r.status === 'breve') return head + `<div class="info-box"><b>${dec}</b> · ${fmtDateOnly(r.date)}<br><span class="dim">Di questa banca si può leggere in automatico solo la decisione, non il testo.</span> ${lk(r.url,'Apri il comunicato ↗')}</div>`;
+  if(r.status === 'breve') return head + `<div class="info-box"><div class="rep-h"><i>1</i>Decisione</div><b>${dec}</b> · ${fmtDateOnly(r.date)}${r.rate!=null?` · tasso <b>${r.rate.toFixed(2)}%</b>${r.previous!=null&&r.previous!==r.rate?` (prima ${r.previous.toFixed(2)}%)`:''}`:''}${r.consensus!=null?`<br>Atteso ${r.consensus.toFixed(2)}%: <b>${escTxt(r.surprise)}</b>`:''}<br><span class="dim">Il sito di questa banca non permette la lettura automatica del testo: diagnosi, voto e tono non sono disponibili.</span> ${lk(r.url||r.link,'Apri il sito ufficiale ↗')}</div>`;
   const v = r.vote || {}, none = t=>`<span class="dim">${t}</span>`;
   const dots = v.for ? `<span class="rep-dots">${'<span></span>'.repeat(v.for)}${'<span class="no"></span>'.repeat(v.against)}</span>` : '';
   const fc = r.forecasts || [];
@@ -2457,7 +2473,7 @@ function reportBox(c){
   const rel = diff==null ? '' : Math.abs(diff) < 0.25 ? 'simile al precedente' : diff > 0 ? '▶ relativamente hawkish' : '◀ relativamente dovish';
   const ch = r.changed || {};
   return head + `
-    <div class="sub rep-src" style="margin-bottom:10px">Comunicato del ${fmtDateOnly(r.date)} · ${lk(r.url,'originale ↗')}${r.prev?` · confrontato con ${lk(r.prev.url, fmtDateOnly(r.prev.date)+' ↗')}`:''}. Estratto con regole sul testo, frasi in lingua originale: per decidere leggi l'originale.</div>
+    <div class="sub rep-src" style="margin-bottom:10px">Comunicato del ${fmtDateOnly(r.date)} · ${lk(r.url,'originale ↗')}${r.prev?` · confrontato con ${lk(r.prev.url, fmtDateOnly(r.prev.date)+' ↗')}`:''}. Estratto con regole sul testo, frasi in lingua originale: per decidere leggi l'originale.${r.note?' Qui '+escTxt(r.note)+'.':''}</div>
     <div class="rep-grid">
       <div class="info-box"><div class="rep-h"><i>1</i>Decisione e voto</div><b>${dec}</b>${v.text?` · voto <b>${escTxt(v.text)}</b>${dots}`:''}${v.dissent?`<br>Chi ha votato contro voleva <b>${escTxt(v.dissent)}</b>.`:''}${v.note?`<br>${none(escTxt(v.note))}`:''}</div>
       <div class="info-box"><div class="rep-h"><i>2</i>Diagnosi dell'economia</div>${(r.diagnosis||[]).length?`<div class="rep-chips">${r.diagnosis.map(x=>`<span title="${escTxt(x.quote)}">${escTxt(x.theme)} · ${x.n}</span>`).join('')}</div><div class="rep-q">“${escTxt(r.diagnosis[0].quote)}”</div>`:none('Questo comunicato non descrive l\'economia: guarda il report completo.')}</div>
@@ -2513,8 +2529,8 @@ function renderSchedeOverview(){
       <td>${pc(r.c,'tone')}</td><td>${pc(r.c,'surprise')}</td><td>${pc(r.c,'repricing')}</td>
       <td>${m.policy?m.policy.rate.toFixed(2)+'%':'—'}</td>
       <td>${m.y2?m.y2.value.toFixed(2)+'%':'—'}${y2Change(r.c)!=null?` <span class="${cls(y2Change(r.c))}">(${fmtSigned(y2Change(r.c)*100)}bp)</span>`:''}</td>
-      <td>${m.cpi?m.cpi.latest.toFixed(1)+'%':'—'}</td>
-      <td class="txt">${r.d.wants ? r.d.wants.replace(/</g,'&lt;') : '<span class="dim">—</span>'}</td></tr>`; }).join('') +
+      <td>${m.card?.cpiNow!=null?(+m.card.cpiNow).toFixed(1)+'%':m.cpi?m.cpi.latest.toFixed(1)+'%':'—'}</td>
+      <td class="txt">${escTxt(r.d.wants || cardOf(r.c).wants || '—')}</td></tr>`; }).join('') +
     '</tbody></table></div><div class="dim" style="font-size:12px;margin-top:10px;">* = valore impostato a mano. ' + (COT_DATA?.macro?.generated_at ? 'Dati macro aggiornati: ' + fmtTime(COT_DATA.macro.generated_at) : '') + '</div>';
   box.querySelectorAll('tr.clk').forEach(tr=>tr.addEventListener('click', ()=>{
     document.getElementById('scheda-cur').value = tr.dataset.cur; renderSchedaForm();
@@ -2772,10 +2788,13 @@ function initMethodUi(){
 
   document.getElementById('scheda-save').addEventListener('click', async ()=>{
     const c = curSel.value, d = curData(c);
-    document.querySelectorAll('#tab-schede [data-sc]').forEach(el=>{ d[el.dataset.sc] = el.value; });
+    document.querySelectorAll('#tab-schede [data-sc]').forEach(el=>{
+      // si salva solo ciò che hai cambiato: il resto continua ad aggiornarsi da solo
+      d[el.dataset.sc] = !el.dataset.num && el.value === (cardOf(c)[el.dataset.sc] || '') ? '' : el.value;
+    });
     d.updated = new Date().toISOString();
     await saveMacro(document.getElementById('scheda-save-note'));
-    renderSchedeOverview(); renderBiasRanking(); renderThesis();
+    renderSchedaForm(); renderSchedeOverview(); renderBiasRanking(); renderThesis();
   });
 
   document.getElementById('bias-save').addEventListener('click', async ()=>{

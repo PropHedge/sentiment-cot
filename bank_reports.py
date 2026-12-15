@@ -18,7 +18,7 @@ import requests
 
 HEADERS = {"User-Agent": "Mozilla/5.0"}
 RECHECK_MIN = 55
-VERSION = 1
+VERSION = 2
 LINKS = {
     "USD": "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm",
     "EUR": "https://www.ecb.europa.eu/press/govcdec/mopo/html/index.en.html",
@@ -251,6 +251,39 @@ def forecasts_pair(texts):
     return [{"name": k[0], "year": k[1], "prev": prev.get(k), "now": v} for k, v in now.items()], found[0][0]
 
 
+def forecasts_boe():
+    x = next(x for x in feed("https://www.bankofengland.co.uk/rss/publications") if re.match(r"Monetary Policy Report - ", x["title"]))
+    t = to_text(_html(x["url"]))
+    t = t[re.search(r"Summary of outputs of the central projection", t).start():]
+    years = re.findall(r"(20\d\d) Q4", t[:400])
+    t = re.split(r"\n ?(?:Adverse|Weaker|Alternative|\w+ \w+ scenario)", t[t.index("Central projection \n"):] if "Central projection \n" in t else t)[0]
+    out = []
+    for name, rx in (("PIL", r"GDP"), ("Disoccupazione", r"Unemployment rate"), ("Inflazione", r"CPI inflation"), ("Tassi", r"Bank Rate")):
+        m = re.search(rf"\n ?{rx} ?(?:\( ?\w ?\))? ?\n((?: ?-?\d+\.\d+(?: \(-?\d+\.\d+\))? ?\n?)+)", t)
+        if m:
+            for y, (now, prev) in list(zip(years, re.findall(r"(-?\d+\.\d+)(?: \((-?\d+\.\d+)\))?", m.group(1))))[:2]:
+                out.append({"name": name, "year": y, "prev": prev or None, "now": now})
+    d = datetime.strptime(re.search(r"Report - (\w+ \d{4})", x["title"]).group(1), "%B %Y").date().isoformat()
+    return out, d
+
+
+def outlook_boj():
+    """Rapporto trimestrale della BoJ: previsioni (mediane) e sintesi del testo."""
+    import pypdf
+    u = re.search(r'href="([^"]+gor\d+b\.pdf)"', _html("https://www.boj.or.jp/en/mopo/outlook/index.htm")).group(1)
+    pages = [p.extract_text() or "" for p in pypdf.PdfReader(io.BytesIO(_get("https://www.boj.or.jp" + u).content)).pages]
+    out = []
+    page = next(p for p in pages if "Forecasts of the Majority" in p)
+    med = r"[^\[\n]*\[([+-]?\d+\.\d+)\][^\[\n]*\[([+-]?\d+\.\d+)\][^\[\n]*\[([+-]?\d+\.\d+)\]"
+    for m in list(re.finditer(r"Fiscal (20\d\d)" + med + r"\s*Forecasts made in \w+ 20\d\d" + med, page))[:2]:
+        g = [x.lstrip("+") for x in m.groups()[1:]]
+        for k, name in enumerate(("PIL", "Inflazione", "Inflazione core")):
+            out.append({"name": name, "year": m.group(1), "prev": g[3 + k], "now": g[k]})
+    ym = re.search(r"gor(\d{4})b", u).group(1)
+    text = re.sub(r"\s+", " ", next(p for p in pages if "The Bank's View" in p and "Summary" in p)).replace("\u26ab", "")
+    return out, f"20{ym[:2]}-{ym[2:]}-01", text
+
+
 # ---------------------------------------------------------------- 4. condizioni e tono
 COND = re.compile(r"data-dependent|meeting-by-meeting|pre-set path|pre-committing|will (?:continue to )?(?:closely )?(?:monitor|assess|adjust|raise|deliver|conduct)|closely monitoring|will not hesitate|will depend|continue to raise|if (?:the )?(?:outlook|inflation|demand|wages|economic)|as necessary|if necessary", re.I)
 HAWK = re.compile(r"upside risks?|risks? to the upside|to the upside|second-round|persisten|(?:inflation|prices?|pressures?)[^.;,]{0,60}\b(?:elevated|risen|rise|rising|increased?|above|well above|higher|upward)|\b(?:raise|tighter|tighten\w*|restrictive|further increases?)\b|\b(?:strong|robust|resilien\w+|solid|stronger)\b|will not hesitate|revised up|upward revision", re.I)
@@ -283,6 +316,41 @@ def changed(new, old):
     return {"new": [s for s in new if far(s, old)][:1], "old": [s for s in old if far(s, new)][:1]}
 
 
+# ---------------------------------------------------------------- prossime riunioni
+MONTHS = {m: i + 1 for i, m in enumerate("jan feb mar apr may jun jul aug sep oct nov dec".split())}
+# Siti non leggibili in automatico. CAD: calendario ufficiale BoC. NZD: RBNZ. AUD: date riportate da più fonti, non lette dal sito RBA.
+FIXED = {
+    "CAD": ["2027-01-27", "2027-03-03", "2027-04-28", "2027-06-02", "2027-07-21", "2027-09-08", "2027-10-27", "2027-12-08"],
+    "NZD": ["2027-02-10", "2027-03-17", "2027-05-05", "2027-06-16", "2027-08-04", "2027-09-15", "2027-10-27", "2027-12-08"],
+    "AUD": ["2027-02-09", "2027-03-23", "2027-05-04", "2027-06-22", "2027-08-10", "2027-09-28", "2027-11-02", "2027-12-14"],
+}
+
+
+def meetings(cur):
+    iso = lambda y, m, d: f"{int(y):04d}-{MONTHS[m[:3].lower()]:02d}-{int(d):02d}"  # noqa: E731
+    out = list(FIXED.get(cur, []))
+    if cur == "USD":
+        t = to_text(_html(LINKS["USD"]))
+        for y, block in re.findall(r"(20\d\d) FOMC Meetings(.*?)(?=20\d\d FOMC Meetings|$)", t, re.S):
+            for m, d in re.findall(r"\n ?([A-Z][a-z]+)(?:/[A-Z][a-z]+)? ?\n ?\d+-(\d+)\*?", block):
+                if m[:3].lower() in MONTHS:
+                    out.append(iso(y, m, d))
+    elif cur == "EUR":
+        t = to_text(_html("https://www.ecb.europa.eu/press/calendars/mgcgc/html/index.en.html"))
+        out += [f"{y}-{m}-{d}" for d, m, y in re.findall(r"(\d\d)/(\d\d)/(20\d\d)\s+Governing Council of the ECB: monetary policy meeting[^\n]*Day 2", t)]
+    elif cur == "GBP":
+        t = to_text(_html("https://www.bankofengland.co.uk/monetary-policy/upcoming-mpc-dates"))
+        for y, block in re.findall(r"(20\d\d) (?:confirmed|provisional) dates(.*?)(?=20\d\d (?:confirmed|provisional) dates|$)", t, re.S):
+            out += [iso(y, m, d) for d, m in re.findall(r"Thursday (\d+) ([A-Z][a-z]+)", block)]
+    elif cur == "JPY":
+        t = re.sub(r"\s+", " ", to_text(_html("https://www.boj.or.jp/en/mopo/mpmsche_minu/index.htm")))
+        for y, block in re.findall(r"Table : (20\d\d)(.*?)(?=Table : 20\d\d|$)", t):
+            out += [iso(y, m, d) for m, d in re.findall(r"([A-Z][a-z]+)\.? \d+ \(\w+\.\), (\d+) \(\w+\.\)", block)]
+    elif cur == "CHF":
+        out += [iso(y, m, d) for d, m, y in re.findall(r"assessment of (\d+) (\w+) (20\d\d)", _html("https://www.snb.ch/en/services-events/digital-services/event-schedule"))]
+    return sorted(set(out))
+
+
 # ---------------------------------------------------------------- una banca
 def build(cur, docs):
     texts = []
@@ -290,13 +358,21 @@ def build(cur, docs):
         t = load(cur, u)
         if d is None:
             m = re.search(r"meeting ending on (\d+ \w+ \d{4})", t)
-            d = datetime.strptime(m.group(1), "%d %B %Y").date().isoformat()
+            # la BoE annuncia il giorno dopo la fine della riunione
+            d = (datetime.strptime(m.group(1), "%d %B %Y").date() + timedelta(days=1)).isoformat()
         texts.append((d, t))
     (date, t), url = texts[0], docs[0][1]
-    ss = [[s for s in sentences(x) if not NOISE.search(s)] for _, x in texts]
+    full, fc, fdate, note = [x for _, x in texts], [], None, None
+    if cur == "JPY":
+        fc, fdate, view = outlook_boj()
+        if "Japan's economy" not in t:               # a gennaio/aprile/luglio/ottobre l'economia è nell'Outlook Report
+            full[0] = view
+            note = "diagnosi e tono letti dall'Outlook Report pubblicato con la decisione"
+    ss = [[s for s in sentences(x) if not NOISE.search(s)] for x in full]
     act = decision(t, texts[1][1] if len(texts) > 1 else None)
-    fc, fdate = [], None
-    if cur == "USD":
+    if cur == "GBP":
+        fc, fdate = forecasts_boe()
+    elif cur == "USD":
         for d, _ in docs[:2]:                        # proiezioni solo ogni due riunioni
             try:
                 fc, fdate = forecasts_fed(d), d
@@ -309,7 +385,7 @@ def build(cur, docs):
     g = [guidance(x) for x in ss]
     tn = [tone(x) for x in ss]
     return {"date": date, "url": url, "decision": act, "vote": vote(cur, t, act), "diagnosis": diagnosis(ss[0]),
-            "forecasts": fc, "forecasts_date": fdate, "conditions": g[0], "tone": tn[0],
+            "forecasts": fc, "forecasts_date": fdate, "conditions": g[0], "tone": tn[0], "note": note,
             "prev": {"date": texts[1][0], "url": docs[1][1], "decision": decision(texts[1][1]), "tone": tn[1]["v"]} if len(tn) > 1 else None,
             "changed": changed(g[0], g[1]) if len(g) > 1 else None}
 
@@ -342,6 +418,14 @@ def update(previous):
             out["errors"][c] = str(e)[:200]
             if old:
                 row = old
+        row = dict(row)
+        try:                                          # calendario riunioni: basta una volta al giorno
+            same = old.get("meetings") and old.get("meetings_at") == now.date().isoformat()
+            row["meetings"] = old["meetings"] if same else meetings(c)
+        except Exception as e:  # noqa: BLE001
+            out["errors"][c + " riunioni"] = str(e)[:200]
+            row["meetings"] = old.get("meetings") or FIXED.get(c, [])
+        row["meetings_at"] = now.date().isoformat()
         out["banks"][c] = row
     return out
 

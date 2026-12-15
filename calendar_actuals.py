@@ -2,14 +2,23 @@
 """
 calendar_actuals.py
 ===================
-Valori effettivi dei dati macro (calendario pubblico Nasdaq, senza chiave) e
+Valori effettivi dei dati macro e
 indice delle sorprese: effettivo - consenso sugli ultimi 45 giorni.
 
-Nasdaq indica l'orario in UTC-5 fisso e la data del giorno SUCCESSIVO:
-la pubblicazione reale è (data - 1 giorno) all'ora indicata.
+Due fonti pubbliche senza chiave: il feed RSS di Myfxbook per la giornata in corso
+(date affidabili, distingue m/m e a/a) e il calendario Nasdaq per lo storico.
+
+Nasdaq indica l'orario in UTC-5 fisso, ma la data non è affidabile: chiedendo il
+giorno P restituisce a volte P e a volte P-1. Il giorno vero si ricava dai dati
+che escono sempre nello stesso giorno della settimana (aste USA, scorte di
+petrolio, richieste di sussidi...). Ogni tanto risponde anche "nessun dato" per
+giorni che ne hanno: quelli restano da riscaricare, poche richieste per volta.
 """
+import html
+import json
+import os
 import re
-from concurrent.futures import ThreadPoolExecutor
+import time
 from datetime import datetime, timedelta, timezone
 
 import requests
@@ -47,14 +56,33 @@ def _clean(s):
     return (s or "").replace("&nbsp;", "").strip()
 
 
-def fetch_day(day):
-    """day = data reale (UTC-5) di pubblicazione."""
-    r = requests.get(URL, params={"date": (day + timedelta(days=1)).isoformat()}, headers=HEADERS, timeout=25)
+WEEKDAY = [(0, r"^(3|6)-Month Bill Auction"), (1, r"^Redbook$|^API Weekly Crude"), (2, r"^MBA |^Crude Oil Inventories|^Cushing"),
+           (3, r"Initial Jobless Claims|Natural Gas Storage|^(4|8)-Week Bill Auction|^Fed's Balance Sheet"), (4, r"Baker Hughes|^CFTC ")]
+
+
+def real_day(param, rows):
+    """Giorno vero (UTC-5) di una pagina chiesta con date=param: param-1 oppure param."""
+    score = {param - timedelta(days=1): 0.0, param: 0.0}
+    for x in rows:
+        for wd, rx in WEEKDAY:
+            if re.search(rx, _clean(x.get("eventName"))):
+                for d in score:
+                    score[d] += d.weekday() == wd
+    for d in score:
+        if d.weekday() == 5 or (d.weekday() == 6 and len(rows) > 35):      # di sabato non esce niente
+            score[d] -= 5
+    a, b = param - timedelta(days=1), param
+    return b if score[b] > score[a] else a
+
+
+def fetch_param(param):
+    """-> (giorno vero, righe). Solleva ValueError se la fonte risponde a vuoto."""
+    r = requests.get(URL, params={"date": param.isoformat()}, headers=HEADERS, timeout=25)
     r.raise_for_status()
-    out, rows = [], (r.json().get("data") or {}).get("rows") or []
-    if not rows and day.weekday() < 5:
-        # ogni tanto la fonte risponde "nessun dato" per giorni che ne hanno: si riprova al giro dopo
-        raise ValueError(f"nessun dato per {day}")
+    rows = (r.json().get("data") or {}).get("rows") or []
+    if not rows:
+        raise ValueError(f"nessun dato per {param}")
+    day, out = real_day(param, rows), []
     for x in rows:
         cur = COUNTRY.get(x.get("country"))
         if not cur or not re.match(r"\d\d:\d\d$", x.get("gmt") or ""):
@@ -64,6 +92,39 @@ def fetch_day(day):
         out.append({"t": t.astimezone(timezone.utc).isoformat(), "cur": cur, "country": x["country"],
                     "name": _clean(x.get("eventName")), "a": _clean(x.get("actual")),
                     "f": _clean(x.get("consensus")), "p": _clean(x.get("previous"))})
+    return day, out
+
+
+# ---------------------------------------------------------------- Myfxbook: giornata in corso
+RSS = "https://www.myfxbook.com/rss/forex-economic-calendar-events"
+RSS_COUNTRY = dict({k: k for k in COUNTRY if k != "Euro Zone"}, **{"Euro Area": "Euro Zone"})
+FREQ = [(r"\(?3Mo/Yr\)?|3M/YoY", "3m/y"), (r"\bMoM\b", "m/m"), (r"\bYoY\b", "y/y"), (r"\bQoQ\b", "q/q")]
+RENAME = [(r"\bInflation Rate\b", "CPI"), (r"^Non Farm Payrolls$", "Nonfarm Payrolls"), (r"^Average Earnings incl\. Bonus$", "Average Earnings Index +Bonus"),
+          (r"^Average Earnings excl\. Bonus$", "Average Earnings ex Bonus"), (r"^GDP Growth Rate( Annualized)?$", "GDP"), (r"\s+(Flash|Prel|Final|Adv|2nd Est|3rd Est)\b", "")]
+
+
+def fetch_today():
+    r = requests.get(RSS, headers=HEADERS, timeout=25)
+    r.raise_for_status()
+    out = []
+    for x in re.findall(r"<item>(.*?)</item>", r.text, re.S):
+        g = lambda k: html.unescape((re.findall(rf"<{k}>(.*?)</{k}>", x, re.S) or [""])[0]).strip()  # noqa: B023,E731
+        title = g("title")
+        place = next((c for c in RSS_COUNTRY if title.startswith(c + " ")), None)
+        cells = [re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", c)).strip() for c in re.findall(r"<td>(.*?)</td>", g("description"), re.S)]
+        if not place or len(cells) != 5:
+            continue
+        name, k = title[len(place) + 1:], ""
+        for rx, f in FREQ:
+            if re.search(rx, name):
+                name, k = re.sub(rx, "", name).strip(), f
+                break
+        for a, b in RENAME:
+            name = re.sub(a, b, name).strip()
+        t = datetime.strptime(g("pubDate"), "%a, %d %b %Y %H:%M GMT").replace(tzinfo=timezone.utc)
+        country = RSS_COUNTRY[place]
+        out.append({"t": t.isoformat(), "cur": COUNTRY[country], "country": country, "name": name, "k": k, "src": "rss",
+                    "p": cells[2], "f": cells[3], "a": cells[4]})
     return out
 
 
@@ -103,7 +164,8 @@ def match_actual(ev, rows):
     for r in rows:
         if r["cur"] != ev["country"] or num(r["a"]) is None:
             continue
-        if abs((datetime.fromisoformat(r["t"]) - t).total_seconds()) > 1200:
+        gap = abs((datetime.fromisoformat(r["t"]) - t).total_seconds())
+        if min(gap, abs(gap - 86400)) > 1200:
             continue
         side = {"Germany": "de", "France": "fr"}.get(r["country"], "")
         if side != _side(ev["title"]):
@@ -114,15 +176,19 @@ def match_actual(ev, rows):
         sim = len(want & have) / max(1, len(want | have))
         if sim < 0.5:
             continue
-        eq = (f is not None and num(r["f"]) == f) + (p is not None and num(r["p"]) == p)
-        cand.append((eq, sim, r["a"]))
+        freq = next((q for q in ("3m/y", "m/m", "y/y", "q/q") if q in ev["title"]), "")
+        if r.get("src") == "rss" and freq != r["k"] and (freq or r["k"]) and not (freq == "" and _quals(ev["title"]) & {"median", "trimmed"}):
+            continue
+        sure = r.get("src") == "rss" and sim > 0.99 and gap < 1200      # stesso nome, frequenza e ora
+        eq = 2 * sure + (f is not None and num(r["f"]) == f) + (p is not None and num(r["p"]) == p)
+        cand.append((eq, gap < 1200, sim, r["a"]))
     if not cand:
         return ""
     cand.sort(reverse=True)
-    best = [c for c in cand if c[:2] == cand[0][:2]]
-    if cand[0][0] == 0 or len({c[2] for c in best}) > 1:      # nessun valore coincide o m/m e y/y indistinguibili
+    best = [c for c in cand if c[:3] == cand[0][:3]]
+    if cand[0][0] == 0 or len({c[3] for c in best}) > 1:      # nessun valore coincide o m/m e y/y indistinguibili
         return ""
-    return cand[0][2]
+    return cand[0][3]
 
 
 # ---------------------------------------------------------------- indice delle sorprese
@@ -130,20 +196,20 @@ def to_release(r):
     if r["country"] == "France":
         return None
     a, f = num(r["a"]), num(r["f"])
-    if a is None or f is None:
+    if a is None:
         return None
     for fam, rx, w, sense in FAMILIES:
         if re.search(rx, r["name"].lower()):
-            d = round(a - f, 6)
-            return {"t": r["t"], "cur": r["cur"], "name": r["name"], "fam": fam, "w": w, "a": r["a"], "f": r["f"],
-                    "p": r["p"], "s": sense * ((d > 0) - (d < 0))}
+            d = None if f is None else round(a - f, 6)
+            return {"t": r["t"], "cur": r["cur"], "country": r["country"], "name": r["name"], "fam": fam, "w": w, "a": r["a"], "f": r["f"],
+                    "p": r["p"], "k": r.get("k", ""), "src": r.get("src", ""), "s": None if d is None else sense * ((d > 0) - (d < 0))}
     return None
 
 
 def surprise_index(releases, cur):
     groups = {}
     for x in releases:
-        if x["cur"] == cur:
+        if x["cur"] == cur and x["s"] is not None:
             groups.setdefault((x["t"], x["fam"]), []).append(x)
     if len(groups) < MIN_RELEASES:
         return {"index": None, "n": len(groups), "score": None}
@@ -152,37 +218,77 @@ def surprise_index(releases, cur):
     return {"index": round(idx, 2), "n": len(groups), "score": 1 if idx > THRESHOLD else -1 if idx < -THRESHOLD else 0}
 
 
+VERSION = 2
+SEED = os.path.join(os.path.dirname(os.path.abspath(__file__)), "web", "actuals_seed.json")
+BUDGET = 14               # richieste massime per giro: lo storico si riempie un po' alla volta
+MAX_TRIES = 60            # i vuoti possono durare ore; oltre (festivi) si smette
+DECISION = re.compile(r"Interest Rate Decision$|^Deposit Facility Rate$")
+
+
 def update(calendar, previous_macro):
-    """Riempie 'actual' nel calendario e restituisce (releases, giorni_scaricati)."""
+    """Riempie 'actual' nel calendario. Restituisce lo stato {v, releases, days, tries, decisions}."""
+    st = previous_macro.get("actuals") or {}
+    if st.get("v") != VERSION:
+        try:                                          # primo avvio: storico già scaricato
+            with open(SEED, encoding="utf-8") as f:
+                st = json.load(f)
+        except (OSError, ValueError):
+            st = {}
     now = datetime.now(timezone.utc)
     today = now.astimezone(EST).date()
     first = today - timedelta(days=WINDOW_DAYS)
-    done = {d for d in previous_macro.get("release_days", []) if d >= first.isoformat()}
-    fresh = {today - timedelta(days=1), today}
-    missing = [first + timedelta(days=i) for i in range(WINDOW_DAYS + 1)]
-    days = sorted(d for d in missing if d in fresh or d.isoformat() not in done)
-
-    def one(d):
-        try:
-            return d, fetch_day(d)
-        except Exception as e:  # noqa: BLE001
-            return d, e
-    with ThreadPoolExecutor(4) as ex:
-        got = dict(ex.map(one, days))
-    ok = {d: v for d, v in got.items() if not isinstance(v, Exception)}
-    rows = [r for v in ok.values() for r in v]
+    done, tries = {d for d in st.get("days", []) if d >= first.isoformat()}, dict(st.get("tries", {}))
+    fresh = [today, today - timedelta(days=1)]
+    todo = [d for d in (today - timedelta(days=i) for i in range(2, WINDOW_DAYS + 1))
+            if d.weekday() != 5 and d.isoformat() not in done
+            and tries.get(d.isoformat(), 0) < (MAX_TRIES if d.weekday() < 5 else 4)]
+    want = fresh + sorted(todo, key=lambda d: tries.get(d.isoformat(), 0))     # prima quelli provati meno
+    pages, n, last_err = {}, 0, None
+    for d in want:
+        for param in (d + timedelta(days=1), d):
+            if d in pages or n >= BUDGET:
+                break
+            n += 1
+            try:
+                real, rows = fetch_param(param)
+                pages[real] = rows
+            except Exception as e:  # noqa: BLE001
+                last_err = e
+            time.sleep(0.4)
+        if d not in pages and n < BUDGET:
+            tries[d.isoformat()] = tries.get(d.isoformat(), 0) + 1
+    rows = [r for v in pages.values() for r in v]
+    try:
+        live = fetch_today()
+    except Exception as e:  # noqa: BLE001
+        live, last_err = [], e
+    rows = live + rows
 
     old = {(e["title"], e["country"], e["date"]): e.get("actual") for e in previous_macro.get("calendar") or []}
     for e in calendar:
         if not e.get("actual"):
             past = datetime.fromisoformat(e["date"]) <= now
-            e["actual"] = (match_actual(e, rows) if past else "") or old.get((e["title"], e["country"], e["date"])) or ""
+            e["actual"] = (match_actual(e, rows + st.get("releases", [])) if past else "") or (old.get((e["title"], e["country"], e["date"])) if past else "") or ""
 
-    okdays = {d.isoformat() for d in ok}
-    day_of = lambda x: datetime.fromisoformat(x["t"]).astimezone(EST).date().isoformat()  # noqa: E731
-    releases = [x for x in previous_macro.get("releases", []) if day_of(x) >= first.isoformat() and day_of(x) not in okdays]
-    releases += [x for x in map(to_release, rows) if x]
-    releases.sort(key=lambda x: x["t"])
-    if days and not ok:
-        raise RuntimeError(f"calendario Nasdaq non raggiungibile: {next(iter(got.values()))}")
-    return releases, sorted(done | okdays)
+    day_of = lambda x: datetime.fromisoformat(x["t"]).astimezone(EST).date()  # noqa: E731
+    new = [x for x in map(to_release, rows) if x]
+    same = lambda x: (x["t"], x["cur"], x["country"], x["name"], x.get("k", ""))  # noqa: E731
+    got = {same(x) for x in new if x["src"] == "rss"}
+    # le righe RSS già salvate restano; quelle Nasdaq si sostituiscono con la pagina appena letta
+    rel = [x for x in st.get("releases", []) if day_of(x) >= first and
+           (same(x) not in got if x.get("src") == "rss" else day_of(x) not in pages)] + new
+    better = {(x["t"], x["cur"], x["fam"]) for x in rel if x.get("src") == "rss"}
+    rel = [x for x in rel if x.get("src") == "rss" or (x["t"], x["cur"], x["fam"]) not in better]
+    rel.sort(key=lambda x: x["t"])
+
+    dec = dict(st.get("decisions", {}))
+    for r in rows:
+        if DECISION.search(r["name"]) and num(r["a"]) is not None and (r["cur"] != "EUR" or r["name"].startswith("Deposit")):
+            if r["cur"] not in dec or r["t"] >= dec[r["cur"]]["t"]:
+                dec[r["cur"]] = {"t": r["t"], "rate": num(r["a"]), "consensus": num(r["f"]), "previous": num(r["p"])}
+    done |= {d.isoformat() for d in pages if d < today - timedelta(days=1)}
+    keep = {k: v for k, v in tries.items() if k >= first.isoformat() and k not in done}
+    out = {"v": VERSION, "releases": rel, "days": sorted(done), "tries": keep, "decisions": dec}
+    if n and not pages and not live:
+        out["error"] = f"effettivi: nessuna fonte risponde ({last_err})"
+    return out
