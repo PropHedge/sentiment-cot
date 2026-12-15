@@ -8,13 +8,16 @@ Regole (identiche all'indicatore e alla simulazione su GitHub), esempio SHORT:
   - entrata all'apertura della candela M1 successiva
   - stop = 1 ATR + 1,5 pips, target = 1,5 x stop; gestione minuto per minuto (se nello
     stesso minuto tocca stop e target, conta lo stop)
-  - una sola entrata per direzione per settimana, una sola operazione aperta per coppia
-  - costo: lo spread reale del broker al momento dell'entrata (colonna SPREAD)
+  - una sola entrata per settimana (senza filtri: una per direzione), una sola operazione aperta per coppia
+  - costi: spread reale del broker (colonna SPREAD, metà in entrata e metà in uscita) e swap
+    stimato con i tassi ufficiali dell'epoca meno il ricarico di costs.py
 
-Filtri confrontati:
+Filtri confrontati (i dati sono usati solo da quando erano pubblici):
   A. nessun filtro (solo tecnica, entrambe le direzioni)
-  B. COT + 2Y (ricostruiti nel passato, stesse soglie della dashboard)
-  C. solo COT
+  M. direzione macro (tono della banca + repricing 2Y)
+  C. macro + COT
+  B. macro + COT + 2Y: il 3/3 ricostruito
+Differenze dal 3/3 dal vivo: il retail (FXSSI) e le sorprese sui dati non hanno uno storico gratuito.
 Uso:  py backtest_dani.py
 """
 import gzip, io, json, os, sys, time
@@ -24,12 +27,17 @@ import numpy as np
 import pandas as pd
 import requests
 
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+import costs
+import macro_fetcher as mf
+
 CSV_DIR = Path.home() / "Desktop" / "CSV"
 OUT = Path(__file__).parent / "risultati"
 CACHE = Path(__file__).parent / "cache"
 PAIRS = ["EURUSD", "GBPUSD", "AUDUSD", "NZDUSD", "USDJPY", "EURJPY", "GBPJPY", "AUDJPY",
          "NZDJPY", "CADJPY", "CHFJPY", "EURGBP"]
 ATR_LEN, RSI_LEN, RSI_S, RSI_L, RR, SPREAD_PIPS = 50, 9, 75, 25, 1.5, 1.5
+START = np.datetime64(os.environ.get("START", "2022-01-01"))
 TF_MIN = int(os.environ.get("TF_MIN", 60))      # timeframe di entrata: H1 (come nel video)
 
 pip_of = lambda p: 0.01 if "JPY" in p else 0.0001
@@ -104,8 +112,52 @@ def y2_change_series(cur):
     return chg
 
 
+def policy_series(cur):
+    """Tasso ufficiale giornaliero (BIS), noto dal giorno dopo."""
+    def fetch():
+        url = f"https://stats.bis.org/api/v1/data/WS_CBPOL/D.{mf.BIS_AREA[cur]}?startPeriod=2019-06-01&format=csv&detail=dataonly"
+        import csv
+        rows = csv.DictReader(io.StringIO(mf._get(url).text))
+        return sorted([r["TIME_PERIOD"], float(r["OBS_VALUE"])] for r in rows if r["OBS_VALUE"] not in ("", "NaN"))
+    rows = cached(f"policy_{cur}.json", fetch)
+    s = pd.Series([v for _, v in rows], index=pd.to_datetime([d for d, _ in rows]) + pd.Timedelta(days=1))
+    days = pd.date_range(s.index[0], "2026-12-31")
+    return s.reindex(days, method="ffill")
+
+
+def macro_score(cur):
+    """Tono (-2..+2) + repricing (-1..+1), stesse soglie di macro_fetcher.score_currency."""
+    rate = policy_series(cur)
+    move = rate.diff().where(lambda x: x.abs() > 1e-9)
+    last, when = move.ffill(), pd.Series(move.index.where(move.notna()), index=move.index).ffill()
+    recent = (rate.index.to_series() - when).dt.days <= mf.RECENT_MOVE_DAYS
+    tone = np.sign(last).where(recent, 0).fillna(0)
+    rows = cached(f"y2_{cur}.json", lambda: None)
+    y = pd.Series([v for _, v in rows], index=pd.to_datetime([d for d, _ in rows]) + pd.Timedelta(days=7)).reindex(rate.index, method="ffill")
+    gap, chg = y - rate, y2_change_series(cur).reindex(rate.index, method="ffill") * 100
+    sign = lambda x, t: (x > t).astype(int) - (x < -t).astype(int)
+    return (tone + sign(gap, mf.PRICING_THRESHOLD) + sign(chg, mf.REPRICING_BP)).where(y.notna() & chg.notna())
+
+
+def swap_pips(pair, d, e, t0, t1):
+    """Orario del server = New York + 7 ore: lo swap si addebita a mezzanotte."""
+    a, b = policy_series_c(pair[:3]), policy_series_c(pair[3:])
+    tot = 0.0
+    for day in pd.date_range(pd.Timestamp(t0).normalize(), pd.Timestamp(t1).normalize() - pd.Timedelta(days=1)):
+        if day.weekday() < 5:
+            tot += (3 if day.weekday() == 2 else 1) * ((a[day] - b[day]) * d - costs.MARKUP)
+    return tot * e / pip_of(pair) / 365 / 100
+
+
+_P = {}
+def policy_series_c(c):
+    if c not in _P: _P[c] = policy_series(c)
+    return _P[c]
+
+
 def pair_filters(pair, index):
     A, B = pair[:3], pair[3:]
+    m = np.sign(macro_score(A) - macro_score(B)).reindex(index, method="ffill").fillna(0).astype(int).values
     cot = (cot_index_series(A) - cot_index_series(B).reindex(cot_index_series(A).index, method="ffill") + 100) / 2
     cot_dir = np.sign((cot > 55).astype(int) - (cot < 45).astype(int))
     ya, yb = y2_change_series(A), y2_change_series(B)
@@ -113,7 +165,10 @@ def pair_filters(pair, index):
     y_dir = np.sign((yd > 0.02).astype(int) - (yd < -0.02).astype(int))
     c = cot_dir.reindex(index, method="ffill").fillna(0).astype(int).values
     y = y_dir.reindex(index, method="ffill").fillna(0).astype(int).values
-    return c, y
+    return m, c, y
+
+
+VARIANTS = {"A": "Solo tecnica", "M": "Tecnica + macro", "C": "Tecnica + macro + COT", "B": "Tecnica + macro + COT + 2Y (3/3 ricostruito)"}
 
 
 # ------------------------------------------------------------------ backtest di una coppia
@@ -126,7 +181,7 @@ def backtest(pair, m1):
     m15["rsi"] = rsi_wilder(m15["close"], RSI_LEN)
     m15["atr"] = atr_prev.reindex(m15.index.normalize()).values
     m15["week"] = (m15.index - pd.to_timedelta(m15.index.weekday, unit="D")).normalize()
-    cot_dir, y_dir = pair_filters(pair, m15.index)
+    macro_dir, cot_dir, y_dir = pair_filters(pair, m15.index)
 
     H, L, C, V = (m15[k].values for k in ("high", "low", "close", "tickvol"))
     R, A, W = m15["rsi"].values, m15["atr"].values, m15["week"].values
@@ -158,17 +213,18 @@ def backtest(pair, m1):
         if anL and C[i] < vwap and R[i] <= RSI_L:
             signals.append((i, 1, a))
 
-    trades = {k: [] for k in ("A", "B", "C")}
+    trades = {k: [] for k in VARIANTS}
     for variant in trades:
         busy_until = np.datetime64("1970-01-01")
         done = set()
         for i, d, a in signals:
-            if variant == "B" and not (cot_dir[i] == d and y_dir[i] == d): continue
-            if variant == "C" and cot_dir[i] != d: continue
-            key = (W[i], d)
+            if variant != "A" and macro_dir[i] != d: continue
+            if variant in "CB" and cot_dir[i] != d: continue
+            if variant == "B" and y_dir[i] != d: continue
+            key = (W[i], d if variant == "A" else 0)
             if key in done: continue
             j = entry_idx[i]
-            if j >= len(m1_t) or m1_t[j] < busy_until: continue
+            if j >= len(m1_t) or m1_t[j] < busy_until or m1_t[j] < START: continue
             done.add(key)
             e = m1o[j]; dist = a + SPREAD_PIPS * pip
             sl, tp = e - d * dist, e + d * dist * RR
@@ -180,12 +236,13 @@ def backtest(pair, m1):
             if ks == kt == 10**12: break                               # ancora aperta a fine dati
             k = min(ks, kt); win = kt < ks
             exit_px = tp if win else sl
-            cost = m1s[j] * pt / pip
-            pips = (exit_px - e) * d / pip - cost
+            cost = (m1s[j] + m1s[j + k]) / 2 * pt / pip
+            swap = swap_pips(pair, d, e, m1_t[j], m1_t[j + k])
+            pips = (exit_px - e) * d / pip - cost + swap
             busy_until = m1_t[j + k]
             trades[variant].append({"pair": pair, "dir": d, "entry_time": str(m1_t[j])[:16], "exit_time": str(m1_t[j + k])[:16],
                                     "entry": round(e, 5), "sl": round(sl, 5), "tp": round(tp, 5), "exit": round(exit_px, 5),
-                                    "risk_pips": round(dist / pip, 1), "spread_pips": round(cost, 2), "pips": round(pips, 1),
+                                    "risk_pips": round(dist / pip, 1), "gross_pips": round((exit_px - e) * d / pip, 1), "spread_pips": round(cost, 2), "swap_pips": round(swap, 2), "pips": round(pips, 1),
                                     "r": round(pips / (dist / pip), 3), "win": bool(win)})
     return trades
 
@@ -195,7 +252,8 @@ def stats(df):
     df = df.sort_values("exit_time")
     eq = df["r"].cumsum(); dd = (eq - eq.cummax()).min()
     gw, gl = df.loc[df.r > 0, "r"].sum(), -df.loc[df.r < 0, "r"].sum()
-    return {"operazioni": len(df), "vincenti %": round(df["win"].mean() * 100, 1), "pips": round(df["pips"].sum()),
+    return {"operazioni": len(df), "vincenti %": round(df["win"].mean() * 100, 1), "pips netti": round(df["pips"].sum()),
+            "pips lordi": round(df["gross_pips"].sum()), "spread": round(-df["spread_pips"].sum()), "swap": round(df["swap_pips"].sum()),
             "R totale": round(df["r"].sum(), 1), "R medio": round(df["r"].mean(), 3),
             "profit factor": round(gw / gl, 2) if gl else None, "max drawdown R": round(dd, 1),
             "durata media (giorni)": round((pd.to_datetime(df.exit_time) - pd.to_datetime(df.entry_time)).dt.total_seconds().mean() / 86400, 1)}
@@ -203,14 +261,14 @@ def stats(df):
 
 def main():
     OUT.mkdir(exist_ok=True)
-    allt = {k: [] for k in ("A", "B", "C")}
+    allt = {k: [] for k in VARIANTS}
     for p in PAIRS:
         t0 = time.time()
         m1 = load_m1(p)
         tr = backtest(p, m1)
         for k in allt: allt[k] += tr[k]
-        print(f"{p}: {m1.index[0].date()} → {m1.index[-1].date()} · A {len(tr['A'])} · B {len(tr['B'])} · C {len(tr['C'])} · {time.time()-t0:.0f}s", flush=True)
-    names = {"A": "Solo tecnica", "B": "Tecnica + COT + 2Y", "C": "Tecnica + COT"}
+        print(f"{p}: {m1.index[0].date()} → {m1.index[-1].date()} · { {k: len(v) for k, v in tr.items()} } · {time.time()-t0:.0f}s", flush=True)
+    names = VARIANTS
     summary = {}
     for k, rows in allt.items():
         df = pd.DataFrame(rows)
@@ -219,7 +277,7 @@ def main():
         if not df.empty:
             summary[names[k]]["per coppia (R)"] = df.groupby("pair")["r"].sum().round(1).sort_values(ascending=False).to_dict()
             summary[names[k]]["per anno (R)"] = df.groupby(df.exit_time.str[:4])["r"].sum().round(1).to_dict()
-    (OUT / "riepilogo.json").write_text(json.dumps(summary, indent=2, ensure_ascii=False))
+    (OUT / "riepilogo.json").write_text(json.dumps(summary, indent=2, ensure_ascii=False), encoding="utf-8")
     print(json.dumps(summary, indent=2, ensure_ascii=False))
 
 
