@@ -16,6 +16,8 @@ from datetime import datetime, timedelta, timezone
 
 import requests
 
+import costs
+
 ATR_PERIOD = 50
 RSI_PERIOD = 9
 RSI_SHORT, RSI_LONG = 75, 25
@@ -133,7 +135,7 @@ def check_exits(pair, t, hourly):
     return None
 
 
-def run(state, signals, now_iso):
+def run(state, signals, now_iso, tab):
     """Aggiorna state['dani'] e restituisce gli eventi (entrate/uscite) da notificare."""
     D = state.setdefault("dani", {"open": {}, "closed": [], "last_week": {}, "watch": {}})
     D.setdefault("watch", {})
@@ -152,8 +154,7 @@ def run(state, signals, now_iso):
             ex = check_exits(pair, o, info["hourly"])
             if ex:
                 px, at, why = ex
-                pips = round((px - o["entry"]) * o["dir"] / pip(pair), 1)
-                c = {**o, "exit": px, "exitAt": at, "pips": pips, "why": why}
+                c = {**o, "exit": px, "exitAt": at, "why": why, **costs.net(o, px, at, tab)}
                 D["closed"].append(c); del D["open"][pair]
                 events.append({"kind": "exit", "trade": c})
             continue

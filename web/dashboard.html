@@ -1815,7 +1815,7 @@ function updateSignals(){
       const up = isFull(e.to), d = up ? e.to.dir : e.from.dir, P = `${e.pair.slice(0,3)}/${e.pair.slice(3)}`;
       toast(up ? 'in' : 'out-sig',
         `${P} ${d>0?'▲ LONG':'▼ SHORT'} · da ${e.from.n}/3 a ${e.to.n}/3`,
-        up ? `Segnale di entrata${e.price!=null?' a '+e.price:''}` : `Segnale di uscita${e.closed?' · '+fmtPips(e.closed.pips)+' pips':''}`,
+        up ? `Segnale di entrata${e.price!=null?' a '+e.price:''}` : `Segnale di uscita${e.closed?' · '+fmtPips(e.closed.pips)+' pips netti':''}`,
         ()=>openPair(e.pair), 15000);
     });
     notifyDiscord(pendingEvents);
@@ -1911,7 +1911,7 @@ function toastSharedEvents(){
     evs.filter(e=>!SEEN_EVENT_IDS.has(id(e))).forEach(e=>{
       const up = isFull(e.to), d = up ? e.to.dir : e.from.dir, P = `${e.pair.slice(0,3)}/${e.pair.slice(3)}`;
       toast(up ? 'in' : 'out-sig', `${P} ${d>0?'▲ LONG':'▼ SHORT'} · da ${e.from.n}/3 a ${e.to.n}/3`,
-        up ? `Segnale di entrata${e.price!=null?' a '+e.price:''}` : `Segnale di uscita${e.closed?' · '+fmtPips(e.closed.pips)+' pips':''}`,
+        up ? `Segnale di entrata${e.price!=null?' a '+e.price:''}` : `Segnale di uscita${e.closed?' · '+fmtPips(e.closed.pips)+' pips netti':''}`,
         ()=>openPair(e.pair), 15000);
     });
   }
@@ -1984,7 +1984,7 @@ function discordMessage(e){
   const title = up ? `🟢 ${P} · ${arrow} ${D} · CONFERMA PIENA 3/3 (da ${e.from.n}/3)` : `🔴 ${P} · ${arrow} ${D} · ESCE DAL 3/3 (ora ${after})`;
   const action = up
     ? `**➡️ Segnale di ENTRATA ${D}**${e.price!=null ? ` · prezzo ${e.price}` : ''}`
-    : `**⬅️ Segnale di USCITA**${e.closed ? ` · ${e.closed.entry} → ${e.closed.exit} = **${fmtPips(e.closed.pips)} pips**` : ''}`;
+    : `**⬅️ Segnale di USCITA**${e.closed ? ` · ${e.closed.entry} → ${e.closed.exit} = **${fmtPips(e.closed.pips)} pips netti**` : ''}`;
   const why = e.keys.length ? e.keys.map(c=>`• **${KEY_NAME[c.k]}**: ${dirWord(c.from)} → ${dirWord(c.to)}`).join('\n') : '—';
   return {
     title,
@@ -2017,7 +2017,28 @@ async function notifyDiscord(events){
 // ---------------------------------------------------------------------------
 function pipSize(pair){ return pair.includes('JPY') ? 0.01 : 0.0001; }
 function priceOf(pair){ const v = COT_DATA?.prices?.pairs?.[pair]; return typeof v === 'number' ? v : null; }
-function tradePips(t, exit){ return Math.round(((exit - t.entry) * t.dir / pipSize(t.pair)) * 10) / 10; }
+const r1 = v=>Math.round(v * 10) / 10;
+// ora di New York come data "ingenua" (campi UTC = ora locale NY)
+function nyTime(iso){
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', {timeZone:'America/New_York', hourCycle:'h23', year:'numeric', month:'numeric', day:'numeric', hour:'numeric', minute:'numeric', second:'numeric'}).formatToParts(new Date(iso)).map(x=>[x.type, +x.value]));
+  return new Date(Date.UTC(p.year, p.month-1, p.day, p.hour, p.minute, p.second));
+}
+// Spread e swap: stessa formula di costs.py. 'pips' è sempre il netto.
+function tradeCosts(t, exit, exitAt){
+  const gross = r1((exit - t.entry) * t.dir / pipSize(t.pair)), C = COT_DATA?.macro?.costs, s = C?.spread?.[t.pair];
+  if(!s) return {pips: gross};
+  const a = nyTime(t.entryAt), b = nyTime(exitAt);
+  const spread = r1([a, b].reduce((x, d)=>x + s[d.getUTCHours() === 17 ? 1 : 0], 0) / 2);
+  const d = new Date(a); d.setUTCHours(17, 0, 0, 0); if(d <= a) d.setUTCDate(d.getUTCDate() + 1);
+  let nights = 0;
+  for(; d <= b; d.setUTCDate(d.getUTCDate() + 1)){
+    const w = d.getUTCDay();
+    if(w > 0 && w < 6) nights += w === (t.pair === 'USDCAD' ? 4 : 3) ? 3 : 1;
+  }
+  const swap = r1(nights * (C.swap?.[t.pair]?.[t.dir > 0 ? 0 : 1] || 0));
+  return {gross, spread, swap, nights, pips: r1(gross - spread + swap)};
+}
+const pricesAt = ()=>COT_DATA?.prices?.generated_at || new Date().toISOString();
 function tradeId(pair, at){ return pair + '@' + at; }
 function dedupeTrades(){
   const T = MACRO.trades; if(!T) return;
@@ -2036,7 +2057,7 @@ function trackTrade(pair, dir, n, ag){
   const full = dir && n === 3 && ag === 0;
   const o = T.open[pair];
   if(o && (!full || dir !== o.dir)){
-    T.closed.push({...o, exit: px, exitAt: at, pips: tradePips(o, px)});
+    T.closed.push({...o, exit: px, exitAt: at, ...tradeCosts(o, px, at)});
     delete T.open[pair];
     if(full) T.open[pair] = {id: tradeId(pair, at), pair, dir, entry: px, entryAt: at};   // girato: rientra al contrario
     return true;
@@ -2077,8 +2098,8 @@ function setPerfUnit(u, lot){
 function perfData(period){
   const T = perfStrat() === 'dani' ? (DANI || {open:{}, closed:[]}) : (MACRO.trades || {open:{}, closed:[]});
   const from = Date.now() - PERF_DAYS[period] * 86400e3;
-  const closed = T.closed.filter(t=>new Date(t.exitAt).getTime() >= from).sort((a,b)=>a.exitAt.localeCompare(b.exitAt));
-  const open = Object.values(T.open).map(t=>{ const px = priceOf(t.pair); return {...t, cur: px, pips: px==null ? 0 : tradePips(t, px)}; });
+  const closed = T.closed.filter(t=>new Date(t.exitAt).getTime() >= from).sort((a,b)=>a.exitAt.localeCompare(b.exitAt)).map(t=>t.gross != null ? t : {...t, ...tradeCosts(t, t.exit, t.exitAt)});
+  const open = Object.values(T.open).map(t=>{ const px = priceOf(t.pair); return {...t, cur: px, ...(px==null ? {pips: 0} : tradeCosts(t, px, pricesAt()))}; });
   let cum = 0;
   const pts = [{t: from, v: 0}];
   closed.forEach(t=>{ cum += t.pips; pts.push({t: new Date(t.exitAt).getTime(), v: Math.round(cum*10)/10, trade: t}); });
@@ -2175,7 +2196,7 @@ function renderPerf(){
   const usd = perfUnit() === 'usd';
   const big = usd ? fmtVal(d.totalV).replace(' $', '') : fmtPips(d.total);
   const head = `<div class="perf-tot ${d.totalV>=0?'pos':'neg'}">${big} <small>${unitLabel()}</small></div>
-    <div class="perf-sub">${d.closed.length} chiuse: <b>${fmtVal(d.realV)}${usd?'':' pips'}</b> · ${d.open.length} aperte: <b>${fmtVal(d.floatV)}${usd?'':' pips'}</b> in corso${d.winRate!=null?` · ${d.winRate}% chiuse in profitto`:''}${usd?` · <span title="Valore del pip al cambio di adesso, senza spread né commissioni">${d.total>=0?'+':''}${fmtPips(d.total)} pips</span>`:''}</div>`;
+    <div class="perf-sub">${d.closed.length} chiuse: <b>${fmtVal(d.realV)}${usd?'':' pips'}</b> · ${d.open.length} aperte: <b>${fmtVal(d.floatV)}${usd?'':' pips'}</b> in corso${d.winRate!=null?` · ${d.winRate}% chiuse in profitto`:''}${usd?` · <span title="Valore del pip al cambio di adesso, al netto di spread e swap">${d.total>=0?'+':''}${fmtPips(d.total)} pips</span>`:''}</div>`;
   // registro: aperte in alto, poi le chiuse dalla più recente
   const reg = [...d.open.map(t=>({...t, isOpen:true})), ...d.closed.slice().reverse()];
   const rowsOf = list=>list.map(t=>`
@@ -2183,7 +2204,7 @@ function renderPerf(){
         <td>${t.dir>0?'<span class="pos">▲ Long</span>':'<span class="neg">▼ Short</span>'}</td>
         <td>${fmtStamp(t.entryAt, true)}<br><span class="dim">${t.entry}${t.sl!=null?` · SL ${t.sl} · TP ${t.tp}`:''}</span></td>
         <td>${t.isOpen ? '<span class="perf-open">aperta</span><br><span class="dim">ora '+(t.cur ?? '—')+'</span>' : fmtStamp(t.exitAt, true)+'<br><span class="dim">'+t.exit+'</span>'}</td>
-        <td class="${t.pips>=0?'pos':'neg'}" style="text-align:right;font-weight:700">${fmtVal(t.val)}${usd?`<br><span class="dim" style="font-weight:500">${fmtPips(t.pips)} pips</span>`:''}</td></tr>`).join('');
+        <td class="${t.pips>=0?'pos':'neg'}" style="text-align:right;font-weight:700">${fmtVal(t.val)}${usd?`<br><span class="dim" style="font-weight:500">${fmtPips(t.pips)} pips</span>`:''}${t.gross!=null?`<br><span class="dim" style="font-weight:500;font-size:11px;white-space:nowrap" title="Pips: lordo, spread e swap${t.nights?` (${t.nights} notti)`:''}">${fmtPips(t.gross)} lordi · spread −${t.spread} · swap ${fmtPips(t.swap)}</span>`:''}</td></tr>`).join('');
   const table = list=>list.length ? `<table class="score-table perf-table"><thead><tr><th>Coppia</th><th>Direzione</th><th>Entrata</th><th>Uscita</th><th style="text-align:right">${usd?'$':'Pips'}</th></tr></thead><tbody>${rowsOf(list)}</tbody></table>` : emptyMsg('Nessuna operazione nel periodo.');
   // Home: riquadro compatto + registro
   const h = document.getElementById('home-perf');
@@ -2211,8 +2232,9 @@ function renderPerf(){
         <div class="perf-top"><div><h3 class="sec" style="margin:0 0 6px">Andamento complessivo</h3>${head}</div>${perfPeriodSeg()}</div>
         ${perfChartSvg(d, 1000, 280)}
         ${daniWatch()}
-        ${perfStrat()==='dani' ? `<p class="dim" style="margin:12px 0 0;font-size:12.5px"><b>Strategia Dani</b>: con la coppia a 3/3 si aspetta che il prezzo si muova di 1 ATR(50, D1) contro la macro partendo dal minimo/massimo della settimana, che una candela H1 chiuda oltre il VWAP della settimana precedente (approssimato col prezzo medio) e che l'RSI(9) H1 sia oltre 75 (short) o sotto 25 (long). Stop a 1 ATR + spread, target a 1:1,5. Esce solo a stop o target. Simulazione senza spread reale né commissioni.</p>` : ''}
-        <p class="dim" style="margin:12px 0 0;font-size:12.5px">Regola: quando una coppia arriva a <b>3/3</b> si entra nella direzione del bias al prezzo del momento; appena scende sotto 3/3 (o la direzione cambia) si esce. I segnali cambiano solo con dati nuovi, quindi entrate e uscite avvengono all'aggiornamento in cui il dato esce. Simulazione senza spread né commissioni.</p>
+        ${perfStrat()==='dani' ? `<p class="dim" style="margin:12px 0 0;font-size:12.5px"><b>Strategia Dani</b>: con la coppia a 3/3 si aspetta che il prezzo si muova di 1 ATR(50, D1) contro la macro partendo dal minimo/massimo della settimana, che una candela H1 chiuda oltre il VWAP della settimana precedente (approssimato col prezzo medio) e che l'RSI(9) H1 sia oltre 75 (short) o sotto 25 (long). Stop a 1 ATR + spread, target a 1:1,5. Esce solo a stop o target. Simulazione.</p>` : ''}
+        <p class="dim" style="margin:12px 0 0;font-size:12.5px">Regola: quando una coppia arriva a <b>3/3</b> si entra nella direzione del bias al prezzo del momento; appena scende sotto 3/3 (o la direzione cambia) si esce. I segnali cambiano solo con dati nuovi, quindi entrate e uscite avvengono all'aggiornamento in cui il dato esce. Simulazione.</p>
+        <p class="dim" style="margin:8px 0 0;font-size:12.5px"><b>Pips netti.</b> Spread: mediana di un anno del tuo broker per 12 coppie, valore tipico stimato per le altre; più alto nell'ora del rollover. Swap: stima dai tassi delle due banche centrali, meno un ricarico del broker dell'1% annuo, per ogni notte (triplo il mercoledì). Commissioni non incluse.</p>
       </div>
       <div class="perf-grid">
         <div class="panel"><h3 class="sec">Per coppia</h3>${perfPairList(d)}</div>
@@ -2626,7 +2648,7 @@ function renderHome(){
           <div class="chg-top"><b>${e.pair.slice(0,3)}/${e.pair.slice(3)}</b><span class="chg-tag ${cls}">${lbl}</span><span class="age">${fmtAge(e.at)}</span></div>
           <div class="chg-move">${sideTxt(e.from)}<span class="chg-meter">${pips(e.from)}</span><span class="dim">→</span><span class="chg-meter">${pips(e.to)}</span>${sideTxt(e.to)}</div>
           ${why ? `<div class="chg-why">${why}</div>` : ''}
-          ${e.closed ? `<div class="chg-why">Operazione chiusa: <b class="${e.closed.pips>=0?'pos':'neg'}">${fmtPips(e.closed.pips)} pips</b></div>` : ''}
+          ${e.closed ? `<div class="chg-why">Operazione chiusa: <b class="${e.closed.pips>=0?'pos':'neg'}">${fmtPips(e.closed.pips)} pips netti</b></div>` : ''}
         </div></div>`;
     }).join('')}</div>`
     : `<div class="dim" style="font-size:13px; padding:8px 0;">Nessun cambiamento negli ultimi 7 giorni. Si riempie man mano che escono dati nuovi (COT il venerdì, 2Y ogni giorno, sentiment ogni ora).</div>`;

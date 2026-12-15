@@ -33,6 +33,7 @@ import requests
 
 import auto_cards
 import bank_reports
+import costs
 import calendar_actuals
 
 HEADERS = {"User-Agent": "Mozilla/5.0"}
@@ -372,6 +373,7 @@ def run(output_path):
     block = build_macro_block(data.get("macro"))
     if not any(block["currencies"][c]["policy"] or block["currencies"][c]["y2"] for c in CURRENCIES):
         raise RuntimeError("nessuna fonte macro raggiungibile: " + "; ".join(f"{k}: {v}" for k, v in block["errors"].items()))
+    block["costs"] = costs.table(block["currencies"], (data.get("prices") or {}).get("pairs") or {})
     data["macro"] = _clean_nan(block)
     tmp = output_path + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:

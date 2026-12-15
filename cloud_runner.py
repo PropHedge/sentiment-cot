@@ -31,6 +31,7 @@ import cot_fetcher
 import fxssi_client
 import macro_fetcher
 import price_fetcher
+import costs
 import strategy_dani
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -138,12 +139,8 @@ def seen_at(k, stamp):
 # Operazioni simulate
 # ---------------------------------------------------------------------------
 
-def pip_size(pair):
-    return 0.01 if "JPY" in pair else 0.0001
-
-
-def trade_pips(t, exit_px):
-    return round((exit_px - t["entry"]) * t["dir"] / pip_size(t["pair"]), 1)
+def cost_table(data):
+    return costs.table((data.get("macro") or {}).get("currencies") or {}, (data.get("prices") or {}).get("pairs") or {})
 
 
 def track_trade(state, data, pair, d, n, ag):
@@ -156,7 +153,7 @@ def track_trade(state, data, pair, d, n, ag):
     o = T["open"].get(pair)
     closed = None
     if o and (not full or d != o["dir"]):
-        closed = {**o, "exit": px, "exitAt": at, "pips": trade_pips(o, px)}
+        closed = {**o, "exit": px, "exitAt": at, **costs.net(o, px, at, cost_table(data))}
         T["closed"].append(closed)
         del T["open"][pair]
         if full:   # girato: rientra al contrario
@@ -268,13 +265,13 @@ def discord_embed(e):
         title = f"🔴 {P} · {arrow} {D} · ESCE DAL 3/3 (ora {after})"
     if flip:
         c = e.get("closed")
-        action = (f"**⬅️ Chiusa la {dir_word(e['from']['dir'])}**" + (f" = **{fmt_pips(c['pips'])} pips**" if c else "")
+        action = (f"**⬅️ Chiusa la {dir_word(e['from']['dir'])}**" + (f" = **{fmt_pips(c['pips'])} pips netti**" if c else "")
                   + f"\n**➡️ Entrata {D}**" + (f" · prezzo {e['price']}" if e.get("price") is not None else ""))
     elif up:
         action = f"**➡️ Segnale di ENTRATA {D}**" + (f" · prezzo {e['price']}" if e.get("price") is not None else "")
     else:
         c = e.get("closed")
-        action = "**⬅️ Segnale di USCITA**" + (f" · {c['entry']} → {c['exit']} = **{fmt_pips(c['pips'])} pips**" if c else "")
+        action = "**⬅️ Segnale di USCITA**" + (f" · {c['entry']} → {c['exit']} = **{fmt_pips(c['pips'])} pips netti**" if c else "")
     why_lines = [f"• **{KEY_NAME[c['k']]}**: {dir_word(c['from'])} → {dir_word(c['to'])}" for c in e["keys"]]
     if e["from"]["dir"] and not e["to"]["dir"]:
         why_lines.append("• **Macro**: le due valute ora hanno la stessa forza → nessun bias")
@@ -310,7 +307,7 @@ def push_text(e):
     up, flip = is_full(e["to"]), is_full(e["to"]) and is_full(e["from"])
     d = e["to"]["dir"] if up else e["from"]["dir"]
     c = e.get("closed")
-    pips = f" · {fmt_pips(c['pips'])} pips" if c else ""
+    pips = f" · {fmt_pips(c['pips'])} pips netti" if c else ""
     price = f" · prezzo {e['price']}" if e.get("price") is not None else ""
     if flip:
         return f"🔄 {P} gira {dir_word(d)} 3/3", f"Chiusa la {dir_word(e['from']['dir'])}{pips}. Entrata {dir_word(d)}{price}"
@@ -361,7 +358,7 @@ def dani_messages(evs):
         else:
             win = t["pips"] >= 0
             title = f"{'✅' if win else '🛑'} Strategia Dani · {P} · {'TARGET' if t['why'] == 'target' else 'STOP'} · {fmt_pips(t['pips'])} pips"
-            embeds.append({"title": title, "description": f"{D} da {t['entry']} a {t['exit']}", "color": 0x34D399 if win else 0xFB7185,
+            embeds.append({"title": title, "description": f"{D} da {t['entry']} a {t['exit']}\nNetti: lordo {fmt_pips(t['gross'])} · spread −{t['spread']} · swap {fmt_pips(t['swap'])}", "color": 0x34D399 if win else 0xFB7185,
                            "footer": {"text": "Strategia Dani · simulazione"}, "timestamp": now_iso()})
             pushes.append((f"{'✅' if win else '🛑'} Dani · {P} {fmt_pips(t['pips'])} pips", f"{'Target' if t['why'] == 'target' else 'Stop'} preso: {t['entry']} → {t['exit']}", "dani-" + t["pair"]))
     return embeds, pushes
@@ -428,11 +425,12 @@ def main():
     data = load_json(DATA_PATH, {})
     state = load_json(STATE_PATH, {})
     first_run = not state.get("signals")
+    costs.migrate(state, cost_table(data))
     events = update_signals(state, data)
     state["updated_at"] = now_iso()
     state["source_errors"] = errors
     try:
-        dani_events = strategy_dani.run(state, {p: v.get("total") for p, v in state.get("signals", {}).items()}, now_iso())
+        dani_events = strategy_dani.run(state, {p: v.get("total") for p, v in state.get("signals", {}).items()}, now_iso(), cost_table(data))
         print(f"Strategia Dani: {len(dani_events)} eventi · aperte {list(state['dani']['open'])}")
     except Exception as e:  # noqa: BLE001
         dani_events = []
