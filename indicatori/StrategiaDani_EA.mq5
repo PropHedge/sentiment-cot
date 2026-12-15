@@ -23,7 +23,7 @@
 //| Provalo prima su DEMO. Non è un consiglio finanziario.             |
 //+------------------------------------------------------------------+
 #property copyright "Sentiment & COT"
-#property version   "2.10"
+#property version   "2.11"
 #include <Trade\Trade.mqh>
 #define PFX "DaniEA_"                       // prefisso degli oggetti del pannello
 
@@ -98,6 +98,7 @@ input bool      InpNotify   = true;        // Avviso + notifica telefono MT5
 
 string   PAIRS[] = { "EURUSD", "GBPUSD", "AUDUSD", "NZDUSD", "USDJPY", "USDCHF", "USDCAD", "EURGBP", "EURJPY", "EURCHF", "EURAUD", "EURCAD", "EURNZD", "GBPJPY", "GBPCHF", "GBPAUD", "GBPCAD", "GBPNZD", "AUDJPY", "AUDCHF", "AUDCAD", "AUDNZD", "NZDJPY", "NZDCHF", "NZDCAD", "CADJPY", "CADCHF", "CHFJPY" };
 int      BIAS[28];
+string   WHY[28];                          // perché una coppia attiva non ha ancora i dati
 int      hAtr[28], hRsi[28];
 datetime lastBar[28];
 string   SYM[28];
@@ -116,7 +117,7 @@ int OnInit()
       for(int i = 0; i < 28; i++) if(StringSubstr(_Symbol, 0, 6) == PAIRS[i]) Suffix = StringSubstr(_Symbol, 6);
    for(int i = 0; i < 28; i++)
    {
-      SYM[i] = PAIRS[i] + Suffix; hAtr[i] = hRsi[i] = INVALID_HANDLE; lastBar[i] = 0; BIAS[i] = 0;
+      SYM[i] = PAIRS[i] + Suffix; WHY[i] = ""; hAtr[i] = hRsi[i] = INVALID_HANDLE; lastBar[i] = 0; BIAS[i] = 0;
       if(InpSource == SRC_MANUAL) SetBias(i, b[i]);
    }
    nextSync = 0; dataTime = 0;
@@ -140,25 +141,28 @@ void OnDeinit(const int reason)
    }
 }
 
-// imposta la direzione di una coppia e prepara gli indicatori di MT5 la prima volta
+// imposta la direzione di una coppia; simbolo e indicatori li prepara Ready()
 void SetBias(int i, int dir)
 {
-   if(dir != 0 && hAtr[i] == INVALID_HANDLE)
-   {
-      if(!SymbolSelect(SYM[i], true)) { Print("Simbolo non trovato: ", SYM[i], " (controlla il suffisso)"); dir = 0; }
-      else
-      {
-         hAtr[i] = iATR(SYM[i], PERIOD_D1, InpAtrLen);
-         hRsi[i] = iRSI(SYM[i], PERIOD_H1, InpRsiLen, PRICE_CLOSE);
-      }
-   }
-   if(dir != 0 && (hAtr[i] == INVALID_HANDLE || hRsi[i] == INVALID_HANDLE)) { Print("Indicatori non disponibili per ", SYM[i]); dir = 0; }
    if(BIAS[i] != dir)
    {
-      lastBar[i] = 0;
+      lastBar[i] = 0; WHY[i] = "";
       Print("Bias ", SYM[i], ": ", dir > 0 ? "LONG" : dir < 0 ? "SHORT" : "disattivato");
    }
    BIAS[i] = dir;
+}
+
+void SetWhy(int i, string w) { if(WHY[i] != w && w != "") Print(SYM[i], ": ", w); WHY[i] = w; }
+
+// simbolo e indicatori di MT5 pronti? Se no la coppia resta attiva e si riprova al giro dopo
+bool Ready(int i)
+{
+   ResetLastError();
+   if(!SymbolSelect(SYM[i], true)) { SetWhy(i, "simbolo non trovato (errore " + IntegerToString(GetLastError()) + ")"); return false; }
+   if(hAtr[i] == INVALID_HANDLE) hAtr[i] = iATR(SYM[i], PERIOD_D1, InpAtrLen);
+   if(hRsi[i] == INVALID_HANDLE) hRsi[i] = iRSI(SYM[i], PERIOD_H1, InpRsiLen, PRICE_CLOSE);
+   if(hAtr[i] == INVALID_HANDLE || hRsi[i] == INVALID_HANDLE) { SetWhy(i, "indicatori non pronti (errore " + IntegerToString(GetLastError()) + ")"); return false; }
+   return true;
 }
 
 // legge un file segnali; vero solo se completo, valido e recente
@@ -190,6 +194,10 @@ bool ReadSite(string url, string &err)
    if(!v || !end || upd <= 0) { err = "file segnali non valido"; return false; }
    long age = ((long)TimeGMT() - upd) / 60;
    if(age > InpMaxAge || age < -10) { err = "dati del sito vecchi di " + IntegerToString(age) + " minuti (o orologio del PC sbagliato)"; return false; }
+   if(upd < (long)dataTime) return true;                     // copia meno recente di quella già letta: tengo la mia
+   string lst = "";
+   for(int i = 0; i < 28; i++) if(nb[i] != 0) lst += " " + PAIRS[i] + (nb[i] > 0 ? " long" : " short");
+   if((datetime)upd != dataTime) Print("Dal sito:", lst == "" ? " nessuna coppia" : lst);
    dataTime = (datetime)upd;
    for(int i = 0; i < 28; i++) SetBias(i, nb[i]);
    return true;
@@ -269,7 +277,7 @@ void PrintSummary()
    else if(!TerminalInfoInteger(TERMINAL_TRADE_ALLOWED) || !MQLInfoInteger(MQL_TRADE_ALLOWED)) stop = "FERMO: attiva Algo Trading";
    else if(!DataFresh()) stop = "FERMO: nessun dato recente dal sito";
 
-   Cell("title", 22, 32, "Strategia Dani", cTxt, 12);
+   Cell("title", 22, 32, "Strategia Dani 2.11", cTxt, 12);
    Cell("state", 330, 35, stop == "" ? "ATTIVO" : stop, stop == "" ? cOk : cBad);
    string src = "Direzioni scelte a mano";
    bool siteBad = false;
@@ -320,7 +328,7 @@ void PrintSummary()
       Cell(id + "2", X[2], y, ok[i] ? (st[i].anom ? "sì (" : "") + DoubleToString(st[i].move * 100, 0) + "%" + (st[i].anom ? ")" : "") : "–", ok[i] && st[i].anom ? cOk : cDim);
       Cell(id + "3", X[3], y, ok[i] ? (st[i].vwOk ? "sì" : "no") : "–", ok[i] && st[i].vwOk ? cOk : cDim);
       Cell(id + "4", X[4], y, ok[i] ? DoubleToString(st[i].rsi, 1) : "–", ok[i] && st[i].rsOk ? cOk : cDim);
-      string t = "carico i dati…"; color tc = cDim;
+      string t = WHY[i] == "" ? "carico i dati" : WHY[i]; color tc = cDim;
       if(pos[i]) { t = "APERTA " + (prof[i] >= 0 ? "+" : "") + DoubleToString(prof[i], 2) + " " + cur; tc = prof[i] >= 0 ? cOk : cBad; }
       else if(done[i]) t = "già entrata";
       else if(ok[i])
@@ -403,12 +411,13 @@ struct Stato
 bool Evaluate(int i, int start, Stato &o)
 {
    string s = SYM[i]; int dir = BIAS[i];
+   if(!Ready(i)) return false;
    MqlRates r[];
    ArraySetAsSeries(r, false);
    int n = CopyRates(s, PERIOD_H1, start, 24 * 21, r);
-   if(n < 50) return false;
+   if(n < 50) { SetWhy(i, "carico lo storico H1"); return false; }
    double atr[1], rsi[1];
-   if(CopyBuffer(hAtr[i], 0, 1, 1, atr) != 1 || CopyBuffer(hRsi[i], 0, start, 1, rsi) != 1 || atr[0] <= 0) return false;
+   if(CopyBuffer(hAtr[i], 0, 1, 1, atr) != 1 || CopyBuffer(hRsi[i], 0, start, 1, rsi) != 1 || atr[0] <= 0) { SetWhy(i, "calcolo ATR e RSI"); return false; }
    long wNow = WeekId(r[n - 1].time);
    double pv = 0, vol = 0, prevVol = 0, lo = 0, hi = 0;
    o.move = 0; o.weekStart = 0;
@@ -423,7 +432,8 @@ bool Evaluate(int i, int start, Stato &o)
       lo = MathMin(lo, r[k].low); hi = MathMax(hi, r[k].high);
       o.move = MathMax(o.move, (dir < 0 ? r[k].high - lo : hi - r[k].low) / atr[0]);
    }
-   if(prevVol == 0 || o.weekStart == 0) return false;
+   if(prevVol == 0 || o.weekStart == 0) { SetWhy(i, "manca lo storico della settimana scorsa"); return false; }
+   SetWhy(i, "");
    o.atr = atr[0]; o.rsi = rsi[0]; o.vwap = pv / vol; o.close = r[n - 1].close;
    o.anom = o.move >= 1.0;
    o.vwOk = dir < 0 ? o.close > o.vwap : o.close < o.vwap;
