@@ -404,6 +404,19 @@ def mt5_trade(events):
 
 # ---------------------------------------------------------------------------
 
+def save_ea_signals(data, pairs):
+    """File per l'EA di MT5: coppie e direzione della Strategia Dani (tutto il resto lo calcola MT5).
+    "updated" è l'ora vera dei retail: se la fonte si ferma, l'EA vede dati vecchi e non apre."""
+    ts = lambda k: datetime.fromisoformat(data[k]["generated_at"]).timestamp()
+    if datetime.now(timezone.utc).timestamp() - ts("macro") > 86400:
+        pairs = {}                                              # macro ferma da più di un giorno
+    rows = ["version=1", f"updated={int(ts('sentiment'))}"] + [f"{p}={d}" for p, d in sorted(pairs.items())] + ["end=1"]
+    path = os.path.join(DATA_DIR, "ea_signals.txt")
+    with open(path + ".tmp", "w", encoding="ascii", newline="\n") as f:
+        f.write("\n".join(rows) + "\n")
+    os.replace(path + ".tmp", path)
+
+
 def main():
     if "--test-push" in sys.argv:   # solo una notifica di prova ai telefoni
         fake = {"pair": "EURUSD", "from": {"dir": 1, "n": 2, "ag": 0}, "to": {"dir": 1, "n": 3, "ag": 0}, "keys": [], "at": None}
@@ -430,7 +443,9 @@ def main():
     state["updated_at"] = now_iso()
     state["source_errors"] = errors
     try:
-        dani_events = strategy_dani.run(state, strategy_dani.filters({c: cur_score(data, c) for c in macro_fetcher.CURRENCIES}, (data.get("sentiment") or {}).get("pairs") or {}), now_iso(), cost_table(data))
+        dani_filter = strategy_dani.filters({c: cur_score(data, c) for c in macro_fetcher.CURRENCIES}, (data.get("sentiment") or {}).get("pairs") or {})
+        save_ea_signals(data, dani_filter)
+        dani_events = strategy_dani.run(state, dani_filter, now_iso(), cost_table(data))
         print(f"Strategia Dani: {len(dani_events)} eventi · aperte {list(state['dani']['open'])}")
     except Exception as e:  # noqa: BLE001
         dani_events = []
