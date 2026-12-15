@@ -3,7 +3,7 @@
 // RSI(9) nel pannello sotto, ATR(50) giornaliero in pips nel riquadro in alto a destra.
 //
 // SHORT (il LONG è specchiato):
-//  1. bias macro SHORT (coppia a 3/3 nella dashboard)
+//  1. bias macro SHORT e almeno il 75% dei retail long (elenco Strategia Dani nella dashboard)
 //  2. anomalia di volatilità: dal minimo della settimana il prezzo sale di 1 ATR(50) giornaliero
 //  3. una candela chiude SOPRA il VWAP ancorato alla settimana precedente
 //  4. RSI(9) >= livello scelto
@@ -13,7 +13,7 @@
 //@version=5
 indicator("Strategia Dani", overlay = false, max_lines_count = 100, max_labels_count = 100, max_polylines_count = 2)
 
-bias       = input.string("Short", "Bias macro (3/3)", options = ["Long", "Short", "Entrambi"])
+bias       = input.string("Short", "Bias (macro + retail)", options = ["Long", "Short", "Entrambi"])
 atrLen     = input.int(50, "ATR giornaliero: periodi", minval = 1)
 rsiLen     = input.int(9, "RSI: periodi", options = [4, 9, 14])
 rsiShort   = input.float(75, "RSI per SHORT (>=)")

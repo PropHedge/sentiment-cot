@@ -1,14 +1,14 @@
 ﻿//+------------------------------------------------------------------+
 //| Strategia Dani — indicatore per MetaTrader 5                      |
-//| Usalo su un grafico H1.  Il bias (3/3) lo scegli tu dalla         |
+//| Usalo su un grafico H1.  Il bias lo scegli tu dalla               |
 //| dashboard Sentiment & COT.                                        |
 //|                                                                    |
 //| SHORT (il LONG è specchiato):                                      |
-//|  1. bias macro SHORT (coppia a 3/3)                                |
+//|  1. bias macro SHORT + retail almeno 75% long                      |
 //|  2. anomalia: dal minimo della settimana il prezzo sale di         |
 //|     1 ATR(50) giornaliero                                          |
 //|  3. una candela chiude SOPRA il VWAP della settimana precedente   |
-//|  4. RSI(9) >= 70                                                   |
+//|  4. RSI(9) >= 75                                                   |
 //|  -> entrata; stop = 1 ATR + spread; target = 1:1,5                 |
 //| Una sola entrata per direzione per settimana.                      |
 //| Studio/simulazione: non è un consiglio finanziario.                |
@@ -45,7 +45,7 @@
 
 enum ENUM_BIAS { BIAS_LONG = 1, BIAS_SHORT = -1, BIAS_BOTH = 0 };
 
-input ENUM_BIAS InpBias     = BIAS_SHORT; // Bias macro (3/3)
+input ENUM_BIAS InpBias     = BIAS_SHORT; // Bias (macro + retail contrario)
 input int       InpAtrLen   = 50;         // ATR giornaliero: periodi
 input int       InpRsiLen   = 9;          // RSI: periodi (4, 9 o 14)
 input double    InpRsiShort = 75;         // RSI per SHORT (>=)
