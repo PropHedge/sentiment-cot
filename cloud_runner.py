@@ -167,6 +167,31 @@ def track_trade(state, data, pair, d, n, ag):
 # Storico conferme (copia di updateSignals)
 # ---------------------------------------------------------------------------
 
+CONFIRM_MIN = 10   # minuti tra primo avvistamento e conferma: con un giro ogni 15 servono due giri di fila
+
+
+def confirm_full(s, full, since, keys):
+    """Entrare nel 3/3, uscirne o girare vale solo se confermato dal giro successivo.
+    Restituisce None se bisogna ancora aspettare, altrimenti (since, keys) del cambio."""
+    t, now = s["total"], now_iso()
+    if full == (t["dir"] if is_full(t) else 0):
+        s.pop("wait", None)                     # nessun passaggio, o già rientrato
+        return since, keys
+    w = s.get("wait")
+    if not w or w["full"] != full:
+        w = s["wait"] = {"full": full, "at": now, "since": since, "keys": []}
+    for k in keys:
+        old = next((x for x in w["keys"] if x["k"] == k["k"]), None)
+        if old:
+            old["to"] = k["to"]
+        else:
+            w["keys"].append(dict(k))
+    if (datetime.fromisoformat(now) - datetime.fromisoformat(w["at"])).total_seconds() < CONFIRM_MIN * 60:
+        return None
+    del s["wait"]
+    return w["since"], [k for k in w["keys"] if k["from"] != k["to"]]
+
+
 def update_signals(state, data):
     signals = state.setdefault("signals", {})
     macro_stamp = (data.get("macro") or {}).get("generated_at") or now_iso()
@@ -197,11 +222,18 @@ def update_signals(state, data):
         ag = sum(1 for k in KEYS if D and r["dirs"][k] == -D)
         key = f"{D}|{n}|{ag}"
         t = s.get("total")
+        since = sorted(changed_now)[-1] if changed_now else macro_stamp
+        if t:
+            ok = confirm_full(s, D if is_full({"dir": D, "n": n, "ag": ag}) else 0, since, changed_keys)
+            if ok is None:                      # in attesa: per operazioni e avvisi vale ancora la situazione di prima
+                if pair in (state.get("trades") or {}).get("open", {}):
+                    track_trade(state, data, pair, t["dir"], t["n"], t["ag"])
+                continue
+            since, changed_keys = ok
         if not t:
             conf = sorted(x for x in (seen_at(k, r["stamps"][k]) for k in KEYS if D and r["dirs"][k] == D) if x)
             s["total"] = {"key": key, "dir": D, "n": n, "ag": ag, "since": conf[-1] if conf else macro_stamp, "first": True}
         elif t["key"] != key:
-            since = sorted(changed_now)[-1] if changed_now else macro_stamp
             s["total"] = {"key": key, "dir": D, "n": n, "ag": ag, "since": since,
                           "prev": {"dir": t["dir"], "n": t["n"], "ag": t["ag"], "since": t["since"], "until": since}}
             px = ((data.get("prices") or {}).get("pairs") or {}).get(pair)

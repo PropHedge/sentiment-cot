@@ -1762,6 +1762,20 @@ function confDataLabel(k, stamp){
 // data "effettiva" in cui il mercato ha visto il dato (per il COT: il venerdì)
 function confSeenAt(k, stamp){ return k==='cot' && stamp ? cotPublished(stamp) : stamp; }
 
+// Entrare nel 3/3, uscirne o girare vale solo se confermato almeno 10 minuti dopo (due giri online di fila).
+// Copia di confirm_full in cloud_runner.py. null = ancora in attesa.
+const CONFIRM_MIN = 10;
+function confirmFull(s, full, since, keys){
+  const t = s.total, now = new Date().toISOString();
+  if(full === (isFull(t) ? t.dir : 0)){ delete s.wait; return {since, keys}; }
+  if(!s.wait || s.wait.full !== full) s.wait = {full, at: now, since, keys: []};
+  const w = s.wait;
+  keys.forEach(k=>{ const old = w.keys.find(x=>x.k===k.k); if(old) old.to = k.to; else w.keys.push({...k}); });
+  if(new Date(now) - new Date(w.at) < CONFIRM_MIN * 60e3) return null;
+  delete s.wait;
+  return {since: w.since, keys: w.keys.filter(k=>k.from !== k.to)};
+}
+
 function updateSignals(){
   if(SHARED_ON) return;
   MACRO.signals = MACRO.signals || {};
@@ -1790,16 +1804,22 @@ function updateSignals(){
     const ag = r.dir ? AUTO_CONF_KEYS.filter(k=>r.dirs[k]===-r.dir).length : 0;
     const key = `${r.dir}|${n}|${ag}`;
     const t = s.total;
+    let since = changedNow.sort().pop() || macroStamp, evKeys = changedKeys;
+    if(t){
+      const had = JSON.stringify(s.wait), ok = confirmFull(s, isFull({dir:r.dir, n, ag}) ? r.dir : 0, since, changedKeys);
+      if(had !== JSON.stringify(s.wait)) changed = true;
+      if(!ok){ if(MACRO.trades?.open?.[pair] && trackTrade(pair, t.dir, t.n, t.ag)) changed = true; return; }   // in attesa: vale ancora la situazione di prima
+      since = ok.since; evKeys = ok.keys;
+    }
     if(!t){
       // primo rilevamento: la situazione "parte" dal dato più recente che conferma
       const conf = AUTO_CONF_KEYS.filter(k=>r.dir && r.dirs[k]===r.dir).map(k=>confSeenAt(k, r.stamps[k])).filter(Boolean).sort();
       s.total = {key, dir:r.dir, n, ag, since: conf.pop() || macroStamp, first: true};
       changed = true;
     } else if(t.key !== key){
-      const since = changedNow.sort().pop() || macroStamp;
       s.total = {key, dir:r.dir, n, ag, since, prev: {dir:t.dir, n:t.n, ag:t.ag, since:t.since, until: since}};
       if(MACRO_READY) pendingEvents.push({pair, at: since, seenAt: new Date().toISOString(),
-        from: {dir:t.dir, n:t.n, ag:t.ag}, to: {dir:r.dir, n, ag}, keys: changedKeys, price: priceOf(pair)});
+        from: {dir:t.dir, n:t.n, ag:t.ag}, to: {dir:r.dir, n, ag}, keys: evKeys, price: priceOf(pair)});
       changed = true;
     }
     if(trackTrade(pair, r.dir, n, ag)) changed = true;
@@ -2232,7 +2252,7 @@ function renderPerf(){
         <div class="perf-top"><div><h3 class="sec" style="margin:0 0 6px">Andamento complessivo</h3>${head}</div>${perfPeriodSeg()}</div>
         ${perfChartSvg(d, 1000, 280)}
         ${daniWatch()}
-        ${perfStrat()==='dani' ? `<p class="dim" style="margin:12px 0 0;font-size:12.5px"><b>Strategia Dani</b>: filtro come nel suo video, cioè valuta forte contro debole (almeno 2 punti macro di differenza) e almeno il 75% dei retail dalla parte opposta; COT e 2Y non servono. Poi si aspetta che il prezzo si muova di 1 ATR(50, D1) contro la macro partendo dal minimo/massimo della settimana, che una candela H1 chiuda oltre il VWAP della settimana precedente (approssimato col prezzo medio) e che l'RSI(9) H1 sia oltre 75 (short) o sotto 25 (long). Stop a 1 ATR + spread, target a 1:1,5. Esce solo a stop o target. Una sola entrata a settimana per coppia. Simulazione.</p>` : `<p class="dim" style="margin:12px 0 0;font-size:12.5px">Regola: quando una coppia arriva a <b>3/3</b> si entra nella direzione del bias al prezzo del momento; appena scende sotto 3/3 (o la direzione cambia) si esce. I segnali cambiano solo con dati nuovi, quindi entrate e uscite avvengono all'aggiornamento in cui il dato esce. Simulazione.</p>`}
+        ${perfStrat()==='dani' ? `<p class="dim" style="margin:12px 0 0;font-size:12.5px"><b>Strategia Dani</b>: filtro come nel suo video, cioè valuta forte contro debole (almeno 2 punti macro di differenza) e almeno il 75% dei retail dalla parte opposta; COT e 2Y non servono. Poi si aspetta che il prezzo si muova di 1 ATR(50, D1) contro la macro partendo dal minimo/massimo della settimana, che una candela H1 chiuda oltre il VWAP della settimana precedente (approssimato col prezzo medio) e che l'RSI(9) H1 sia oltre 75 (short) o sotto 25 (long). Stop a 1 ATR + spread, target a 1:1,5. Esce solo a stop o target. Una sola entrata a settimana per coppia. Simulazione.</p>` : `<p class="dim" style="margin:12px 0 0;font-size:12.5px">Regola: quando una coppia arriva a <b>3/3</b> e lo è ancora al giro successivo (15 minuti dopo), si entra nella direzione del bias al prezzo del momento; quando scende sotto 3/3 o cambia direzione, si esce con la stessa conferma di due giri. I segnali cambiano solo con dati nuovi, quindi entrate e uscite avvengono all'aggiornamento in cui il dato esce. Simulazione.</p>`}
         <p class="dim" style="margin:8px 0 0;font-size:12.5px"><b>Pips netti.</b> Spread: mediana di un anno del tuo broker per 12 coppie, valore tipico stimato per le altre; più alto nell'ora del rollover. Swap: stima dai tassi delle due banche centrali, meno un ricarico del broker dell'1% annuo, per ogni notte (triplo il mercoledì). Commissioni non incluse.</p>
       </div>
       <div class="perf-grid">
@@ -2623,6 +2643,7 @@ function renderHome(){
       <div class="why">${FLAGS[strong]} più forte di ${FLAGS[weak]}<br><span style="font-size:12px">${facts}</span></div>
       <div class="row"><span class="score">${r.n}<small>/3</small></span><div class="dots">${AUTO_CONF_KEYS.map(k=>dot(k,r)).join('')}</div></div>
       <div class="meter">${meter}</div>
+      ${signalOf(r.pair)?.wait ? `<div class="dim" style="font-size:12px">⏳ ${signalOf(r.pair).wait.full ? 'ingresso nel 3/3' : 'uscita dal 3/3'} da confermare al prossimo giro</div>` : ''}
       <div class="foot">${delta || `<span class="dim" style="font-size:12px">macro ${fmtSigned(Math.abs(r.macro))}</span>`}${t ? `<span class="age${old?' old':''}">dal ${fmtStamp(t.since)} · ${fmtAge(t.since)}</span>` : ''}</div>
     </div>`;
   }).join('') : emptyMsg('Nessuna coppia con conferme in questo momento. «Non lo so» è una risposta valida.');

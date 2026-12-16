@@ -26,8 +26,36 @@ def _symbol(a, b):
     return f"{a}{b}="
 
 
+def fill_crosses(prices, pairs):
+    """Ricava le coppie mancanti da altre due (EURUSD = EURGBP x GBPUSD), mediana dei percorsi possibili."""
+    def rate(a, b):
+        if prices.get(a + b):
+            return prices[a + b]
+        return 1 / prices[b + a] if prices.get(b + a) else None
+    out = {}
+    for p in pairs:
+        if prices.get(p):
+            continue
+        ways = sorted(x * y for x, y in ((rate(p[:3], c), rate(c, p[3:])) for c in CURRENCIES if c not in (p[:3], p[3:])) if x and y)
+        if ways:
+            out[p] = round(ways[len(ways) // 2], 3 if p.endswith("JPY") else 5)
+    return {**prices, **out}
+
+
 def fetch_prices():
     pairs = [a + b for i, a in enumerate(CURRENCIES) for b in CURRENCIES[i + 1:]]
+    out = _request(pairs)
+    missing = [p for p in pairs if p not in out]
+    if out and missing:                          # ogni tanto la fonte salta qualche coppia
+        try:
+            out.update(_request(missing))
+        except Exception as e:  # noqa: BLE001
+            print(f"prezzi mancanti, secondo tentativo fallito: {e}")
+        out = fill_crosses(out, pairs)
+    return out
+
+
+def _request(pairs):
     sym_to_pair = {_symbol(p[:3], p[3:]): p for p in pairs}
     r = requests.get(URL.format("%7C".join(sym_to_pair)), headers={"User-Agent": "Mozilla/5.0"}, timeout=30)
     r.raise_for_status()
