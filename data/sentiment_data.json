@@ -1,7 +1,7 @@
 {
   "generated_at": "2026-09-12T11:48:09.149441+00:00",
   "cot": {
-    "generated_at": "2026-12-16T21:15:52.879435+00:00",
+    "generated_at": "2026-12-16T21:31:14.210363+00:00",
     "by_currency": {
       "EUR": [
         {
@@ -25672,7 +25672,7 @@
     }
   },
   "sentiment": {
-    "generated_at": "2026-12-16T21:15:45.745989+00:00",
+    "generated_at": "2026-12-16T21:31:06.447463+00:00",
     "pairs": {
       "AUDJPY": {
         "long": 82.0,
@@ -25680,8 +25680,8 @@
         "source": "myfxbook"
       },
       "AUDUSD": {
-        "long": 78.0,
-        "short": 22.0,
+        "long": 79.0,
+        "short": 21.0,
         "source": "myfxbook"
       },
       "EURAUD": {
@@ -25690,8 +25690,8 @@
         "source": "myfxbook"
       },
       "EURGBP": {
-        "long": 64.0,
-        "short": 36.0,
+        "long": 65.0,
+        "short": 35.0,
         "source": "myfxbook"
       },
       "EURJPY": {
@@ -25705,8 +25705,8 @@
         "source": "myfxbook"
       },
       "GBPJPY": {
-        "long": 69.0,
-        "short": 31.0,
+        "long": 68.0,
+        "short": 32.0,
         "source": "myfxbook"
       },
       "GBPUSD": {
@@ -25757,18 +25757,18 @@
     },
     "currencies": {
       "EUR": {
-        "long": 57.4,
-        "short": 42.6,
+        "long": 57.6,
+        "short": 42.4,
         "n_pairs": 5
       },
       "GBP": {
-        "long": 58.5,
-        "short": 41.5,
+        "long": 58.0,
+        "short": 42.0,
         "n_pairs": 4
       },
       "AUD": {
-        "long": 76.0,
-        "short": 24.0,
+        "long": 76.3,
+        "short": 23.7,
         "n_pairs": 3
       },
       "NZD": {
@@ -25777,8 +25777,8 @@
         "n_pairs": 1
       },
       "USD": {
-        "long": 26.9,
-        "short": 73.1,
+        "long": 26.7,
+        "short": 73.3,
         "n_pairs": 7
       },
       "CAD": {
@@ -25792,14 +25792,14 @@
         "n_pairs": 3
       },
       "JPY": {
-        "long": 37.8,
-        "short": 62.2,
+        "long": 38.0,
+        "short": 62.0,
         "n_pairs": 4
       }
     }
   },
   "macro": {
-    "generated_at": "2026-12-16T21:16:01.319792+00:00",
+    "generated_at": "2026-12-16T21:31:22.045727+00:00",
     "currencies": {
       "EUR": {
         "policy": {
@@ -25818,6 +25818,18 @@
           "chg_1w_bp": -6.7,
           "chg_4w_bp": -14.5,
           "history": [
+            {
+              "date": "2026-09-03",
+              "value": 2.954
+            },
+            {
+              "date": "2026-09-04",
+              "value": 2.932
+            },
+            {
+              "date": "2026-09-05",
+              "value": 2.946
+            },
             {
               "date": "2026-09-07",
               "value": 2.991
@@ -26119,20 +26131,8 @@
               "value": 3.085
             },
             {
-              "date": "2026-11-30",
-              "value": 3.087
-            },
-            {
-              "date": "2026-12-01",
-              "value": 3.159
-            },
-            {
               "date": "2026-12-02",
               "value": 3.141
-            },
-            {
-              "date": "2026-12-03",
-              "value": 3.128
             },
             {
               "date": "2026-12-04",
@@ -26719,15 +26719,11 @@
         },
         "y2": {
           "symbol": "AU2Y-AU",
-          "value": 4.507,
+          "value": 4.52,
           "date": "2026-12-16",
-          "chg_1w_bp": -16.4,
-          "chg_4w_bp": -37.7,
+          "chg_1w_bp": -16.1,
+          "chg_4w_bp": -36.4,
           "history": [
-            {
-              "date": "2026-09-11",
-              "value": 5.055
-            },
             {
               "date": "2026-09-12",
               "value": 5.052
@@ -27061,6 +27057,10 @@
               "value": 4.671
             },
             {
+              "date": "2026-12-09",
+              "value": 4.681
+            },
+            {
               "date": "2026-12-10",
               "value": 4.679
             },
@@ -27082,7 +27082,7 @@
             },
             {
               "date": "2026-12-16",
-              "value": 4.507
+              "value": 4.52
             }
           ]
         },
@@ -27126,13 +27126,13 @@
           "tone": 0,
           "surprise": 1,
           "repricing": -1,
-          "pricing_spread": -0.343,
+          "pricing_spread": -0.33,
           "reasons": [
             "ultima mossa rialzo di 25bp il 2026-11-04",
-            "2Y 4.51% vs tasso 4.85% → il mercato prezza tagli",
+            "2Y 4.52% vs tasso 4.85% → il mercato prezza tagli",
             "sorprese +0.50 su 8 pubblicazioni",
             "CPI 3.9% a/a (-0.0 pt in 3 mesi)",
-            "2Y -38bp in 4 settimane"
+            "2Y -36bp in 4 settimane"
           ]
         },
         "surprises": {
@@ -27157,7 +27157,7 @@
           "revisions": "non disponibile",
           "keyData": "Employment Change, 17 dic 2026: atteso 21.5K, precedente -43.5K",
           "riskEnv": "Risk-off",
-          "priced": "2Y -34bp rispetto al tasso: prezzati tagli"
+          "priced": "2Y -33bp rispetto al tasso: prezzati tagli"
         }
       },
       "NZD": {
@@ -27321,10 +27321,10 @@
         },
         "y2": {
           "symbol": "US2Y",
-          "value": 4.711,
+          "value": 4.708,
           "date": "2026-12-16",
-          "chg_1w_bp": -6.6,
-          "chg_4w_bp": -8.9,
+          "chg_1w_bp": -6.9,
+          "chg_4w_bp": -9.2,
           "history": [
             {
               "date": "2026-08-18",
@@ -27668,7 +27668,7 @@
             },
             {
               "date": "2026-12-16",
-              "value": 4.711
+              "value": 4.708
             }
           ]
         },
@@ -27708,7 +27708,7 @@
           "tone": 2,
           "surprise": 0,
           "repricing": 0,
-          "pricing_spread": 0.586,
+          "pricing_spread": 0.583,
           "reasons": [
             "ultima mossa rialzo di 25bp il 2026-12-10",
             "2Y 4.71% vs tasso 4.12% → il mercato prezza rialzi",
@@ -27739,7 +27739,7 @@
           "revisions": "Nonfarm Payrolls: 165K → 144K",
           "keyData": "Philly Fed Manufacturing Index, 17 dic 2026: atteso 12.3, precedente 6.3",
           "riskEnv": "Risk-off",
-          "priced": "2Y +59bp rispetto al tasso: prezzati rialzi"
+          "priced": "2Y +58bp rispetto al tasso: prezzati rialzi"
         }
       },
       "CAD": {
@@ -27774,7 +27774,7 @@
             },
             {
               "date": "2026-08-21",
-              "value": 3.032
+              "value": 3.026
             },
             {
               "date": "2026-08-24",
@@ -28386,6 +28386,10 @@
               "value": 0.203
             },
             {
+              "date": "2026-10-21",
+              "value": 0.209
+            },
+            {
               "date": "2026-10-22",
               "value": 0.198
             },
@@ -28711,10 +28715,6 @@
               "value": 1.851
             },
             {
-              "date": "2026-09-17",
-              "value": 1.867
-            },
-            {
               "date": "2026-09-18",
               "value": 1.843
             },
@@ -28753,6 +28753,10 @@
             {
               "date": "2026-10-02",
               "value": 1.923
+            },
+            {
+              "date": "2026-10-03",
+              "value": 1.91
             },
             {
               "date": "2026-10-05",
@@ -33182,19 +33186,19 @@
           -1.722
         ],
         "EURJPY": [
-          0.118,
-          -1.066
+          0.119,
+          -1.067
         ],
         "GBPJPY": [
           0.992,
-          -2.125
+          -2.126
         ],
         "AUDJPY": [
           0.738,
-          -1.305
+          -1.306
         ],
         "NZDJPY": [
-          0.177,
+          0.178,
           -0.651
         ],
         "CADJPY": [
@@ -33219,7 +33223,7 @@
         ],
         "EURAUD": [
           -1.532,
-          0.618
+          0.617
         ],
         "EURNZD": [
           -0.823,
@@ -33242,8 +33246,8 @@
           -1.312
         ],
         "GBPCAD": [
-          0.126,
-          -1.138
+          0.127,
+          -1.139
         ],
         "GBPCHF": [
           0.915,
@@ -33255,14 +33259,14 @@
         ],
         "AUDCAD": [
           0.279,
-          -0.785
+          -0.786
         ],
         "AUDCHF": [
           0.588,
           -0.894
         ],
         "NZDCAD": [
-          -0.158,
+          -0.159,
           -0.264
         ],
         "NZDCHF": [
@@ -33292,36 +33296,36 @@
     }
   },
   "prices": {
-    "generated_at": "2026-12-16T21:15:43.840950+00:00",
+    "generated_at": "2026-12-16T21:31:04.188102+00:00",
     "pairs": {
       "EURGBP": 0.8362,
-      "EURAUD": 1.6697,
-      "EURNZD": 2.0023,
-      "EURUSD": 1.0666,
-      "EURCAD": 1.5442,
+      "EURAUD": 1.6695,
+      "EURNZD": 2.0019,
+      "EURUSD": 1.0668,
+      "EURCAD": 1.5448,
       "EURCHF": 0.9311,
-      "EURJPY": 172.99,
+      "EURJPY": 173.03,
       "GBPAUD": 1.9964,
-      "GBPNZD": 2.394,
-      "GBPUSD": 1.2753,
-      "GBPCAD": 1.8464,
-      "GBPCHF": 1.1133,
-      "GBPJPY": 206.84,
-      "AUDNZD": 1.1988,
-      "AUDUSD": 0.6386,
-      "AUDCAD": 0.9246,
+      "GBPNZD": 2.3939,
+      "GBPUSD": 1.2757,
+      "GBPCAD": 1.8473,
+      "GBPCHF": 1.1134,
+      "GBPJPY": 206.92,
+      "AUDNZD": 1.1987,
+      "AUDUSD": 0.6388,
+      "AUDCAD": 0.925,
       "AUDCHF": 0.5575,
-      "AUDJPY": 103.57,
-      "NZDUSD": 0.5325,
-      "NZDCAD": 0.771,
+      "AUDJPY": 103.61,
+      "NZDUSD": 0.5327,
+      "NZDCAD": 0.7714,
       "NZDCHF": 0.4649,
-      "NZDJPY": 86.37,
-      "USDCAD": 1.4478,
-      "USDCHF": 0.873,
-      "USDJPY": 162.19,
-      "CADCHF": 0.6029,
+      "NZDJPY": 86.4,
+      "USDCAD": 1.4481,
+      "USDCHF": 0.8728,
+      "USDJPY": 162.2,
+      "CADCHF": 0.6027,
       "CADJPY": 112.0,
-      "CHFJPY": 185.72
+      "CHFJPY": 185.73
     }
   }
 }
