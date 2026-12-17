@@ -1,7 +1,7 @@
 {
   "generated_at": "2026-09-12T11:48:09.149441+00:00",
   "cot": {
-    "generated_at": "2026-12-17T13:31:19.666296+00:00",
+    "generated_at": "2026-12-17T13:45:58.892878+00:00",
     "by_currency": {
       "EUR": [
         {
@@ -25672,7 +25672,7 @@
     }
   },
   "sentiment": {
-    "generated_at": "2026-12-17T13:31:11.909446+00:00",
+    "generated_at": "2026-12-17T13:45:50.108017+00:00",
     "pairs": {
       "AUDJPY": {
         "long": 81.0,
@@ -25710,8 +25710,8 @@
         "source": "myfxbook"
       },
       "GBPUSD": {
-        "long": 74.0,
-        "short": 26.0,
+        "long": 73.0,
+        "short": 27.0,
         "source": "myfxbook"
       },
       "NZDUSD": {
@@ -25730,18 +25730,18 @@
         "source": "myfxbook"
       },
       "USDJPY": {
-        "long": 31.0,
-        "short": 69.0,
+        "long": 32.0,
+        "short": 68.0,
         "source": "myfxbook"
       },
       "XAGUSD": {
-        "long": 66.0,
-        "short": 34.0,
+        "long": 62.0,
+        "short": 38.0,
         "source": "myfxbook"
       },
       "XAUUSD": {
-        "long": 57.0,
-        "short": 43.0,
+        "long": 59.0,
+        "short": 41.0,
         "source": "myfxbook"
       },
       "GBPCHF": {
@@ -25750,20 +25750,20 @@
         "source": "myfxbook"
       },
       "EURCHF": {
-        "long": 51.0,
-        "short": 49.0,
+        "long": 50.0,
+        "short": 50.0,
         "source": "myfxbook"
       }
     },
     "currencies": {
       "EUR": {
-        "long": 56.2,
-        "short": 43.8,
+        "long": 56.0,
+        "short": 44.0,
         "n_pairs": 5
       },
       "GBP": {
-        "long": 60.0,
-        "short": 40.0,
+        "long": 59.8,
+        "short": 40.2,
         "n_pairs": 4
       },
       "AUD": {
@@ -25777,8 +25777,8 @@
         "n_pairs": 1
       },
       "USD": {
-        "long": 28.6,
-        "short": 71.4,
+        "long": 28.9,
+        "short": 71.1,
         "n_pairs": 7
       },
       "CAD": {
@@ -25787,19 +25787,19 @@
         "n_pairs": 1
       },
       "CHF": {
-        "long": 46.3,
-        "short": 53.7,
+        "long": 46.7,
+        "short": 53.3,
         "n_pairs": 3
       },
       "JPY": {
-        "long": 39.5,
-        "short": 60.5,
+        "long": 39.2,
+        "short": 60.8,
         "n_pairs": 4
       }
     }
   },
   "macro": {
-    "generated_at": "2026-12-17T13:31:44.643997+00:00",
+    "generated_at": "2026-12-17T13:46:31.861353+00:00",
     "currencies": {
       "EUR": {
         "policy": {
@@ -25814,10 +25814,10 @@
         },
         "y2": {
           "symbol": "DE2Y-DE",
-          "value": 3.049,
+          "value": 3.048,
           "date": "2026-12-17",
-          "chg_1w_bp": 0.0,
-          "chg_4w_bp": -11.5,
+          "chg_1w_bp": -0.1,
+          "chg_4w_bp": -11.7,
           "history": [
             {
               "date": "2026-09-08",
@@ -26177,7 +26177,7 @@
             },
             {
               "date": "2026-12-17",
-              "value": 3.049
+              "value": 3.048
             }
           ]
         },
@@ -26221,7 +26221,7 @@
           "tone": 2,
           "surprise": 0,
           "repricing": -1,
-          "pricing_spread": 0.299,
+          "pricing_spread": 0.298,
           "reasons": [
             "ultima mossa rialzo di 25bp il 2026-12-17",
             "2Y 3.05% vs tasso 2.75% → il mercato prezza rialzi",
@@ -26238,11 +26238,11 @@
           "score": 0
         },
         "card": {
-          "rate": "2.75% · pausa del 29 ott 2026",
+          "rate": "2.75% · rialzo del 17 dic 2026",
           "vote": "questa banca non pubblica il voto",
-          "nextMeeting": "2026-12-17",
-          "inflProj": "2026: 3.0% · 2027: 2.5% (prima 2.3%) · 2028: 2.1% (prima 2.0%)",
-          "growthProj": "2026: 0.9% (prima 0.8%) · 2027: 1.4% (prima 1.2%) · 2028: 1.5%",
+          "nextMeeting": "2027-02-04",
+          "inflProj": "2026: 3.1% (prima 3.0%) · 2028: 2.3% (prima 2.1%) · 2029: 2.0%",
+          "growthProj": "non disponibile",
           "wants": "l'inflazione (3.7%) scendere verso l'obiettivo del 2% prima di fermare i rialzi",
           "cpiNow": 3.7,
           "conditions": "It will follow a data-dependent and meeting-by-meeting approach to determining the appropriate monetary policy stance.",
@@ -26272,10 +26272,6 @@
           "chg_1w_bp": -20.0,
           "chg_4w_bp": -31.3,
           "history": [
-            {
-              "date": "2026-09-14",
-              "value": 4.89
-            },
             {
               "date": "2026-09-15",
               "value": 4.895
@@ -26511,6 +26507,10 @@
             {
               "date": "2026-11-14",
               "value": 4.973
+            },
+            {
+              "date": "2026-11-16",
+              "value": 5.012
             },
             {
               "date": "2026-11-17",
@@ -27325,10 +27325,10 @@
         },
         "y2": {
           "symbol": "US2Y",
-          "value": 4.766,
+          "value": 4.759,
           "date": "2026-12-17",
-          "chg_1w_bp": -0.5,
-          "chg_4w_bp": -1.3,
+          "chg_1w_bp": -1.2,
+          "chg_4w_bp": -2.0,
           "history": [
             {
               "date": "2026-08-19",
@@ -27672,7 +27672,7 @@
             },
             {
               "date": "2026-12-17",
-              "value": 4.766
+              "value": 4.759
             }
           ]
         },
@@ -27712,13 +27712,13 @@
           "tone": 2,
           "surprise": 0,
           "repricing": 0,
-          "pricing_spread": 0.641,
+          "pricing_spread": 0.634,
           "reasons": [
             "ultima mossa rialzo di 25bp il 2026-12-10",
-            "2Y 4.77% vs tasso 4.12% → il mercato prezza rialzi",
+            "2Y 4.76% vs tasso 4.12% → il mercato prezza rialzi",
             "sorprese +0.17 su 20 pubblicazioni",
             "CPI 3.7% a/a (+0.2 pt in 3 mesi)",
-            "2Y -1bp in 4 settimane"
+            "2Y -2bp in 4 settimane"
           ]
         },
         "surprises": {
@@ -27743,7 +27743,7 @@
           "revisions": "Nonfarm Payrolls: 165K → 144K",
           "keyData": "Revised UoM Consumer Sentiment, 18 dic 2026: atteso 55.8, precedente 55.7",
           "riskEnv": "Risk-off",
-          "priced": "2Y +64bp rispetto al tasso: prezzati rialzi"
+          "priced": "2Y +63bp rispetto al tasso: prezzati rialzi"
         }
       },
       "CAD": {
@@ -27758,10 +27758,10 @@
         },
         "y2": {
           "symbol": "CA2Y-CA",
-          "value": 3.191,
+          "value": 3.186,
           "date": "2026-12-17",
-          "chg_1w_bp": -0.2,
-          "chg_4w_bp": -11.6,
+          "chg_1w_bp": -0.7,
+          "chg_4w_bp": -12.1,
           "history": [
             {
               "date": "2026-08-19",
@@ -27773,7 +27773,7 @@
             },
             {
               "date": "2026-08-21",
-              "value": 3.023
+              "value": 3.032
             },
             {
               "date": "2026-08-24",
@@ -28101,7 +28101,7 @@
             },
             {
               "date": "2026-12-17",
-              "value": 3.191
+              "value": 3.186
             }
           ]
         },
@@ -28145,7 +28145,7 @@
           "tone": 2,
           "surprise": -1,
           "repricing": -1,
-          "pricing_spread": 0.441,
+          "pricing_spread": 0.436,
           "reasons": [
             "ultima mossa rialzo di 25bp il 2026-12-10",
             "2Y 3.19% vs tasso 2.75% → il mercato prezza rialzi",
@@ -28191,10 +28191,10 @@
         },
         "y2": {
           "symbol": "CH2Y-CH",
-          "value": 0.203,
+          "value": 0.22,
           "date": "2026-12-17",
-          "chg_1w_bp": -6.2,
-          "chg_4w_bp": -9.3,
+          "chg_1w_bp": -4.5,
+          "chg_4w_bp": -7.6,
           "history": [
             {
               "date": "2026-08-19",
@@ -28385,6 +28385,10 @@
               "value": 0.203
             },
             {
+              "date": "2026-10-21",
+              "value": 0.209
+            },
+            {
               "date": "2026-10-22",
               "value": 0.198
             },
@@ -28546,7 +28550,7 @@
             },
             {
               "date": "2026-12-17",
-              "value": 0.203
+              "value": 0.22
             }
           ]
         },
@@ -28590,13 +28594,13 @@
           "tone": 0,
           "surprise": 0,
           "repricing": 0,
-          "pricing_spread": 0.203,
+          "pricing_spread": 0.22,
           "reasons": [
             "tassi fermi da 2025-06-20",
-            "2Y 0.20% vs tasso 0.00% → il mercato prezza tassi stabili",
+            "2Y 0.22% vs tasso 0.00% → il mercato prezza tassi stabili",
             "sorprese +0.18 su 7 pubblicazioni",
             "CPI 1.5% a/a (+1.1 pt in 3 mesi)",
-            "2Y -9bp in 4 settimane"
+            "2Y -8bp in 4 settimane"
           ]
         },
         "surprises": {
@@ -28621,7 +28625,7 @@
           "revisions": "Retail Sales: 1.6% → 2.0%",
           "keyData": "nessun dato importante nel resto della settimana",
           "riskEnv": "Risk-off",
-          "priced": "2Y +20bp rispetto al tasso: prezzati tassi stabili"
+          "priced": "2Y +22bp rispetto al tasso: prezzati tassi stabili"
         }
       },
       "JPY": {
@@ -28636,10 +28640,10 @@
         },
         "y2": {
           "symbol": "JP2Y-JP",
-          "value": 1.883,
+          "value": 1.88,
           "date": "2026-12-17",
-          "chg_1w_bp": 5.6,
-          "chg_4w_bp": 2.9,
+          "chg_1w_bp": 5.3,
+          "chg_4w_bp": 2.6,
           "history": [
             {
               "date": "2026-08-28",
@@ -28999,7 +29003,7 @@
             },
             {
               "date": "2026-12-17",
-              "value": 1.883
+              "value": 1.88
             }
           ]
         },
@@ -29043,7 +29047,7 @@
           "tone": 2,
           "surprise": -1,
           "repricing": 0,
-          "pricing_spread": 0.633,
+          "pricing_spread": 0.63,
           "reasons": [
             "ultima mossa rialzo di 25bp il 2026-09-24",
             "2Y 1.88% vs tasso 1.25% → il mercato prezza rialzi",
@@ -32371,7 +32375,7 @@
       ],
       "tries": {
         "2026-12-16": 2,
-        "2026-12-17": 9
+        "2026-12-17": 10
       },
       "decisions": {
         "AUD": {
@@ -32426,12 +32430,12 @@
     },
     "risk": {
       "state": "Risk-off",
-      "vix": 22.0,
+      "vix": 22.1,
       "spx5": -3.9
     },
     "reports": {
       "v": 2,
-      "checked_at": "2026-12-17T12:46:19.396971+00:00",
+      "checked_at": "2026-12-17T13:46:24.465857+00:00",
       "banks": {
         "USD": {
           "link": "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm",
@@ -32610,9 +32614,9 @@
         "EUR": {
           "link": "https://www.ecb.europa.eu/press/govcdec/mopo/html/index.en.html",
           "status": "ok",
-          "date": "2026-10-29",
-          "url": "https://www.ecb.europa.eu/press/pr/date/2026/html/ecb.mp261029~9a493adf17.en.html",
-          "decision": "pausa",
+          "date": "2026-12-17",
+          "url": "https://www.ecb.europa.eu/press/pr/date/2026/html/ecb.mp261217~97b834c192.en.html",
+          "decision": "rialzo",
           "vote": {
             "text": null,
             "note": "questa banca non pubblica il voto"
@@ -32620,23 +32624,28 @@
           "diagnosis": [
             {
               "theme": "Inflazione persistente",
-              "n": 3,
-              "quote": "While the full effects of the energy shock are still unfolding, underlying inflation has remained broadly stable so far and wages do not show a material response at this stage."
+              "n": 5,
+              "quote": "The energy shock that started in March has proved more persistent over recent months."
             },
             {
               "theme": "Energia",
-              "n": 3,
-              "quote": "Energy prices have continued to rise, posing upside risks to the inflation outlook and downside risks to the growth outlook."
+              "n": 4,
+              "quote": "The energy shock that started in March has proved more persistent over recent months."
             },
             {
               "theme": "Credito",
               "n": 2,
-              "quote": "Financing conditions have tightened since the Governing Council’s last meeting, which is likely to weigh on inflation and growth."
+              "quote": "Today’s decision will help to contain the pass-through from higher energy prices to broader inflation, by contributing to tighter financing conditions and keeping longer-term inflation expectations well anchored."
             },
             {
               "theme": "Salari",
               "n": 1,
-              "quote": "While the full effects of the energy shock are still unfolding, underlying inflation has remained broadly stable so far and wages do not show a material response at this stage."
+              "quote": "While the impact on underlying inflation and wages has been limited so far, the full effects of the shock are still unfolding."
+            },
+            {
+              "theme": "Domanda",
+              "n": 1,
+              "quote": "Supported by the global AI buildout and government spending on infrastructure and defence, the economy has continued to grow, albeit at a slower pace."
             }
           ],
           "forecasts": [
@@ -32644,75 +32653,39 @@
               "name": "Inflazione",
               "year": "2026",
               "prev": "3.0",
-              "now": "3.0"
-            },
-            {
-              "name": "Inflazione",
-              "year": "2027",
-              "prev": "2.3",
-              "now": "2.5"
+              "now": "3.1"
             },
             {
               "name": "Inflazione",
               "year": "2028",
-              "prev": "2.0",
-              "now": "2.1"
-            },
-            {
-              "name": "Inflazione core",
-              "year": "2026",
-              "prev": "2.5",
-              "now": "2.5"
-            },
-            {
-              "name": "Inflazione core",
-              "year": "2027",
-              "prev": null,
-              "now": "2.6"
-            },
-            {
-              "name": "Inflazione core",
-              "year": "2028",
-              "prev": "2.2",
+              "prev": "2.1",
               "now": "2.3"
             },
             {
-              "name": "PIL",
-              "year": "2026",
-              "prev": "0.8",
-              "now": "0.9"
-            },
-            {
-              "name": "PIL",
-              "year": "2027",
-              "prev": "1.2",
-              "now": "1.4"
-            },
-            {
-              "name": "PIL",
-              "year": "2028",
-              "prev": "1.5",
-              "now": "1.5"
+              "name": "Inflazione",
+              "year": "2029",
+              "prev": null,
+              "now": "2.0"
             }
           ],
-          "forecasts_date": "2026-09-10",
+          "forecasts_date": "2026-12-17",
           "conditions": [
             "It will follow a data-dependent and meeting-by-meeting approach to determining the appropriate monetary policy stance.",
             "The Governing Council is not pre-committing to a particular rate path."
           ],
           "tone": {
-            "v": -0.09,
-            "h": 4,
-            "d": 5,
-            "hawk": "Energy prices have continued to rise, posing upside risks to the inflation outlook and downside risks to the growth outlook.",
-            "dove": "While the full effects of the energy shock are still unfolding, underlying inflation has remained broadly stable so far and wages do not show a material response at this stage."
+            "v": 0.45,
+            "h": 7,
+            "d": 2,
+            "hawk": "The inflation path has been revised up compared with the September projections, mainly reflecting persistently higher energy prices, which also gradually feed into higher core inflation.",
+            "dove": "Supported by the global AI buildout and government spending on infrastructure and defence, the economy has continued to grow, albeit at a slower pace."
           },
           "note": null,
           "prev": {
-            "date": "2026-09-10",
-            "url": "https://www.ecb.europa.eu/press/pr/date/2026/html/ecb.mp260910~314e508016.en.html",
-            "decision": "rialzo",
-            "tone": 0.6
+            "date": "2026-10-29",
+            "url": "https://www.ecb.europa.eu/press/pr/date/2026/html/ecb.mp261029~9a493adf17.en.html",
+            "decision": "pausa",
+            "tone": -0.09
           },
           "changed": {
             "new": [],
@@ -33282,7 +33255,7 @@
           0.11
         ],
         "GBPUSD": [
-          -0.394,
+          -0.393,
           -0.306
         ],
         "AUDUSD": [
@@ -33294,31 +33267,31 @@
           0.018
         ],
         "USDJPY": [
-          0.829,
-          -1.713
+          0.828,
+          -1.712
         ],
         "EURJPY": [
-          0.237,
-          -1.183
+          0.236,
+          -1.182
         ],
         "GBPJPY": [
-          0.988,
-          -2.118
+          0.987,
+          -2.114
         ],
         "AUDJPY": [
-          0.739,
-          -1.307
+          0.738,
+          -1.306
         ],
         "NZDJPY": [
           0.177,
-          -0.648
+          -0.647
         ],
         "CADJPY": [
           0.153,
-          -0.765
+          -0.764
         ],
         "CHFJPY": [
-          -1.145,
+          -1.144,
           0.127
         ],
         "EURGBP": [
@@ -33330,8 +33303,8 @@
           -0.94
         ],
         "USDCHF": [
-          0.743,
-          -1.219
+          0.744,
+          -1.22
         ],
         "EURAUD": [
           -1.414,
@@ -33350,7 +33323,7 @@
           -0.955
         ],
         "GBPAUD": [
-          -1.007,
+          -1.006,
           -0.082
         ],
         "GBPNZD": [
@@ -33362,8 +33335,8 @@
           -1.137
         ],
         "GBPCHF": [
-          0.912,
-          -1.52
+          0.911,
+          -1.519
         ],
         "AUDNZD": [
           0.281,
@@ -33408,36 +33381,36 @@
     }
   },
   "prices": {
-    "generated_at": "2026-12-17T13:31:09.356416+00:00",
+    "generated_at": "2026-12-17T13:45:47.290788+00:00",
     "pairs": {
-      "EURGBP": 0.838,
-      "EURAUD": 1.6651,
-      "EURNZD": 2.0079,
-      "EURUSD": 1.0708,
-      "EURCAD": 1.5463,
-      "EURCHF": 0.9299,
-      "EURJPY": 172.74,
-      "GBPAUD": 1.9859,
-      "GBPNZD": 2.3952,
-      "GBPUSD": 1.2777,
-      "GBPCAD": 1.8451,
-      "GBPCHF": 1.1096,
-      "GBPJPY": 206.12,
+      "EURGBP": 0.8384,
+      "EURAUD": 1.6653,
+      "EURNZD": 2.0083,
+      "EURUSD": 1.0706,
+      "EURCAD": 1.5467,
+      "EURCHF": 0.93,
+      "EURJPY": 172.63,
+      "GBPAUD": 1.9855,
+      "GBPNZD": 2.3949,
+      "GBPUSD": 1.2763,
+      "GBPCAD": 1.8439,
+      "GBPCHF": 1.1087,
+      "GBPJPY": 205.8,
       "AUDNZD": 1.2058,
-      "AUDUSD": 0.6428,
-      "AUDCAD": 0.9289,
-      "AUDCHF": 0.5585,
-      "AUDJPY": 103.7,
-      "NZDUSD": 0.5329,
-      "NZDCAD": 0.7699,
-      "NZDCHF": 0.4629,
-      "NZDJPY": 85.97,
-      "USDCAD": 1.4441,
-      "USDCHF": 0.8684,
-      "USDJPY": 161.32,
+      "AUDUSD": 0.6427,
+      "AUDCAD": 0.9285,
+      "AUDCHF": 0.5583,
+      "AUDJPY": 103.64,
+      "NZDUSD": 0.5327,
+      "NZDCAD": 0.7697,
+      "NZDCHF": 0.4628,
+      "NZDJPY": 85.9,
+      "USDCAD": 1.4447,
+      "USDCHF": 0.8687,
+      "USDJPY": 161.25,
       "CADCHF": 0.6012,
-      "CADJPY": 111.69,
-      "CHFJPY": 185.72
+      "CADJPY": 111.59,
+      "CHFJPY": 185.56
     }
   }
 }
