@@ -1,7 +1,7 @@
 {
   "generated_at": "2026-09-12T11:48:09.149441+00:00",
   "cot": {
-    "generated_at": "2026-12-18T03:31:10.605378+00:00",
+    "generated_at": "2026-12-18T03:46:02.789845+00:00",
     "by_currency": {
       "EUR": [
         {
@@ -25672,11 +25672,11 @@
     }
   },
   "sentiment": {
-    "generated_at": "2026-12-18T03:31:04.889293+00:00",
+    "generated_at": "2026-12-18T03:45:55.507136+00:00",
     "pairs": {
       "AUDJPY": {
-        "long": 80.0,
-        "short": 20.0,
+        "long": 81.0,
+        "short": 19.0,
         "source": "myfxbook"
       },
       "AUDUSD": {
@@ -25690,8 +25690,8 @@
         "source": "myfxbook"
       },
       "EURGBP": {
-        "long": 63.0,
-        "short": 37.0,
+        "long": 64.0,
+        "short": 36.0,
         "source": "myfxbook"
       },
       "EURJPY": {
@@ -25700,8 +25700,8 @@
         "source": "myfxbook"
       },
       "EURUSD": {
-        "long": 67.0,
-        "short": 33.0,
+        "long": 66.0,
+        "short": 34.0,
         "source": "myfxbook"
       },
       "GBPJPY": {
@@ -25730,13 +25730,13 @@
         "source": "myfxbook"
       },
       "USDJPY": {
-        "long": 33.0,
-        "short": 67.0,
+        "long": 34.0,
+        "short": 66.0,
         "source": "myfxbook"
       },
       "XAGUSD": {
-        "long": 70.0,
-        "short": 30.0,
+        "long": 69.0,
+        "short": 31.0,
         "source": "myfxbook"
       },
       "XAUUSD": {
@@ -25762,13 +25762,13 @@
         "n_pairs": 5
       },
       "GBP": {
-        "long": 58.8,
-        "short": 41.2,
+        "long": 58.5,
+        "short": 41.5,
         "n_pairs": 4
       },
       "AUD": {
-        "long": 72.3,
-        "short": 27.7,
+        "long": 72.7,
+        "short": 27.3,
         "n_pairs": 3
       },
       "NZD": {
@@ -25777,8 +25777,8 @@
         "n_pairs": 1
       },
       "USD": {
-        "long": 30.9,
-        "short": 69.1,
+        "long": 31.1,
+        "short": 68.9,
         "n_pairs": 7
       },
       "CAD": {
@@ -25792,14 +25792,14 @@
         "n_pairs": 3
       },
       "JPY": {
-        "long": 39.0,
-        "short": 61.0,
+        "long": 38.5,
+        "short": 61.5,
         "n_pairs": 4
       }
     }
   },
   "macro": {
-    "generated_at": "2026-12-18T03:32:56.047092+00:00",
+    "generated_at": "2026-12-18T03:47:54.798654+00:00",
     "currencies": {
       "EUR": {
         "policy": {
@@ -26020,6 +26020,10 @@
               "value": 3.013
             },
             {
+              "date": "2026-11-02",
+              "value": 3.017
+            },
+            {
               "date": "2026-11-03",
               "value": 3.018
             },
@@ -26120,16 +26124,8 @@
               "value": 3.085
             },
             {
-              "date": "2026-11-30",
-              "value": 3.087
-            },
-            {
               "date": "2026-12-02",
               "value": 3.141
-            },
-            {
-              "date": "2026-12-03",
-              "value": 3.128
             },
             {
               "date": "2026-12-04",
@@ -26150,6 +26146,10 @@
             {
               "date": "2026-12-09",
               "value": 3.048
+            },
+            {
+              "date": "2026-12-10",
+              "value": 3.049
             },
             {
               "date": "2026-12-11",
@@ -26720,10 +26720,10 @@
         },
         "y2": {
           "symbol": "AU2Y-AU",
-          "value": 4.555,
+          "value": 4.554,
           "date": "2026-12-18",
-          "chg_1w_bp": -11.6,
-          "chg_4w_bp": -16.5,
+          "chg_1w_bp": -11.7,
+          "chg_4w_bp": -16.6,
           "history": [
             {
               "date": "2026-09-14",
@@ -27083,7 +27083,7 @@
             },
             {
               "date": "2026-12-18",
-              "value": 4.555
+              "value": 4.554
             }
           ]
         },
@@ -27127,13 +27127,13 @@
           "tone": 0,
           "surprise": 1,
           "repricing": -1,
-          "pricing_spread": -0.295,
+          "pricing_spread": -0.296,
           "reasons": [
             "ultima mossa rialzo di 25bp il 2026-11-04",
             "2Y 4.55% vs tasso 4.85% → il mercato prezza tagli",
             "sorprese +0.57 su 8 pubblicazioni",
             "CPI 3.9% a/a (-0.0 pt in 3 mesi)",
-            "2Y -16bp in 4 settimane"
+            "2Y -17bp in 4 settimane"
           ]
         },
         "surprises": {
@@ -27158,7 +27158,7 @@
           "revisions": "Employment Change: -43.5K → -43.9K",
           "keyData": "nessun dato importante nel resto della settimana",
           "riskEnv": "Neutro",
-          "priced": "2Y -29bp rispetto al tasso: prezzati tagli"
+          "priced": "2Y -30bp rispetto al tasso: prezzati tagli"
         }
       },
       "NZD": {
@@ -27329,10 +27329,10 @@
         },
         "y2": {
           "symbol": "US2Y",
-          "value": 4.807,
+          "value": 4.805,
           "date": "2026-12-18",
-          "chg_1w_bp": 5.0,
-          "chg_4w_bp": 19.4,
+          "chg_1w_bp": 4.8,
+          "chg_4w_bp": 19.2,
           "history": [
             {
               "date": "2026-08-20",
@@ -27676,7 +27676,7 @@
             },
             {
               "date": "2026-12-18",
-              "value": 4.807
+              "value": 4.805
             }
           ]
         },
@@ -27716,10 +27716,10 @@
           "tone": 2,
           "surprise": 0,
           "repricing": 1,
-          "pricing_spread": 0.682,
+          "pricing_spread": 0.68,
           "reasons": [
             "ultima mossa rialzo di 25bp il 2026-12-10",
-            "2Y 4.81% vs tasso 4.12% → il mercato prezza rialzi",
+            "2Y 4.80% vs tasso 4.12% → il mercato prezza rialzi",
             "sorprese +0.17 su 20 pubblicazioni",
             "CPI 3.7% a/a (+0.2 pt in 3 mesi)",
             "2Y +19bp in 4 settimane"
@@ -27773,7 +27773,7 @@
             },
             {
               "date": "2026-08-21",
-              "value": 3.026
+              "value": 3.032
             },
             {
               "date": "2026-08-24",
@@ -28385,10 +28385,6 @@
               "value": 0.203
             },
             {
-              "date": "2026-10-21",
-              "value": 0.209
-            },
-            {
               "date": "2026-10-22",
               "value": 0.198
             },
@@ -28645,10 +28641,10 @@
         },
         "y2": {
           "symbol": "JP2Y-JP",
-          "value": 1.88,
+          "value": 1.877,
           "date": "2026-12-18",
-          "chg_1w_bp": 8.2,
-          "chg_4w_bp": 5.2,
+          "chg_1w_bp": 7.9,
+          "chg_4w_bp": 4.9,
           "history": [
             {
               "date": "2026-08-29",
@@ -29008,7 +29004,7 @@
             },
             {
               "date": "2026-12-18",
-              "value": 1.88
+              "value": 1.877
             }
           ]
         },
@@ -29052,7 +29048,7 @@
           "tone": 2,
           "surprise": -1,
           "repricing": 0,
-          "pricing_spread": 0.38,
+          "pricing_spread": 0.377,
           "reasons": [
             "ultima mossa rialzo di 25bp il 2026-12-18",
             "2Y 1.88% vs tasso 1.50% → il mercato prezza rialzi",
@@ -29069,14 +29065,14 @@
           "score": -1
         },
         "card": {
-          "rate": "1.5% · pausa del 30 ott 2026",
-          "vote": "8-1 (i contrari volevano tassi più alti)",
-          "nextMeeting": "2026-12-18",
+          "rate": "1.5% · rialzo del 18 dic 2026",
+          "vote": "7-2",
+          "nextMeeting": "2027-01-22",
           "inflProj": "2026: 2.5% · 2027: 2.6% (prima 2.4%)",
           "growthProj": "2026: 0.7% (prima 0.6%) · 2027: 0.7% (prima 0.8%)",
           "wants": "l'inflazione (2.5%) scendere verso l'obiettivo del 2% prima di fermare i rialzi",
           "cpiNow": 2.5,
-          "conditions": "non disponibile",
+          "conditions": "Accommodative financial conditions are expected to be maintained after the change in the policy interest rate. 4. As for the future conduct of monetary policy, given that underlying CPI inflation has been at a level that is generally…",
           "cpi": "prec 2.3% · att 2.4% · eff 2.5% (18 dic 2026)",
           "labour": "disoccupazione prec 2.4% · att 2.4% · eff 2.4%",
           "growth": "PIL -0.2% (att 0.0%)",
@@ -29343,16 +29339,16 @@
       {
         "title": "BOJ Policy Rate",
         "country": "JPY",
-        "date": "2026-12-17T22:30:00-05:00",
+        "date": "2026-12-17T21:53:00-05:00",
         "impact": "High",
         "forecast": "<1.50%",
         "previous": "<1.25%",
-        "actual": ""
+        "actual": "1.5%"
       },
       {
         "title": "Monetary Policy Statement",
         "country": "JPY",
-        "date": "2026-12-17T22:30:00-05:00",
+        "date": "2026-12-17T21:53:00-05:00",
         "impact": "High",
         "forecast": "",
         "previous": "",
@@ -32421,8 +32417,8 @@
         "2026-12-15"
       ],
       "tries": {
-        "2026-12-16": 55,
-        "2026-12-17": 64
+        "2026-12-16": 56,
+        "2026-12-17": 65
       },
       "decisions": {
         "AUD": {
@@ -32482,7 +32478,7 @@
     },
     "reports": {
       "v": 2,
-      "checked_at": "2026-12-18T02:47:53.448920+00:00",
+      "checked_at": "2026-12-18T03:47:48.432684+00:00",
       "banks": {
         "USD": {
           "link": "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm",
@@ -32900,36 +32896,46 @@
         "JPY": {
           "link": "https://www.boj.or.jp/en/mopo/mpmdeci/index.htm",
           "status": "ok",
-          "date": "2026-10-30",
-          "url": "https://www.boj.or.jp/en/mopo/mpmdeci/mpr_2026/k261030a.pdf",
-          "decision": "pausa",
+          "date": "2026-12-18",
+          "url": "https://www.boj.or.jp/en/mopo/mpmdeci/mpr_2026/k261218a.pdf",
+          "decision": "rialzo",
           "vote": {
-            "text": "8-1",
-            "for": 8,
-            "against": 1,
+            "text": "7-2",
+            "for": 7,
+            "against": 2,
             "note": null,
-            "dissent": "tassi più alti"
+            "dissent": null
           },
           "diagnosis": [
             {
-              "theme": "Salari",
-              "n": 5,
-              "quote": "This is because, with moves to pass on wage increases to selling prices continuing, the rise in crude oil prices is expected to push up prices, mainly of energy and goods, and the rise in the prices of semiconductors and other items,…"
-            },
-            {
-              "theme": "Energia",
-              "n": 5,
-              "quote": "This is because, although the rise in energy and raw material prices since early spring reflecting the impact of the situation in the Middle East is expected to push down economic activity, the economy is likely to be underpinned by…"
-            },
-            {
               "theme": "Domanda",
-              "n": 4,
-              "quote": "This is because, although the rise in energy and raw material prices since early spring reflecting the impact of the situation in the Middle East is expected to push down economic activity, the economy is likely to be underpinned by…"
+              "n": 8,
+              "quote": "This is because, although the impact of the situation in the Middle East is expected to push down economic activity, the economy is likely to be underpinned by factors such as the government's various measures, in addition to an increase…"
+            },
+            {
+              "theme": "Salari",
+              "n": 6,
+              "quote": "The year-on-year rate of increase in the consumer price index (CPI, all items less fresh food) has been rising, as upward pressure on prices in business-to- business transactions has been clearly spreading to consumer prices and moves to…"
             },
             {
               "theme": "Credito",
+              "n": 6,
+              "quote": "With regard to Japan's financial conditions, real interest rates have remained at low levels, mainly in the short-term zone, firms' and other entities' demand for funds has increased, and financial institutions' lending attitudes have…"
+            },
+            {
+              "theme": "Energia",
+              "n": 6,
+              "quote": "The basic discount rate in item (i) in the same paragraph also will be 1.75 percent (discounting of bills is currently suspended). 2 reflecting the impact of the expansion in AI-related demand, in addition to high crude oil prices and the…"
+            },
+            {
+              "theme": "Disoccupazione",
+              "n": 2,
+              "quote": "Private consumption has been resilient against the background of an improvement in the employment and income situation, despite the impact of factors such as price increases."
+            },
+            {
+              "theme": "Immobiliare",
               "n": 1,
-              "quote": "This is because, although the rise in energy and raw material prices since early spring reflecting the impact of the situation in the Middle East is expected to push down economic activity, the economy is likely to be underpinned by…"
+              "quote": "Housing investment has been on a declining trend."
             }
           ],
           "forecasts": [
@@ -32971,26 +32977,29 @@
             }
           ],
           "forecasts_date": "2026-10-01",
-          "conditions": [],
+          "conditions": [
+            "Accommodative financial conditions are expected to be maintained after the change in the policy interest rate. 4. As for the future conduct of monetary policy, given that underlying CPI inflation has been at a level that is generally…",
+            "With the price stability target of 2 percent, the Bank will conduct monetary policy as appropriate from the perspective of sustainable and stable achievement of the target. [Note] Voting for the action: UEDA Kazuo, HIMINO Ryozo, UCHIDA…"
+          ],
           "tone": {
-            "v": 0.33,
-            "h": 5,
-            "d": 2,
-            "hawk": "With underlying CPI inflation being at a level that is generally consistent with the price stability target of 2 percent, there is a risk that medium- to long-term inflation expectations will rise…",
-            "dove": "This is because, although the rise in energy and raw material prices since early spring reflecting the impact of the situation in the Middle East is expected to push down economic activity, the…"
+            "v": 0.26,
+            "h": 11,
+            "d": 6,
+            "hawk": "As for underlying CPI inflation, there is a risk that medium- to long-term inflation expectations will rise and underlying CPI inflation will deviate upward to a level above the price stability…",
+            "dove": "Overseas economies have grown moderately on the whole, although some weakness has been seen in part."
           },
-          "note": "diagnosi e tono letti dall'Outlook Report pubblicato con la decisione",
+          "note": null,
           "prev": {
-            "date": "2026-09-18",
-            "url": "https://www.boj.or.jp/en/mopo/mpmdeci/mpr_2026/k260918a.pdf",
-            "decision": null,
-            "tone": 0.2
+            "date": "2026-10-30",
+            "url": "https://www.boj.or.jp/en/mopo/mpmdeci/mpr_2026/k261030a.pdf",
+            "decision": "pausa",
+            "tone": null
           },
           "changed": {
-            "new": [],
-            "old": [
-              "Accommodative financial conditions are expected to be maintained after the change in the policy interest rate, continuing to firmly support economic activity. 5. As for the future conduct of monetary policy, given that underlying CPI…"
-            ]
+            "new": [
+              "Accommodative financial conditions are expected to be maintained after the change in the policy interest rate. 4. As for the future conduct of monetary policy, given that underlying CPI inflation has been at a level that is generally…"
+            ],
+            "old": []
           },
           "meetings": [
             "2026-01-23",
@@ -33318,7 +33327,7 @@
         ],
         "EURJPY": [
           0.118,
-          -1.066
+          -1.065
         ],
         "GBPJPY": [
           0.847,
@@ -33326,15 +33335,15 @@
         ],
         "AUDJPY": [
           0.67,
-          -1.241
+          -1.24
         ],
         "NZDJPY": [
           0.118,
           -0.591
         ],
         "CADJPY": [
-          0.077,
-          -0.689
+          0.076,
+          -0.688
         ],
         "CHFJPY": [
           -1.273,
@@ -33427,36 +33436,36 @@
     }
   },
   "prices": {
-    "generated_at": "2026-12-18T03:31:02.987937+00:00",
+    "generated_at": "2026-12-18T03:45:53.276334+00:00",
     "pairs": {
-      "EURGBP": 0.8385,
-      "EURAUD": 1.6598,
-      "EURNZD": 2.0035,
-      "EURUSD": 1.0729,
-      "EURCAD": 1.547,
-      "EURCHF": 0.9295,
-      "EURJPY": 172.88,
-      "GBPAUD": 1.9791,
-      "GBPNZD": 2.389,
-      "GBPUSD": 1.2793,
+      "EURGBP": 0.8386,
+      "EURAUD": 1.6602,
+      "EURNZD": 2.0037,
+      "EURUSD": 1.073,
+      "EURCAD": 1.5473,
+      "EURCHF": 0.9293,
+      "EURJPY": 172.82,
+      "GBPAUD": 1.9793,
+      "GBPNZD": 2.3888,
+      "GBPUSD": 1.2792,
       "GBPCAD": 1.8446,
-      "GBPCHF": 1.1083,
-      "GBPJPY": 206.11,
-      "AUDNZD": 1.206,
-      "AUDUSD": 0.6458,
-      "AUDCAD": 0.9312,
-      "AUDCHF": 0.5595,
-      "AUDJPY": 104.09,
+      "GBPCHF": 1.1079,
+      "GBPJPY": 206.03,
+      "AUDNZD": 1.2065,
+      "AUDUSD": 0.6461,
+      "AUDCAD": 0.9317,
+      "AUDCHF": 0.5596,
+      "AUDJPY": 104.06,
       "NZDUSD": 0.5353,
-      "NZDCAD": 0.7718,
-      "NZDCHF": 0.4637,
-      "NZDJPY": 86.24,
-      "USDCAD": 1.4419,
-      "USDCHF": 0.8663,
-      "USDJPY": 161.13,
-      "CADCHF": 0.6007,
-      "CADJPY": 111.71,
-      "CHFJPY": 185.93
+      "NZDCAD": 0.7719,
+      "NZDCHF": 0.4636,
+      "NZDJPY": 86.22,
+      "USDCAD": 1.442,
+      "USDCHF": 0.8661,
+      "USDJPY": 161.06,
+      "CADCHF": 0.6005,
+      "CADJPY": 111.67,
+      "CHFJPY": 185.92
     }
   }
 }
