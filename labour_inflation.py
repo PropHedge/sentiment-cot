@@ -13,7 +13,9 @@ Fonti: BLS (USD), Eurostat (EUR), ONS (GBP), StatCan (CAD), ABS (AUD), BNS (CHF,
 JPY e NZD: nessuna fonte gratuita aggiornata senza chiave (e-Stat chiede la registrazione,
 Stats NZ pubblica il lavoro solo a trimestre).
 
-La BLS senza chiave concede 25 richieste al giorno: i dati si riscaricano ogni REFRESH_H ore.
+Ogni fonte si riscarica solo nella finestra (UTC, lunedì-venerdì) subito dopo l'orario in cui pubblica,
+a ogni giro; fuori finestra una volta al giorno, per sicurezza. La BLS senza chiave concede 25 richieste
+al giorno: la sua finestra ha circa 10 giri.
 """
 import csv
 import io
@@ -22,7 +24,16 @@ from datetime import datetime, timezone
 import requests
 
 H = {"User-Agent": "Mozilla/5.0"}
-REFRESH_H = 6
+# finestre UTC dopo l'uscita dei dati (coprono ora legale e solare)
+WINDOWS = {
+    "USD": ((12, 35), (15, 0)),     # BLS 8:30 New York
+    "CAD": ((12, 35), (15, 0)),     # StatCan 8:30 Ottawa
+    "EUR": ((9, 5), (11, 0)),       # Eurostat 11:00 Lussemburgo
+    "GBP": ((6, 5), (8, 0)),        # ONS 7:00 Londra
+    "CHF": ((6, 35), (8, 30)),      # BNS/UST 8:30 Zurigo
+    "AUD": ((0, 35), (2, 0)),       # ABS 11:30 Canberra
+}
+FALLBACK_H = 24
 T = 40
 
 
@@ -151,22 +162,31 @@ def snb():
 SOURCES = {"USD": bls, "EUR": eurostat, "GBP": ons, "CAD": statcan, "AUD": abs_au, "CHF": snb}
 
 
+def due(cur, last, now):
+    """Va riscaricata adesso? Sempre nella finestra di pubblicazione, altrimenti una volta al giorno."""
+    if not last:
+        return True
+    (h1, m1), (h2, m2) = WINDOWS[cur]
+    in_window = now.weekday() < 5 and (h1, m1) <= (now.hour, now.minute) <= (h2, m2)
+    return in_window or (now - datetime.fromisoformat(last)).total_seconds() >= FALLBACK_H * 3600
+
+
 def update(previous):
-    """{cur: {core, services, part, unemp}, fetched_at, errors}; riscarica solo ogni REFRESH_H ore."""
+    """{data: {cur: {core, services, part, unemp}}, at: {cur: ultimo scarico}, errors}."""
     previous = previous or {}
     now = datetime.now(timezone.utc)
-    last = previous.get("fetched_at")
-    if last and (now - datetime.fromisoformat(last)).total_seconds() < REFRESH_H * 3600:
-        return previous
-    out, errors = {}, {}
+    data, at = dict(previous.get("data") or {}), dict(previous.get("at") or {})
+    errors = {k: v for k, v in (previous.get("errors") or {}).items() if k in SOURCES}
     for cur, fn in SOURCES.items():
+        if not due(cur, at.get(cur), now):
+            continue
         try:
-            out[cur] = fn()
+            data[cur] = fn()
+            errors.pop(cur, None)
         except Exception as e:  # noqa: BLE001
-            errors[cur] = str(e)[:200]
-            if (previous.get("data") or {}).get(cur):
-                out[cur] = previous["data"][cur]        # fonte giù: restano gli ultimi dati buoni
-    return {"fetched_at": now.isoformat(), "data": out, "errors": errors}
+            errors[cur] = str(e)[:200]          # fonte giù: restano gli ultimi dati buoni
+        at[cur] = now.isoformat()
+    return {"fetched_at": max(at.values()) if at else None, "at": at, "data": data, "errors": errors}
 
 
 if __name__ == "__main__":
