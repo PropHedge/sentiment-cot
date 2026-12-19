@@ -2252,7 +2252,7 @@ function renderPerf(){
         <div class="perf-top"><div><h3 class="sec" style="margin:0 0 6px">Andamento complessivo</h3>${head}</div>${perfPeriodSeg()}</div>
         ${perfChartSvg(d, 1000, 280)}
         ${daniWatch()}
-        ${perfStrat()==='dani' ? `<p class="dim" style="margin:12px 0 0;font-size:12.5px"><b>Strategia Dani</b>: filtro come nel suo video, cioè valuta forte contro debole (almeno 2 punti macro di differenza) e almeno il 75% dei retail dalla parte opposta; COT e 2Y non servono. Poi si aspetta che il prezzo si muova di 1 ATR(50, D1) contro la macro partendo dal minimo/massimo della settimana, che una candela H1 chiuda oltre il VWAP della settimana precedente (approssimato col prezzo medio) e che l'RSI(9) H1 sia oltre 75 (short) o sotto 25 (long). Stop a 1 ATR + spread, target a 1:1,5. Esce solo a stop o target. Una sola entrata a settimana per coppia. Simulazione.</p>` : `<p class="dim" style="margin:12px 0 0;font-size:12.5px">Regola: quando una coppia arriva a <b>3/3</b> e lo è ancora al giro successivo (15 minuti dopo), si entra nella direzione del bias al prezzo del momento; quando scende sotto 3/3 o cambia direzione, si esce con la stessa conferma di due giri. I segnali cambiano solo con dati nuovi, quindi entrate e uscite avvengono all'aggiornamento in cui il dato esce. Simulazione.</p>`}
+        ${perfStrat()==='dani' ? `<p class="dim" style="margin:12px 0 0;font-size:12.5px"><b>Strategia Dani</b>: filtro come nel suo video, cioè valuta forte contro debole (almeno 2 punti macro di differenza) e almeno il 75% dei retail dalla parte opposta; COT e 2Y non servono. Poi si aspetta che il prezzo si muova di 1 ATR(50, D1) contro la macro partendo dal minimo/massimo della settimana, che una candela H1 chiuda oltre il VWAP della settimana precedente (approssimato col prezzo medio) e che l'RSI(9) H1 sia oltre 75 (short) o sotto 25 (long). Stop a 1 ATR + spread, target a 1:1,5. Esce solo a stop o target. Una sola entrata a settimana per coppia. Simulazione.</p>` : `<p class="dim" style="margin:12px 0 0;font-size:12.5px">Regola: quando una coppia arriva a <b>3/3</b> e lo è ancora al giro successivo (15 minuti dopo), si entra nella direzione del bias al prezzo del momento; quando scende sotto 3/3 o cambia direzione, si esce con la stessa conferma di due giri. Un'ora prima di una decisione sui tassi di una delle due valute si esce, e si rientra 30 minuti dopo solo se la coppia è ancora 3/3. I segnali cambiano solo con dati nuovi, quindi entrate e uscite avvengono all'aggiornamento in cui il dato esce. Simulazione.</p>`}
         <p class="dim" style="margin:8px 0 0;font-size:12.5px"><b>Pips netti.</b> Spread: mediana di un anno del tuo broker per 12 coppie, valore tipico stimato per le altre; più alto nell'ora del rollover. Swap: stima dai tassi delle due banche centrali, meno un ricarico del broker dell'1% annuo, per ogni notte (triplo il mercoledì). Commissioni non incluse.</p>
       </div>
       <div class="perf-grid">
@@ -2487,12 +2487,22 @@ function actualCell(e){
   const d = a - f, inv = /unemployment|claims/i.test(e.title) ? -1 : 1;
   return `<b class="${cls(d*inv)}" title="${d===0?'In linea con il consenso':d>0?'Sopra il consenso':'Sotto il consenso'}">${escTxt(e.actual)} ${d===0?'=':d>0?'▲':'▼'}</b>`;
 }
+function underBox(u){
+  if(!u || !u.data) return '';
+  const d = u.data, nm = {core:'Core', services:'Servizi'};
+  const pt = v=> v==null ? '—' : (v>0?'+':'')+v.toFixed(1);
+  const infl = ['core','services'].filter(k=>d[k]).map(k=>`<div>${nm[k]}: <b>${d[k].yoy.toFixed(1)}%</b> annuo <span class="dim">· ${pt(d[k].d3)} pt in 3 mesi, ${pt(d[k].d6)} in 6 · ${escTxt(d[k].date)}</span>${u.accel.includes(k)?' <b class="pos">in accelerazione</b>':u.slow.includes(k)?' <b class="neg">in rallentamento</b>':''}</div>`).join('');
+  const lab = d.unemp && d.part ? `<div>Disoccupazione <b>${d.unemp.v.toFixed(1)}%</b> <span class="dim">(prima ${d.unemp.prev?.toFixed(1)})</span> · partecipazione <b>${d.part.v.toFixed(1)}%</b> <span class="dim">(prima ${d.part.prev?.toFixed(1)}, ${escTxt(d.part.date)})</span>${u.why?` <b>→ ${escTxt(u.why)}: la disoccupazione vale 0</b>`:''}</div>` : '';
+  if(!infl && !lab) return '';
+  return `<div style="margin-top:8px"><span class="stat-label">Sotto il titolo</span>${infl}${lab}${u.deep!=null?'<span class="dim">"Inflazione sopra l\'obiettivo" letta su core e servizi, non sull\'headline.</span>':''}</div>`;
+}
 function surpriseBox(c){
   const x = autoMacro(c)?.surprises;
   if(!x) return '';
   const rel = (COT_DATA?.macro?.actuals?.releases || []).filter(r=>r.cur===c && r.s!=null).slice(-6).reverse();
   return `<div class="info-box"><span class="stat-label">Sorprese · ultimi 45 giorni</span>${x.index==null ? `<span class="dim">Solo ${x.n} pubblicazioni con consenso: troppo poche per un indice, nel punteggio vale 0.</span>`
     : `<span class="stat-big ${cls(x.score)}">${fmtSigned(x.index,2)}</span><span class="dim">${x.score>0?'dati sopra le attese':x.score<0?'dati sotto le attese':'dati misti o in linea'} · ${x.n} pubblicazioni · pesi: salari 3, core 2,5, lavoro 2, headline 1,5, ore lavorate 1 · da −1 a +1 · vale ${fmtSigned(x.score||0)} nel punteggio (soglia ±0,20)${x.hot?' · inflazione sopra l\'obiettivo: core e salari pesano il doppio':''}${x.revised?` · ${x.revised} revisioni incluse`:''}${x.dilemma?' · lavoro debole con inflazione alta: dilemma per la banca, vale 0':''}</span>`}
+    ${underBox(x.under)}
     ${rel.length?`<div style="margin-top:8px">${rel.map(r=>`<div><span class="dim">${fmtDateOnly(r.t.slice(0,10))}</span> ${escTxt(r.name)}: <b class="${cls(r.s)}">${escTxt(r.a)}</b> <span class="dim">vs ${escTxt(r.f)} atteso</span></div>`).join('')}</div>`:''}</div>`;
 }
 function toneWord(v){ return v > 0.2 ? 'hawkish' : v < -0.2 ? 'dovish' : 'neutro'; }

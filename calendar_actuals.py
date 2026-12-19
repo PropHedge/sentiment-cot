@@ -237,7 +237,7 @@ def revision(x, releases):
     return None if a is None or p is None else round(p - a, 6)
 
 
-def surprise_index(releases, cur, hot=False):
+def surprise_index(releases, cur, hot=False, unemp_neutral=False):
     """Media pesata delle sorprese (cap. 9 del libro): effettivo - consenso, più la revisione
     del precedente. hot = inflazione sopra l'obiettivo: core e salari pesano il doppio, l'headline no
     (se sale solo per l'energia la banca può attendere)."""
@@ -248,6 +248,8 @@ def surprise_index(releases, cur, hot=False):
         rev = revision(x, releases)
         sense = -1 if "unemployment" in x["name"].lower() else 1
         d = round(num(x["a"]) - num(x["f"]) + (rev or 0), 6)
+        if unemp_neutral and sense < 0:
+            d = 0       # disoccupazione mossa dalla partecipazione, non da licenziamenti (bootcamp giorno 6)
         revised += bool(rev)
         groups.setdefault((x["t"], x["country"], x["fam"]), []).append((sense * ((d > 0) - (d < 0)), x["w"]))
     out = {"index": None, "n": len(groups), "revised": revised, "hot": hot, "score": None}

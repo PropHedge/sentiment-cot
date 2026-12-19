@@ -1,0 +1,174 @@
+#!/usr/bin/env python3
+"""
+labour_inflation.py
+===================
+Dati sotto il titolo (bootcamp giorni 5 e 6), da fonti ufficiali gratuite senza chiave:
+
+  - inflazione core e dei servizi: annuale, e com'è cambiata in 3 e 6 mesi
+    ("confronta mensile, annuale e ultimi 3-6 mesi": l'annuale può scendere per effetto base)
+  - disoccupazione e partecipazione al lavoro: la disoccupazione che sale perché più persone
+    cercano lavoro non è come un aumento per licenziamenti
+
+Fonti: BLS (USD), Eurostat (EUR), ONS (GBP), StatCan (CAD), ABS (AUD), BNS (CHF, solo core).
+JPY e NZD: nessuna fonte gratuita aggiornata senza chiave (e-Stat chiede la registrazione,
+Stats NZ pubblica il lavoro solo a trimestre).
+
+La BLS senza chiave concede 25 richieste al giorno: i dati si riscaricano ogni REFRESH_H ore.
+"""
+import csv
+import io
+from datetime import datetime, timezone
+
+import requests
+
+H = {"User-Agent": "Mozilla/5.0"}
+REFRESH_H = 6
+T = 40
+
+
+def _monthly(points):
+    """[(YYYY-MM, valore)] ordinati, senza vuoti."""
+    out = []
+    for p, v in points:
+        try:
+            out.append((p, float(v)))
+        except (TypeError, ValueError):     # mese non pubblicato ("-", "NA", vuoto)
+            continue
+    return sorted(out)
+
+
+def _yoy_from_index(pts):
+    by = dict(pts)
+    out = []
+    for p, v in pts:
+        y, m = p.split("-")
+        old = by.get(f"{int(y) - 1}-{m}")
+        if old:
+            out.append((p, round((v / old - 1) * 100, 2)))
+    return out
+
+
+def _back(p, n):
+    y, m = map(int, p.split("-"))
+    k = y * 12 + m - 1 - n
+    return f"{k // 12}-{k % 12 + 1:02d}"
+
+
+def summarize(yoy):
+    """Annuale ora, e variazione rispetto a 3 e 6 mesi prima (punti percentuali); None se quel mese manca."""
+    if not yoy:
+        return None
+    by = dict(yoy)
+    p, v = yoy[-1]
+    d = lambda n: round(v - by[_back(p, n)], 2) if _back(p, n) in by else None  # noqa: E731
+    return {"date": p, "yoy": v, "d3": d(3), "d6": d(6)}
+
+
+def level(pts):
+    if not pts:
+        return None
+    p, v = pts[-1]
+    return {"date": p, "v": v, "prev": pts[-2][1] if len(pts) >= 2 else None}
+
+
+# --------------------------------------------------------------------------- fonti
+def bls():
+    ids = {"CUSR0000SASLE": "services", "CUSR0000SA0L1E": "core", "LNS11300000": "part", "LNS14000000": "unemp"}
+    r = requests.post("https://api.bls.gov/publicAPI/v1/timeseries/data/", json={"seriesid": list(ids)}, headers=H, timeout=T).json()
+    if r.get("status") != "REQUEST_SUCCEEDED":
+        raise RuntimeError("BLS: " + " ".join(r.get("message") or [])[:120])
+    s = {ids[x["seriesID"]]: _monthly((f"{d['year']}-{d['period'][1:]}", d["value"]) for d in x["data"] if d["period"].startswith("M") and d["period"] != "M13")
+         for x in r["Results"]["series"]}
+    return {"core": summarize(_yoy_from_index(s["core"])), "services": summarize(_yoy_from_index(s["services"])),
+            "part": level(s["part"]), "unemp": level(s["unemp"])}
+
+
+def _eurostat(ds, **q):
+    r = requests.get(f"https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/{ds}", params=q, headers=H, timeout=T).json()
+    t = list(r["dimension"]["time"]["category"]["index"])
+    return _monthly((t[int(k)], v) for k, v in r.get("value", {}).items())
+
+
+def eurostat():
+    hicp = lambda c: _eurostat("prc_hicp_minr", geo="EA", unit="RCH_A", coicop18=c, sinceTimePeriod="2025-01")  # noqa: E731
+    return {"core": summarize(hicp("TOT_X_NRG_FOOD")), "services": summarize(hicp("SERV")),
+            # partecipazione solo a trimestre (forze di lavoro 15-64 anni)
+            "part": level(_eurostat("lfsi_emp_q", geo="EA21", indic_em="ACT", sex="T", age="Y15-64", unit="PC_POP", s_adj="SA", sinceTimePeriod="2025-Q1")),
+            "unemp": level(_eurostat("une_rt_m", geo="EA21", sex="T", age="TOTAL", unit="PC_ACT", s_adj="SA", sinceTimePeriod="2025-06"))}
+
+
+MONTHS = {m: i for i, m in enumerate(("JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"), 1)}
+
+
+def _ons(path, cdid, ds):
+    r = requests.get(f"https://www.ons.gov.uk/generator?format=csv&uri=/{path}/timeseries/{cdid}/{ds}", headers=H, timeout=T)
+    r.raise_for_status()
+    out = []
+    for row in csv.reader(io.StringIO(r.text)):
+        if len(row) == 2 and len(row[0]) == 8 and row[0][5:] in MONTHS:
+            out.append((f"{row[0][:4]}-{MONTHS[row[0][5:]]:02d}", row[1]))
+    return _monthly(out)
+
+
+def ons():
+    infl, lab = "economy/inflationandpriceindices", "employmentandlabourmarket"
+    return {"core": summarize(_ons(infl, "dko8", "mm23")), "services": summarize(_ons(infl, "d7nn", "mm23")),
+            "part": level(_ons(lab + "/peopleinwork/employmentandemployeetypes", "lf22", "lms")),
+            "unemp": level(_ons(lab + "/peoplenotinwork/unemployment", "mgsx", "lms"))}
+
+
+def _statcan(v, n=20):
+    r = requests.post("https://www150.statcan.gc.ca/t1/wds/rest/getDataFromVectorsAndLatestNPeriods",
+                      json=[{"vectorId": v, "latestN": n}], headers=H, timeout=T).json()
+    return _monthly((p["refPer"][:7], p["value"]) for p in r[0]["object"]["vectorDataPoint"])
+
+
+def statcan():
+    return {"core": summarize(_statcan(108785715)),                     # CPI-trim, già annuale
+            "services": summarize(_yoy_from_index(_statcan(41691230))),
+            "part": level(_statcan(2062816, 3)), "unemp": level(_statcan(2062815, 3))}
+
+
+def _abs(measure):
+    r = requests.get(f"https://data.api.abs.gov.au/rest/data/ABS,LF,1.0.0/{measure}.3.1599.20.AUS.M",
+                     params={"lastNObservations": 3, "format": "csvfile"}, headers={**H, "Accept": "text/csv"}, timeout=T)
+    r.raise_for_status()
+    return _monthly((x["TIME_PERIOD"], x["OBS_VALUE"]) for x in csv.DictReader(io.StringIO(r.text)))
+
+
+def abs_au():
+    return {"core": None, "services": None, "part": level(_abs("M12")), "unemp": level(_abs("M13"))}
+
+
+def snb():
+    r = requests.get("https://data.snb.ch/api/cube/plkoprinfla/data/csv/en", params={"fromDate": "2025-01"}, headers=H, timeout=T)
+    r.raise_for_status()
+    rows = [l.replace('"', "").split(";") for l in r.text.splitlines()]
+    return {"core": summarize(_monthly((x[0], x[2]) for x in rows if len(x) == 3 and x[1] == "K1")),
+            "services": None, "part": None, "unemp": None}
+
+
+SOURCES = {"USD": bls, "EUR": eurostat, "GBP": ons, "CAD": statcan, "AUD": abs_au, "CHF": snb}
+
+
+def update(previous):
+    """{cur: {core, services, part, unemp}, fetched_at, errors}; riscarica solo ogni REFRESH_H ore."""
+    previous = previous or {}
+    now = datetime.now(timezone.utc)
+    last = previous.get("fetched_at")
+    if last and (now - datetime.fromisoformat(last)).total_seconds() < REFRESH_H * 3600:
+        return previous
+    out, errors = {}, {}
+    for cur, fn in SOURCES.items():
+        try:
+            out[cur] = fn()
+        except Exception as e:  # noqa: BLE001
+            errors[cur] = str(e)[:200]
+            if (previous.get("data") or {}).get(cur):
+                out[cur] = previous["data"][cur]        # fonte giù: restano gli ultimi dati buoni
+    return {"fetched_at": now.isoformat(), "data": out, "errors": errors}
+
+
+if __name__ == "__main__":
+    import json
+    print(json.dumps(update({}), indent=1, ensure_ascii=False))

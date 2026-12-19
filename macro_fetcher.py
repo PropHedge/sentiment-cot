@@ -35,6 +35,7 @@ import auto_cards
 import bank_reports
 import costs
 import calendar_actuals
+import labour_inflation
 
 HEADERS = {"User-Agent": "Mozilla/5.0"}
 TIMEOUT = 30
@@ -270,6 +271,27 @@ def score_currency(policy, y2, cpi, surprises=None):
             "reasons": reasons}
 
 
+def under_view(cur, d):
+    """Lettura dei dati sotto il titolo: inflazione profonda, accelerazione, disoccupazione e partecipazione."""
+    d = d or {}
+    def month(p):        # "2026-11" o "2026-Q3" (ultimo mese del trimestre)
+        return datetime(int(p[:4]), int(p[6]) * 3 if p[5] == "Q" else int(p[5:7]), 1)
+    fresh = lambda x: bool(x and x.get("date")) and (datetime.now() - month(x["date"])).days < 130  # noqa: E731
+    deep = [d[k] for k in ("core", "services") if fresh(d.get(k))]
+    accel = [k for k in ("core", "services") if fresh(d.get(k)) and (d[k].get("d3") or 0) > 0 and (d[k].get("d6") or 0) > 0]
+    slow = [k for k in ("core", "services") if fresh(d.get(k)) and (d[k].get("d3") or 0) < 0 and (d[k].get("d6") or 0) < 0]
+    un, pa = d.get("unemp"), d.get("part")
+    neutral, why = False, None
+    if fresh(un) and fresh(pa) and un.get("prev") is not None and pa.get("prev") is not None:
+        du, dp = un["v"] - un["prev"], pa["v"] - pa["prev"]
+        if du > 0 and dp > 0:
+            neutral, why = True, "disoccupazione su perché più persone cercano lavoro"
+        elif du < 0 and dp < 0:
+            neutral, why = True, "disoccupazione giù perché meno persone cercano lavoro"
+    return {"deep": max(x["yoy"] for x in deep) if deep else None, "accel": accel, "slow": slow,
+            "unemp_neutral": neutral, "why": why, "data": d}
+
+
 def build_macro_block(previous_macro=None):
     previous_macro = previous_macro or {}
     errors = {}
@@ -309,6 +331,11 @@ def build_macro_block(previous_macro=None):
         row = auto_cards.decision_row(c, decisions.get(c))
         if c in banks and row and row["date"] >= (banks[c].get("date") or ""):
             banks[c].update(row)
+    under = previous_macro.get("under") or {}
+    try:
+        under = labour_inflation.update(under)
+    except Exception as e:  # noqa: BLE001
+        errors["under"] = str(e)
     risk = previous_macro.get("risk") or {}
     try:
         risk = auto_cards.risk_env()
@@ -324,7 +351,11 @@ def build_macro_block(previous_macro=None):
             yoy = auto_cards.cpi_yoy(releases, c, i)
             infl = calendar_actuals.num(yoy["a"]) if yoy else (i or {}).get("latest")
             hot = infl is not None and infl > auto_cards.TARGET[c][1] + 0.2
-            surprises = calendar_actuals.surprise_index(releases, c, hot)
+            u = under_view(c, (under.get("data") or {}).get(c))
+            if u["deep"] is not None:      # core e servizi dicono di più dell'headline (bootcamp giorno 5)
+                # anche più bassa, ma con core o servizi in accelerazione: possibile sorpresa hawkish
+                hot = u["deep"] > auto_cards.TARGET[c][1] + 0.2 or (bool(u["accel"]) and u["deep"] >= auto_cards.TARGET[c][1])
+            surprises = dict(calendar_actuals.surprise_index(releases, c, hot, u["unemp_neutral"]), under=u)
         except Exception as e:  # noqa: BLE001
             errors["sorprese " + c] = str(e)
             surprises = old.get("surprises") or surprises
@@ -343,6 +374,7 @@ def build_macro_block(previous_macro=None):
             currencies[c]["card"] = (prev_cur.get(c) or {}).get("card") or {}
     return {
         "generated_at": datetime.now(timezone.utc).isoformat(),
+        "under": under,
         "currencies": currencies,
         "calendar": calendar,
         "actuals": actuals,

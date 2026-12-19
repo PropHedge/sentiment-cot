@@ -22,6 +22,7 @@ Uso locale (prova):  py cloud_runner.py --no-discord
 
 import json
 import os
+import re
 import sys
 from datetime import datetime, timedelta, timezone
 
@@ -143,6 +144,32 @@ def cost_table(data):
     return costs.table((data.get("macro") or {}).get("currencies") or {}, (data.get("prices") or {}).get("pairs") or {})
 
 
+# decisioni sui tassi: si esce prima e si aspetta il dato (bootcamp giorno 2)
+try:
+    from zoneinfo import ZoneInfo
+    ROME = ZoneInfo("Europe/Rome")
+except Exception:  # noqa: BLE001  (Windows senza tzdata)
+    ROME = timezone(timedelta(hours=1))
+RATE_RX = re.compile(r"official bank rate|main refinancing rate|federal funds rate|policy rate|cash rate|overnight rate|rate decision", re.I)
+BEFORE_MIN, AFTER_MIN = 60, 30
+NEWS_MSGS = []          # (titolo, testo, tag) da mandare a fine giro
+
+
+def rate_blackout(data, pair, now=None):
+    """La decisione sui tassi di una delle due valute, se cade tra 60 minuti prima e 30 dopo; altrimenti None."""
+    now = now or datetime.now(timezone.utc)
+    for e in (data.get("macro") or {}).get("calendar") or []:
+        if e.get("country") in (pair[:3], pair[3:]) and RATE_RX.search(e.get("title") or ""):
+            try:
+                t = datetime.fromisoformat(e["date"])
+            except (KeyError, ValueError):
+                continue
+            mins = (t - now).total_seconds() / 60
+            if -AFTER_MIN <= mins <= BEFORE_MIN:
+                return {"cur": e["country"], "title": e["title"], "at": t.astimezone(timezone.utc).isoformat()}
+    return None
+
+
 def track_trade(state, data, pair, d, n, ag):
     T = state.setdefault("trades", {"open": {}, "closed": []})
     px = ((data.get("prices") or {}).get("pairs") or {}).get(pair)
@@ -151,6 +178,27 @@ def track_trade(state, data, pair, d, n, ag):
     at = (data.get("prices") or {}).get("generated_at") or now_iso()
     full = bool(d) and n == 3 and ag == 0
     o = T["open"].get(pair)
+    paused = state.setdefault("paused", {})
+    P = f"{pair[:3]}/{pair[3:]}"
+    block = rate_blackout(data, pair)
+    if block:
+        if o:
+            closed = {**o, "exit": px, "exitAt": at, "why": "decisione tassi " + block["cur"], **costs.net(o, px, at, cost_table(data))}
+            T["closed"].append(closed)
+            del T["open"][pair]
+            paused[pair] = block
+            hhmm = datetime.fromisoformat(block["at"]).astimezone(ROME).strftime("%H:%M")
+            NEWS_MSGS.append((f"⏸️ {P} chiusa prima dei tassi {block['cur']}",
+                              f"Decisione alle {hhmm}: uscita {dir_word(o['dir'])} {fmt_pips(closed['pips'])} pips. Se resta 3/3 rientra {AFTER_MIN} min dopo.", pair))
+            return closed
+        return None
+    if pair in paused and not o:
+        b = paused.pop(pair)
+        if full:
+            T["open"][pair] = {"id": f"{pair}@{at}", "pair": pair, "dir": d, "entry": px, "entryAt": at}
+            NEWS_MSGS.append((f"▶️ {P} {dir_word(d)} · rientro 3/3", f"Passata la decisione {b['cur']}: ancora 3/3, entrata a {px}", pair))
+        return None
+    paused.pop(pair, None)
     closed = None
     if o and (not full or d != o["dir"]):
         closed = {**o, "exit": px, "exitAt": at, **costs.net(o, px, at, cost_table(data))}
@@ -511,7 +559,12 @@ def main():
                 print(f"messaggi Discord Strategia Dani: {send_discord_embeds(d_embeds)}")
             except Exception as e:  # noqa: BLE001
                 print(f"ERR  Discord Dani: {e}")
-            print(f"notifiche telefono: {notify_push(events, d_push)}")
+            if NEWS_MSGS:
+                try:
+                    print(f"messaggi Discord tassi: {send_discord_embeds([{'title': t, 'description': b, 'color': 0xF5B942, 'timestamp': now_iso()} for t, b, _ in NEWS_MSGS])}")
+                except Exception as e:  # noqa: BLE001
+                    print(f"ERR  Discord tassi: {e}")
+            print(f"notifiche telefono: {notify_push(events, list(d_push) + NEWS_MSGS)}")
         except Exception as e:  # noqa: BLE001
             print(f"ERR  notifiche telefono: {e}")
         try:
