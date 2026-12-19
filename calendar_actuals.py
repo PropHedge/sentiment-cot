@@ -36,8 +36,11 @@ THRESHOLD = 0.2
 FAMILIES = [
     ("lavoro", r"^(german )?unemployment rate$", 2, -1),
     ("lavoro", r"^(nonfarm payrolls|employment change)$", 2, 1),
-    ("salari", r"average hourly earnings|average earnings|wage price index|labou?r cost index", 2, 1),
-    ("inflazione", r"^(german |national |tokyo )?(core |trimmed mean |trimmed |median |monthly )?(cpi|hicp)( indicator)?$|^core pce price index$", 2.5, 1),
+    # inflazione come una matriosca (bootcamp giorno 5): l'headline con energia e alimentari è il
+    # "cartellino giallo", il core è persistente, i salari sono la pressione domestica che muove la banca
+    ("salari", r"average hourly earnings|average earnings|wage price index|labou?r cost index", 3, 1),
+    ("core", r"^(german |national |tokyo )?(core |trimmed mean |trimmed |median )(cpi|hicp)$|^core pce price index$", 2.5, 1),
+    ("inflazione", r"^(german |national |tokyo |monthly )?(cpi|hicp)( indicator)?$", 1.5, 1),
     ("pil", r"^(german )?gdp$", 1, 1),
     ("consumi", r"^(german |core )?retail sales$", 1, 1),
     ("pmi", r"(manufacturing|services|composite|non-manufacturing) pmi$", 1.5, 1),
@@ -206,6 +209,15 @@ def to_release(r):
     return None
 
 
+def retag(x):
+    """Famiglia e peso dalla tabella attuale, anche per le pubblicazioni salvate prima di un cambio."""
+    for fam, rx, w, _ in FAMILIES:
+        if re.search(rx, x["name"].lower()):
+            x["fam"], x["w"] = fam, w
+            break
+    return x
+
+
 def revision(x, releases):
     """Precedente rivisto meno quello annunciato un mese prima; None se non confrontabile con certezza."""
     # lavoro e salari hanno una sola serie: la frequenza, indicata solo da una delle due fonti, non serve
@@ -225,7 +237,8 @@ def revision(x, releases):
 
 def surprise_index(releases, cur, hot=False):
     """Media pesata delle sorprese (cap. 9 del libro): effettivo - consenso, più la revisione
-    del precedente. hot = inflazione sopra l'obiettivo: prezzi e salari pesano il doppio."""
+    del precedente. hot = inflazione sopra l'obiettivo: core e salari pesano il doppio, l'headline no
+    (se sale solo per l'energia la banca può attendere)."""
     groups, revised = {}, 0
     for x in releases:
         if x["cur"] != cur or x["s"] is None:
@@ -240,7 +253,7 @@ def surprise_index(releases, cur, hot=False):
         return out
     tot = den = 0
     for (_, _, fam), v in groups.items():
-        w = dict((f[0], f[2]) for f in FAMILIES)[fam] * (2 if hot and fam in ("inflazione", "salari") else 1)
+        w = dict((f[0], f[2]) for f in FAMILIES)[fam] * (2 if hot and fam in ("core", "salari") else 1)
         tot, den = tot + w * sum(x[0] for x in v) / len(v), den + w
     idx = tot / den
     return dict(out, index=round(idx, 2), score=1 if idx > THRESHOLD else -1 if idx < -THRESHOLD else 0)
@@ -305,6 +318,7 @@ def update(calendar, previous_macro):
     # le righe RSS già salvate restano; quelle Nasdaq si sostituiscono con la pagina appena letta
     rel = [x for x in st.get("releases", []) if day_of(x) >= first and
            (same(x) not in got if x.get("src") == "rss" else day_of(x) not in pages)] + new
+    rel = [retag(x) for x in rel]
     better = {(x["t"], x["cur"], x["fam"]) for x in rel if x.get("src") == "rss"}
     rel = [x for x in rel if x.get("src") == "rss" or (x["t"], x["cur"], x["fam"]) not in better]
     rel.sort(key=lambda x: x["t"])
