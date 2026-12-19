@@ -41,6 +41,8 @@ FAMILIES = [
     ("salari", r"average hourly earnings|average earnings|wage price index|labou?r cost index", 3, 1),
     ("core", r"^(german |national |tokyo )?(core |trimmed mean |trimmed |median )(cpi|hicp)$|^core pce price index$", 2.5, 1),
     ("inflazione", r"^(german |national |tokyo |monthly )?(cpi|hicp)( indicator)?$", 1.5, 1),
+    # ore lavorate in calo anticipano meno domanda (bootcamp giorno 6)
+    ("ore", r"^average weekly hours$", 1, 1),
     ("pil", r"^(german )?gdp$", 1, 1),
     ("consumi", r"^(german |core )?retail sales$", 1, 1),
     ("pmi", r"(manufacturing|services|composite|non-manufacturing) pmi$", 1.5, 1),
@@ -256,7 +258,12 @@ def surprise_index(releases, cur, hot=False):
         w = dict((f[0], f[2]) for f in FAMILIES)[fam] * (2 if hot and fam in ("core", "salari") else 1)
         tot, den = tot + w * sum(x[0] for x in v) / len(v), den + w
     idx = tot / den
-    return dict(out, index=round(idx, 2), score=1 if idx > THRESHOLD else -1 if idx < -THRESHOLD else 0)
+    # lavoro debole + inflazione alta: la banca ha le mani legate, nessuna direzione (bootcamp giorno 6)
+    fam_avg = lambda fams: [sum(x[0] for x in v) / len(v) for (_, _, f), v in groups.items() if f in fams]  # noqa: E731
+    lab, prices = fam_avg(("lavoro",)), fam_avg(("core", "salari", "inflazione"))
+    dilemma = hot and bool(lab) and sum(lab) / len(lab) < -THRESHOLD and (not prices or sum(prices) / len(prices) >= 0)
+    score = 0 if dilemma else 1 if idx > THRESHOLD else -1 if idx < -THRESHOLD else 0
+    return dict(out, index=round(idx, 2), score=score, dilemma=dilemma)
 
 
 VERSION = 2
