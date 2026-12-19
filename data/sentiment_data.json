@@ -1,7 +1,7 @@
 {
   "generated_at": "2026-09-12T11:48:09.149441+00:00",
   "cot": {
-    "generated_at": "2026-12-19T10:01:25.408660+00:00",
+    "generated_at": "2026-12-19T10:16:09.072622+00:00",
     "by_currency": {
       "EUR": [
         {
@@ -25672,7 +25672,7 @@
     }
   },
   "sentiment": {
-    "generated_at": "2026-12-19T10:01:18.778058+00:00",
+    "generated_at": "2026-12-19T10:15:59.217316+00:00",
     "pairs": {
       "AUDJPY": {
         "long": 78.0,
@@ -25799,7 +25799,7 @@
     }
   },
   "macro": {
-    "generated_at": "2026-12-19T10:03:11.539996+00:00",
+    "generated_at": "2026-12-19T10:17:57.070831+00:00",
     "currencies": {
       "EUR": {
         "policy": {
@@ -25819,6 +25819,10 @@
           "chg_1w_bp": 1.8,
           "chg_4w_bp": -0.3,
           "history": [
+            {
+              "date": "2026-09-05",
+              "value": 2.946
+            },
             {
               "date": "2026-09-07",
               "value": 2.991
@@ -26016,10 +26020,6 @@
               "value": 3.013
             },
             {
-              "date": "2026-11-02",
-              "value": 3.017
-            },
-            {
               "date": "2026-11-03",
               "value": 3.018
             },
@@ -26120,8 +26120,16 @@
               "value": 3.085
             },
             {
+              "date": "2026-11-30",
+              "value": 3.087
+            },
+            {
               "date": "2026-12-02",
               "value": 3.141
+            },
+            {
+              "date": "2026-12-03",
+              "value": 3.128
             },
             {
               "date": "2026-12-04",
@@ -26142,10 +26150,6 @@
             {
               "date": "2026-12-09",
               "value": 3.048
-            },
-            {
-              "date": "2026-12-10",
-              "value": 3.049
             },
             {
               "date": "2026-12-11",
@@ -26170,10 +26174,6 @@
             {
               "date": "2026-12-17",
               "value": 3.081
-            },
-            {
-              "date": "2026-12-18",
-              "value": 3.055
             },
             {
               "date": "2026-12-19",
@@ -26267,10 +26267,10 @@
         },
         "y2": {
           "symbol": "UK2Y-GB",
-          "value": 4.66,
+          "value": 4.666,
           "date": "2026-12-19",
-          "chg_1w_bp": -7.2,
-          "chg_4w_bp": -20.8,
+          "chg_1w_bp": -6.5,
+          "chg_4w_bp": -20.1,
           "history": [
             {
               "date": "2026-09-17",
@@ -26630,7 +26630,7 @@
             },
             {
               "date": "2026-12-19",
-              "value": 4.66
+              "value": 4.666
             }
           ]
         },
@@ -26674,13 +26674,13 @@
           "tone": 2,
           "surprise": 0,
           "repricing": -1,
-          "pricing_spread": 0.66,
+          "pricing_spread": 0.666,
           "reasons": [
             "ultima mossa rialzo di 25bp il 2026-11-05",
-            "2Y 4.66% vs tasso 4.00% → il mercato prezza rialzi",
+            "2Y 4.67% vs tasso 4.00% → il mercato prezza rialzi",
             "sorprese -0.06 su 15 pubblicazioni",
             "CPI 3.6% a/a (+0.8 pt in 3 mesi)",
-            "2Y -21bp in 4 settimane"
+            "2Y -20bp in 4 settimane"
           ]
         },
         "surprises": {
@@ -26705,7 +26705,7 @@
           "revisions": "Average Earnings Index +Bonus: 3.6% → 3.7%; Average Earnings ex Bonus: 3.5% → 3.6%",
           "keyData": "nessun dato importante nel resto della settimana",
           "riskEnv": "Risk-on",
-          "priced": "2Y +66bp rispetto al tasso: prezzati rialzi"
+          "priced": "2Y +67bp rispetto al tasso: prezzati rialzi"
         }
       },
       "AUD": {
@@ -28206,7 +28206,7 @@
           "history": [
             {
               "date": "2026-08-21",
-              "value": 0.081
+              "value": 0.088
             },
             {
               "date": "2026-08-24",
@@ -28385,6 +28385,10 @@
               "value": 0.203
             },
             {
+              "date": "2026-10-21",
+              "value": 0.209
+            },
+            {
               "date": "2026-10-22",
               "value": 0.198
             },
@@ -28454,10 +28458,6 @@
             },
             {
               "date": "2026-11-16",
-              "value": 0.289
-            },
-            {
-              "date": "2026-11-17",
               "value": 0.289
             },
             {
@@ -28651,6 +28651,10 @@
           "chg_4w_bp": 3.0,
           "history": [
             {
+              "date": "2026-08-31",
+              "value": 1.751
+            },
+            {
               "date": "2026-09-01",
               "value": 1.795
             },
@@ -28705,10 +28709,6 @@
             {
               "date": "2026-09-16",
               "value": 1.851
-            },
-            {
-              "date": "2026-09-17",
-              "value": 1.867
             },
             {
               "date": "2026-09-18",
@@ -32275,8 +32275,8 @@
       "tries": {
         "2026-12-16": 60,
         "2026-12-17": 169,
-        "2026-12-18": 122,
-        "2026-12-19": 22
+        "2026-12-18": 123,
+        "2026-12-19": 23
       },
       "decisions": {
         "AUD": {
@@ -33293,7 +33293,7 @@
     }
   },
   "prices": {
-    "generated_at": "2026-12-19T10:01:16.695352+00:00",
+    "generated_at": "2026-12-19T10:15:56.461782+00:00",
     "pairs": {
       "EURGBP": 0.835,
       "EURAUD": 1.6507,
