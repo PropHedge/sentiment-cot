@@ -1,7 +1,7 @@
 {
   "generated_at": "2026-09-12T11:48:09.149441+00:00",
   "cot": {
-    "generated_at": "2026-12-20T04:45:56.936777+00:00",
+    "generated_at": "2026-12-20T05:01:23.389964+00:00",
     "by_currency": {
       "EUR": [
         {
@@ -25672,7 +25672,7 @@
     }
   },
   "sentiment": {
-    "generated_at": "2026-12-20T04:45:49.920140+00:00",
+    "generated_at": "2026-12-20T05:01:16.350935+00:00",
     "pairs": {
       "AUDJPY": {
         "long": 78.0,
@@ -25799,7 +25799,7 @@
     }
   },
   "macro": {
-    "generated_at": "2026-12-20T04:47:50.009815+00:00",
+    "generated_at": "2026-12-20T05:03:07.695537+00:00",
     "under": {
       "fetched_at": "2026-12-19T22:33:00.115140+00:00",
       "at": {
@@ -26360,14 +26360,14 @@
           "reasons": [
             "ultima mossa rialzo di 25bp il 2026-12-17",
             "2Y 3.05% vs tasso 2.75% → il mercato prezza rialzi",
-            "sorprese -0.00 su 32 pubblicazioni",
+            "sorprese -0.00 su 28 pubblicazioni",
             "CPI 4.0% a/a (+1.1 pt in 3 mesi)",
             "2Y -2bp in 4 settimane"
           ]
         },
         "surprises": {
           "index": -0.0,
-          "n": 32,
+          "n": 28,
           "revised": 0,
           "hot": true,
           "score": 0,
@@ -26845,14 +26845,14 @@
           "reasons": [
             "ultima mossa rialzo di 25bp il 2026-11-05",
             "2Y 4.67% vs tasso 4.00% → il mercato prezza rialzi",
-            "sorprese -0.06 su 17 pubblicazioni",
+            "sorprese -0.03 su 16 pubblicazioni",
             "CPI 3.6% a/a (+0.8 pt in 3 mesi)",
             "2Y -21bp in 4 settimane"
           ]
         },
         "surprises": {
-          "index": -0.06,
-          "n": 17,
+          "index": -0.03,
+          "n": 16,
           "revised": 2,
           "hot": true,
           "score": 0,
@@ -27949,23 +27949,23 @@
         },
         "auto": {
           "tone": 2,
-          "surprise": 0,
+          "surprise": 1,
           "repricing": 1,
           "pricing_spread": 0.697,
           "reasons": [
             "ultima mossa rialzo di 25bp il 2026-12-10",
             "2Y 4.82% vs tasso 4.12% → il mercato prezza rialzi",
-            "sorprese +0.16 su 20 pubblicazioni",
+            "sorprese +0.24 su 18 pubblicazioni",
             "CPI 3.7% a/a (+0.2 pt in 3 mesi)",
             "2Y +21bp in 4 settimane"
           ]
         },
         "surprises": {
-          "index": 0.16,
-          "n": 20,
+          "index": 0.24,
+          "n": 18,
           "revised": 1,
           "hot": true,
-          "score": 0,
+          "score": 1,
           "dilemma": false,
           "under": {
             "deep": 3.64,
@@ -29365,14 +29365,14 @@
           "reasons": [
             "ultima mossa rialzo di 25bp il 2026-12-18",
             "2Y 1.87% vs tasso 1.50% → il mercato prezza rialzi",
-            "sorprese -0.30 su 13 pubblicazioni",
+            "sorprese -0.26 su 12 pubblicazioni",
             "CPI 2.1% a/a (+0.4 pt in 3 mesi)",
             "2Y +3bp in 4 settimane"
           ]
         },
         "surprises": {
-          "index": -0.3,
-          "n": 13,
+          "index": -0.26,
+          "n": 12,
           "revised": 0,
           "hot": true,
           "score": -1,
@@ -29725,198 +29725,6 @@
     "actuals": {
       "v": 2,
       "releases": [
-        {
-          "t": "2026-11-04T08:55:00+00:00",
-          "cur": "EUR",
-          "country": "Germany",
-          "name": "HCOB Germany Composite PMI",
-          "fam": "pmi",
-          "w": 1.5,
-          "a": "53.4",
-          "f": "52.8",
-          "p": "53.8",
-          "s": 1
-        },
-        {
-          "t": "2026-11-04T08:55:00+00:00",
-          "cur": "EUR",
-          "country": "Germany",
-          "name": "HCOB Germany Services PMI",
-          "fam": "pmi",
-          "w": 1.5,
-          "a": "52.5",
-          "f": "51.7",
-          "p": "52.9",
-          "s": 1
-        },
-        {
-          "t": "2026-11-04T09:00:00+00:00",
-          "cur": "EUR",
-          "country": "Euro Zone",
-          "name": "HCOB Eurozone Composite PMI",
-          "fam": "pmi",
-          "w": 1.5,
-          "a": "51.7",
-          "f": "51.9",
-          "p": "53.1",
-          "s": -1
-        },
-        {
-          "t": "2026-11-04T09:00:00+00:00",
-          "cur": "EUR",
-          "country": "Euro Zone",
-          "name": "HCOB Eurozone Services PMI",
-          "fam": "pmi",
-          "w": 1.5,
-          "a": "51.4",
-          "f": "51.7",
-          "p": "53.0",
-          "s": -1
-        },
-        {
-          "t": "2026-11-04T09:30:00+00:00",
-          "cur": "GBP",
-          "country": "United Kingdom",
-          "name": "S&P Global Composite PMI",
-          "fam": "pmi",
-          "w": 1.5,
-          "a": "52.9",
-          "f": "53.1",
-          "p": "52.0",
-          "s": -1
-        },
-        {
-          "t": "2026-11-04T09:30:00+00:00",
-          "cur": "GBP",
-          "country": "United Kingdom",
-          "name": "S&P Global Services PMI",
-          "fam": "pmi",
-          "w": 1.5,
-          "a": "52.8",
-          "f": "53.1",
-          "p": "52.1",
-          "s": -1
-        },
-        {
-          "t": "2026-11-04T10:00:00+00:00",
-          "cur": "EUR",
-          "country": "Euro Zone",
-          "name": "Core CPI",
-          "fam": "core",
-          "w": 2.5,
-          "a": "0.3%",
-          "f": "",
-          "p": "0.2%",
-          "s": null
-        },
-        {
-          "t": "2026-11-04T10:00:00+00:00",
-          "cur": "EUR",
-          "country": "Euro Zone",
-          "name": "Core CPI",
-          "fam": "core",
-          "w": 2.5,
-          "a": "2.5%",
-          "f": "2.5%",
-          "p": "2.5%",
-          "s": 0
-        },
-        {
-          "t": "2026-11-04T10:00:00+00:00",
-          "cur": "EUR",
-          "country": "Euro Zone",
-          "name": "CPI",
-          "fam": "inflazione",
-          "w": 1.5,
-          "a": "4.0%",
-          "f": "4.0%",
-          "p": "3.8%",
-          "s": 0
-        },
-        {
-          "t": "2026-11-04T10:00:00+00:00",
-          "cur": "EUR",
-          "country": "Euro Zone",
-          "name": "CPI",
-          "fam": "inflazione",
-          "w": 1.5,
-          "a": "0.4%",
-          "f": "0.4%",
-          "p": "0.6%",
-          "s": 0
-        },
-        {
-          "t": "2026-11-04T14:30:00+00:00",
-          "cur": "CAD",
-          "country": "Canada",
-          "name": "S&P Global Services PMI",
-          "fam": "pmi",
-          "w": 1.5,
-          "a": "48.10",
-          "f": "",
-          "p": "48.30",
-          "s": null
-        },
-        {
-          "t": "2026-11-04T14:45:00+00:00",
-          "cur": "USD",
-          "country": "United States",
-          "name": "S&P Global Composite PMI",
-          "fam": "pmi",
-          "w": 1.5,
-          "a": "55.9",
-          "f": "57.6",
-          "p": "58.4",
-          "s": -1
-        },
-        {
-          "t": "2026-11-04T14:45:00+00:00",
-          "cur": "USD",
-          "country": "United States",
-          "name": "S&P Global Services PMI",
-          "fam": "pmi",
-          "w": 1.5,
-          "a": "56.1",
-          "f": "57.9",
-          "p": "58.8",
-          "s": -1
-        },
-        {
-          "t": "2026-11-04T15:00:00+00:00",
-          "cur": "USD",
-          "country": "United States",
-          "name": "ISM Non-Manufacturing PMI",
-          "fam": "pmi",
-          "w": 1.5,
-          "a": "54.5",
-          "f": "54.8",
-          "p": "54.9",
-          "s": -1
-        },
-        {
-          "t": "2026-11-05T00:30:00+00:00",
-          "cur": "JPY",
-          "country": "Japan",
-          "name": "Manufacturing & Services PMI",
-          "fam": "pmi",
-          "w": 1.5,
-          "a": "52.10",
-          "f": "52.30",
-          "p": "52.30",
-          "s": -1
-        },
-        {
-          "t": "2026-11-05T00:30:00+00:00",
-          "cur": "JPY",
-          "country": "Japan",
-          "name": "S&P Global Services PMI",
-          "fam": "pmi",
-          "w": 1.5,
-          "a": "51.7",
-          "f": "52.0",
-          "p": "51.3",
-          "s": -1
-        },
         {
           "t": "2026-11-06T10:00:00+00:00",
           "cur": "EUR",
@@ -32553,7 +32361,6 @@
         }
       ],
       "days": [
-        "2026-11-04",
         "2026-11-05",
         "2026-11-06",
         "2026-11-08",
@@ -32594,7 +32401,8 @@
         "2026-12-16": 60,
         "2026-12-17": 169,
         "2026-12-18": 199,
-        "2026-12-19": 99
+        "2026-12-19": 100,
+        "2026-12-20": 1
       },
       "decisions": {
         "AUD": {
@@ -33611,7 +33419,7 @@
     }
   },
   "prices": {
-    "generated_at": "2026-12-20T04:45:47.304371+00:00",
+    "generated_at": "2026-12-20T05:01:14.161033+00:00",
     "pairs": {
       "EURGBP": 0.835,
       "EURAUD": 1.6507,
