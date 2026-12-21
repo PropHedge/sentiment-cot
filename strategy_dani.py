@@ -12,6 +12,8 @@ Regole (esempio SHORT; il LONG è specchiato):
   4. Ultima conferma: RSI(9) su H1 >= 75 (per il LONG <= 25).
   5. Entrata al prezzo attuale. Stop = 1 ATR + spread; Take profit = 1,5 volte lo stop.
   6. Uscita solo a stop o take profit (la perdita del filtro non chiude l'operazione).
+  7. Niente entrate nuove da 60 minuti prima a 30 dopo una decisione sui tassi di una delle due valute
+     (lo applica cloud_runner.py; le operazioni già aperte restano a stop e take profit).
 Una sola operazione aperta per coppia; al massimo un'entrata per coppia per settimana.
 """
 from datetime import datetime, timedelta, timezone
