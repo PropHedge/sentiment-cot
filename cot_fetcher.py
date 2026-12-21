@@ -141,17 +141,6 @@ def run(output_path):
     import json
     import os
 
-    cot_by_currency = fetch_cot_block()
-    pair_cot = build_pair_cot(cot_by_currency)
-    instrument_cot = fetch_instrument_block()
-
-    cot_block = {
-        "generated_at": datetime.now(timezone.utc).isoformat(),
-        "by_currency": cot_by_currency,
-        "by_pair": pair_cot,
-        "by_instrument": instrument_cot,
-    }
-
     data = {}
     if os.path.exists(output_path):
         try:
@@ -159,6 +148,20 @@ def run(output_path):
                 data = json.load(f)
         except (json.JSONDecodeError, OSError):
             data = {}
+    old = data.get("cot") or {}
+
+    # CFTC che non risponde: resta l'ultimo COT buono (è settimanale), mai una serie vuota
+    keep = lambda new, k: {c: v or (old.get(k) or {}).get(c) or [] for c, v in new.items()}  # noqa: E731
+    cot_by_currency = keep(fetch_cot_block(), "by_currency")
+    pair_cot = build_pair_cot(cot_by_currency)
+    instrument_cot = keep(fetch_instrument_block(), "by_instrument")
+
+    cot_block = {
+        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "by_currency": cot_by_currency,
+        "by_pair": pair_cot,
+        "by_instrument": instrument_cot,
+    }
 
     data["cot"] = cot_block
 

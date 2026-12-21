@@ -250,9 +250,11 @@ def update_signals(state, data):
         changed_now, changed_keys = [], []
         for k in KEYS:
             stamp, d = r["stamps"][k], r["dirs"][k]
-            if not stamp:
-                continue
             cur = s["conf"].get(k)
+            if not stamp:                      # dato mancante: vale l'ultima conferma nota, non "conferma persa"
+                if cur:
+                    r["dirs"][k] = cur["d"]
+                continue
             if not cur:
                 s["conf"][k] = {"d": d, "stamp": stamp, "since": stamp}
                 continue
