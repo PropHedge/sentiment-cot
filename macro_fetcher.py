@@ -351,6 +351,9 @@ def build_macro_block(previous_macro=None):
         err = actuals.pop("error", None)
         if err and not actuals.get("releases"):       # un giro a vuoto è normale: si riprova al prossimo
             errors["actuals"] = err
+        seen = max((actuals.get("ok_at") or {}).values(), default=None)
+        if seen and (datetime.now(timezone.utc) - datetime.fromisoformat(seen)).total_seconds() > 12 * 3600:
+            errors["actuals"] = f"dati usciti: nessuna fonte risponde dal {seen[:16]} UTC"
     except Exception as e:  # noqa: BLE001
         errors["actuals"] = str(e)
     releases, decisions = actuals.get("releases", []), actuals.get("decisions", {})

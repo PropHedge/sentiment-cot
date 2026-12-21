@@ -84,7 +84,7 @@ def real_day(param, rows):
 
 def fetch_param(param):
     """-> (giorno vero, righe). Solleva ValueError se la fonte risponde a vuoto."""
-    r = requests.get(URL, params={"date": param.isoformat()}, headers=HEADERS, timeout=25)
+    r = requests.get(URL, params={"date": param.isoformat()}, headers=HEADERS, timeout=10)
     r.raise_for_status()
     rows = (r.json().get("data") or {}).get("rows") or []
     if not rows:
@@ -111,7 +111,7 @@ RENAME = [(r"\bInflation Rate\b", "CPI"), (r"^Non Farm Payrolls$", "Nonfarm Payr
 
 
 def fetch_today():
-    r = requests.get(RSS, headers=HEADERS, timeout=25)
+    r = requests.get(RSS, headers=HEADERS, timeout=15)
     r.raise_for_status()
     out = []
     for x in re.findall(r"<item>(.*?)</item>", r.text, re.S):
@@ -275,7 +275,7 @@ def surprise_index(releases, cur, hot=False, mute=None):
 
 
 VERSION = 2
-DETAIL_V = 1              # si alza quando FAMILIES raccoglie nomi nuovi
+DETAIL_V = 2              # si alza quando FAMILIES raccoglie nomi nuovi
 SEED = os.path.join(os.path.dirname(os.path.abspath(__file__)), "web", "actuals_seed.json")
 BUDGET = 14               # richieste massime per giro: lo storico si riempie un po' alla volta
 MAX_TRIES = 60            # i vuoti possono durare ore; oltre (festivi) si smette
@@ -295,33 +295,49 @@ def update(calendar, previous_macro):
     today = now.astimezone(EST).date()
     first = today - timedelta(days=WINDOW_DAYS)
     done, tries = {d for d in st.get("days", []) if d >= first.isoformat()}, dict(st.get("tries", {}))
-    if st.get("dv") != DETAIL_V:                      # nuovi dati da raccogliere: si rileggono i giorni già fatti
-        done, tries = set(), {}
+    if st.get("dv") != DETAIL_V:                      # nomi nuovi in FAMILIES: lo storico completo è nel seme
+        try:
+            with open(SEED, encoding="utf-8") as f:
+                seed = json.load(f)
+            key = lambda x: (x["t"], x["cur"], x["country"], x["name"], x["a"])  # noqa: E731
+            have = {key(x) for x in st.get("releases", [])}
+            st = dict(st, releases=st.get("releases", []) + [x for x in seed["releases"] if key(x) not in have])
+            done |= {d for d in seed["days"] if d >= first.isoformat()}
+            tries = {}
+        except (OSError, ValueError):
+            pass
     fresh = [today, today - timedelta(days=1)]
     todo = [d for d in (today - timedelta(days=i) for i in range(2, WINDOW_DAYS + 1))
             if d.weekday() != 5 and d.isoformat() not in done
             and tries.get(d.isoformat(), 0) < (MAX_TRIES if d.weekday() < 5 else 4)]
     want = fresh + sorted(todo, key=lambda d: tries.get(d.isoformat(), 0))     # prima quelli provati meno
-    pages, n, last_err = {}, 0, None
+    pages, n, last_err, down = {}, 0, None, 0
+    ok_at = dict(st.get("ok_at") or {})
     for d in want:
         for param in (d + timedelta(days=1), d):
-            if d in pages or n >= BUDGET:
+            if d in pages or n >= BUDGET or down >= 2:
                 break
             n += 1
             try:
                 real, rows = fetch_param(param)
                 pages[real] = rows
+                down = 0
+            except requests.RequestException as e:    # la fonte non risponde: due di fila e si lascia stare fino al prossimo giro
+                last_err, down = e, down + 1
             except Exception as e:  # noqa: BLE001
-                last_err = e
+                last_err, down = e, 0
             time.sleep(0.4)
-        if d not in pages and n < BUDGET:
+        if d not in pages and n < BUDGET and down < 2:
             tries[d.isoformat()] = tries.get(d.isoformat(), 0) + 1
     rows = [r for v in pages.values() for r in v]
     try:
         live = fetch_today()
+        ok_at["myfxbook"] = now.isoformat()
     except Exception as e:  # noqa: BLE001
         live, last_err = [], e
     rows = live + rows
+    if pages:
+        ok_at["nasdaq"] = now.isoformat()
 
     old = {(e["title"], e["country"], e["date"]): e.get("actual") for e in previous_macro.get("calendar") or []}
     for e in calendar:
@@ -337,8 +353,10 @@ def update(calendar, previous_macro):
     rel = [x for x in st.get("releases", []) if day_of(x) >= first and
            (same(x) not in got if x.get("src") == "rss" else day_of(x) not in pages)] + new
     rel = [retag(x) for x in rel]
-    better = {(x["t"], x["cur"], x["fam"]) for x in rel if x.get("src") == "rss" and x["fam"] != "pmi_det"}
-    rel = [x for x in rel if x.get("src") == "rss" or (x["t"], x["cur"], x["fam"]) not in better]
+    # stessa ora e stesso indicatore da due fonti: vale la riga RSS (gli altri dati della famiglia restano)
+    kind = lambda x: (x["t"], x["cur"], x["fam"], frozenset(re.findall(r"[a-z&+]+", x["name"].lower().replace("labour", "labor"))) - {"national", "index", "indicator"})  # noqa: E731
+    better = {kind(x) for x in rel if x.get("src") == "rss"}
+    rel = [x for x in rel if x.get("src") == "rss" or kind(x) not in better]
     rel.sort(key=lambda x: x["t"])
 
     dec = dict(st.get("decisions", {}))
@@ -348,7 +366,8 @@ def update(calendar, previous_macro):
                 dec[r["cur"]] = {"t": r["t"], "rate": num(r["a"]), "consensus": num(r["f"]), "previous": num(r["p"])}
     done |= {d.isoformat() for d in pages if d < today - timedelta(days=1)}
     keep = {k: v for k, v in tries.items() if k >= first.isoformat() and k not in done}
-    out = {"v": VERSION, "dv": DETAIL_V, "releases": rel, "days": sorted(done), "tries": keep, "decisions": dec}
+    out = {"v": VERSION, "dv": DETAIL_V, "releases": rel, "days": sorted(done), "tries": keep, "decisions": dec, "ok_at": ok_at,
+           "last_error": str(last_err)[:200] if last_err else None}
     if n and not pages and not live:
         out["error"] = f"effettivi: nessuna fonte risponde ({last_err})"
     return out
