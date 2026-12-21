@@ -2493,8 +2493,12 @@ function underBox(u){
   const pt = v=> v==null ? '—' : (v>0?'+':'')+v.toFixed(1);
   const infl = ['core','services'].filter(k=>d[k]).map(k=>`<div>${nm[k]}: <b>${d[k].yoy.toFixed(1)}%</b> annuo <span class="dim">· ${pt(d[k].d3)} pt in 3 mesi, ${pt(d[k].d6)} in 6 · ${escTxt(d[k].date)}</span>${u.accel.includes(k)?' <b class="pos">in accelerazione</b>':u.slow.includes(k)?' <b class="neg">in rallentamento</b>':''}</div>`).join('');
   const lab = d.unemp && d.part ? `<div>Disoccupazione <b>${d.unemp.v.toFixed(1)}%</b> <span class="dim">(prima ${d.unemp.prev?.toFixed(1)})</span> · partecipazione <b>${d.part.v.toFixed(1)}%</b> <span class="dim">(prima ${d.part.prev?.toFixed(1)}, ${escTxt(d.part.date)})</span>${u.why?` <b>→ ${escTxt(u.why)}: la disoccupazione vale 0</b>`:''}</div>` : '';
-  if(!infl && !lab) return '';
-  return `<div style="margin-top:8px"><span class="stat-label">Sotto il titolo</span>${infl}${lab}${u.deep!=null?'<span class="dim">"Inflazione sopra l\'obiettivo" letta su core e servizi, non sull\'headline.</span>':''}</div>`;
+  const g = d.gdp, part = (n, v)=>v==null ? '' : `${n} ${v>0?'+':''}${v.toFixed(2)}`;
+  const gdp = g ? `<div>PIL <b class="${g.growth>=0?'pos':'neg'}">${g.growth>0?'+':''}${g.growth.toFixed(2)}%</b> <span class="dim">nel trimestre · ${[part('consumi', g.consumption), part('investimenti', g.invest), part('scorte', g.stocks), part('export netto', g.net)].filter(Boolean).join(', ')} · ${escTxt(g.date)}</span>${g.quality?` <b class="${g.quality==='solido'?'pos':'neg'}">${g.quality==='solido'?'solido: trainato dai consumi':'gonfiato dalle scorte'}</b>`:''}</div>` : '';
+  const ret = d.retail ? `<div>Consumi reali <b class="${d.retail.mm>=0?'pos':'neg'}">${pt(d.retail.mm)}%</b> <span class="dim">nel mese, ${pt(d.retail.yy)}% annuo, senza inflazione · ${escTxt(d.retail.date)}</span></div>` : '';
+  const house = d.house ? `<div>Case, prezzi reali <b class="${d.house.yy>=0?'pos':'neg'}">${pt(d.house.yy)}%</b> <span class="dim">annuo · ${escTxt(d.house.date)}${u.credit?' · qui molti mutui sono a tasso variabile: i tassi alti pesano di più sulle famiglie':''}</span></div>` : '';
+  if(!infl && !lab && !gdp && !ret && !house) return '';
+  return `<div style="margin-top:8px"><span class="stat-label">Sotto il titolo</span>${infl}${lab}${gdp}${ret}${house}${u.deep!=null?'<span class="dim">"Inflazione sopra l\'obiettivo" letta su core e servizi, non sull\'headline.</span>':''}</div>`;
 }
 function surpriseBox(c){
   const x = autoMacro(c)?.surprises;
@@ -2502,6 +2506,7 @@ function surpriseBox(c){
   const rel = (COT_DATA?.macro?.actuals?.releases || []).filter(r=>r.cur===c && r.s!=null).slice(-6).reverse();
   return `<div class="info-box"><span class="stat-label">Sorprese · ultimi 45 giorni</span>${x.index==null ? `<span class="dim">Solo ${x.n} pubblicazioni con consenso: troppo poche per un indice, nel punteggio vale 0.</span>`
     : `<span class="stat-big ${cls(x.score)}">${fmtSigned(x.index,2)}</span><span class="dim">${x.score>0?'dati sopra le attese':x.score<0?'dati sotto le attese':'dati misti o in linea'} · ${x.n} pubblicazioni · pesi: salari 3, core 2,5, lavoro 2, headline 1,5, ore lavorate 1 · da −1 a +1 · vale ${fmtSigned(x.score||0)} nel punteggio (soglia ±0,20)${x.hot?' · inflazione sopra l\'obiettivo: core e salari pesano il doppio':''}${x.revised?` · ${x.revised} revisioni incluse`:''}${x.dilemma?' · lavoro debole con inflazione alta: dilemma per la banca, vale 0':''}</span>`}
+    ${x.muted?.length?`<div style="margin-top:8px"><span class="stat-label">Titoli che ingannano: valgono 0</span>${x.muted.map(m=>`<div><span class="dim">${fmtDateOnly(m.t.slice(0,10))}</span> ${escTxt(m.name)} <span class="dim">· ${escTxt(m.why)}</span></div>`).join('')}</div>`:''}
     ${underBox(x.under)}
     ${rel.length?`<div style="margin-top:8px">${rel.map(r=>`<div><span class="dim">${fmtDateOnly(r.t.slice(0,10))}</span> ${escTxt(r.name)}: <b class="${cls(r.s)}">${escTxt(r.a)}</b> <span class="dim">vs ${escTxt(r.f)} atteso</span></div>`).join('')}</div>`:''}</div>`;
 }

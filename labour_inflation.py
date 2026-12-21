@@ -10,8 +10,7 @@ Dati sotto il titolo (bootcamp giorni 5 e 6), da fonti ufficiali gratuite senza 
     cercano lavoro non è come un aumento per licenziamenti
 
 Fonti: BLS (USD), Eurostat (EUR), ONS (GBP), StatCan (CAD), ABS (AUD), BNS (CHF, solo core).
-JPY e NZD: nessuna fonte gratuita aggiornata senza chiave (e-Stat chiede la registrazione,
-Stats NZ pubblica il lavoro solo a trimestre).
+Quello che manca qui (NZD, JPY, core e servizi AUD, lavoro CHF) arriva dall'OCSE: vedi growth.py.
 
 Ogni fonte si riscarica solo nella finestra (UTC, lunedì-venerdì) subito dopo l'orario in cui pubblica,
 a ogni giro; fuori finestra una volta al giorno, per sicurezza. La BLS senza chiave concede 25 richieste
@@ -60,6 +59,9 @@ def _yoy_from_index(pts):
 
 
 def _back(p, n):
+    if "Q" in p:                    # trimestrale: 3 mesi = un trimestre
+        k = int(p[:4]) * 4 + int(p[6]) - 1 - n // 3
+        return f"{k // 4}-Q{k % 4 + 1}"
     y, m = map(int, p.split("-"))
     k = y * 12 + m - 1 - n
     return f"{k // 12}-{k % 12 + 1:02d}"
@@ -75,6 +77,12 @@ def summarize(yoy):
     return {"date": p, "yoy": v, "d3": d(3), "d6": d(6)}
 
 
+def mom(pts):
+    """{mese: variazione % sul mese prima}, ultimi 6: serve a togliere l'inflazione dai consumi nominali."""
+    by = dict(pts)
+    return {p: round((v / by[_back(p, 1)] - 1) * 100, 2) for p, v in pts[-6:] if _back(p, 1) in by}
+
+
 def level(pts):
     if not pts:
         return None
@@ -84,14 +92,14 @@ def level(pts):
 
 # --------------------------------------------------------------------------- fonti
 def bls():
-    ids = {"CUSR0000SASLE": "services", "CUSR0000SA0L1E": "core", "LNS11300000": "part", "LNS14000000": "unemp"}
+    ids = {"CUSR0000SASLE": "services", "CUSR0000SA0L1E": "core", "LNS11300000": "part", "LNS14000000": "unemp", "CUSR0000SA0": "cpi"}
     r = requests.post("https://api.bls.gov/publicAPI/v1/timeseries/data/", json={"seriesid": list(ids)}, headers=H, timeout=T).json()
     if r.get("status") != "REQUEST_SUCCEEDED":
         raise RuntimeError("BLS: " + " ".join(r.get("message") or [])[:120])
     s = {ids[x["seriesID"]]: _monthly((f"{d['year']}-{d['period'][1:]}", d["value"]) for d in x["data"] if d["period"].startswith("M") and d["period"] != "M13")
          for x in r["Results"]["series"]}
     return {"core": summarize(_yoy_from_index(s["core"])), "services": summarize(_yoy_from_index(s["services"])),
-            "part": level(s["part"]), "unemp": level(s["unemp"])}
+            "part": level(s["part"]), "unemp": level(s["unemp"]), "cpi_mm": mom(s["cpi"])}
 
 
 def _eurostat(ds, **q):
@@ -137,7 +145,8 @@ def _statcan(v, n=20):
 def statcan():
     return {"core": summarize(_statcan(108785715)),                     # CPI-trim, già annuale
             "services": summarize(_yoy_from_index(_statcan(41691230))),
-            "part": level(_statcan(2062816, 3)), "unemp": level(_statcan(2062815, 3))}
+            "part": level(_statcan(2062816, 3)), "unemp": level(_statcan(2062815, 3)),
+            "cpi_mm": mom(_statcan(41690914))}          # CPI totale destagionalizzato
 
 
 def _abs(measure):

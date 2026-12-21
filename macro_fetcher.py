@@ -35,6 +35,7 @@ import auto_cards
 import bank_reports
 import costs
 import calendar_actuals
+import growth
 import labour_inflation
 
 HEADERS = {"User-Agent": "Mozilla/5.0"}
@@ -276,7 +277,7 @@ def under_view(cur, d):
     d = d or {}
     def month(p):        # "2026-11" o "2026-Q3" (ultimo mese del trimestre)
         return datetime(int(p[:4]), int(p[6]) * 3 if p[5] == "Q" else int(p[5:7]), 1)
-    fresh = lambda x: bool(x and x.get("date")) and (datetime.now() - month(x["date"])).days < 130  # noqa: E731
+    fresh = lambda x: bool(x and x.get("date")) and (datetime.now() - month(x["date"])).days < (210 if "Q" in x["date"] else 130)  # noqa: E731
     deep = [d[k] for k in ("core", "services") if fresh(d.get(k))]
     accel = [k for k in ("core", "services") if fresh(d.get(k)) and (d[k].get("d3") or 0) > 0 and (d[k].get("d6") or 0) > 0]
     slow = [k for k in ("core", "services") if fresh(d.get(k)) and (d[k].get("d3") or 0) < 0 and (d[k].get("d6") or 0) < 0]
@@ -289,7 +290,39 @@ def under_view(cur, d):
         elif du < 0 and dp < 0:
             neutral, why = True, "disoccupazione giù perché meno persone cercano lavoro"
     return {"deep": max(x["yoy"] for x in deep) if deep else None, "accel": accel, "slow": slow,
-            "unemp_neutral": neutral, "why": why, "data": d}
+            "unemp_neutral": neutral, "why": why, "credit": cur in ("CAD", "AUD", "NZD"), "data": d}
+
+
+def headline_check(cur, d, neutral_unemp, releases):
+    """Funzione che dice quando un titolo inganna (bootcamp giorni 6 e 7): restituisce il motivo o None."""
+    gdp, cpi_mm = d.get("gdp") or {}, d.get("cpi_mm") or {}
+    lag = {"USD": 1, "CAD": 2}.get(cur)      # mesi tra il mese di riferimento delle vendite e l'uscita
+
+    def detail(x, what):
+        base = x["name"].replace(" PMI", "")
+        r = [y for y in releases if y["fam"] == "pmi_det" and y["t"][:10] == x["t"][:10] and y["name"].startswith(base + " " + what)]
+        a, p = (calendar_actuals.num(r[-1]["a"]), calendar_actuals.num(r[-1]["p"])) if r else (None, None)
+        return (a, p) if None not in (a, p) else None
+
+    def mute(x, s):
+        if x["fam"] == "lavoro" and "unemployment" in x["name"].lower():
+            # la partecipazione è quella dell'ultimo mese: vale solo per l'ultima uscita, non per le precedenti
+            last = max((y["t"] for y in releases if y["cur"] == cur and y["name"] == x["name"]), default=x["t"])
+            return "si muove con la partecipazione" if neutral_unemp and x["t"] == last and not x["name"].startswith("German") else None
+        if s <= 0:
+            return None
+        if x["fam"] == "pil" and gdp.get("quality") == "gonfiato" and not x["name"].startswith("German"):
+            return "PIL gonfiato dalle scorte"
+        if x["fam"] == "consumi" and lag:
+            infl = cpi_mm.get(labour_inflation._back(x["t"][:7], lag))
+            if infl is not None and calendar_actuals.num(x["a"]) - infl < 0:
+                return "tolta l'inflazione i consumi calano"
+        if x["fam"] == "pmi" and x["name"].startswith("ISM"):
+            o, pr = detail(x, "New Orders"), detail(x, "Prices")
+            if o and pr and pr[0] > pr[1] and (o[0] < o[1] or o[0] < 50):
+                return "sale per i prezzi pagati, non per gli ordini"
+        return None
+    return mute
 
 
 def build_macro_block(previous_macro=None):
@@ -336,6 +369,11 @@ def build_macro_block(previous_macro=None):
         under = labour_inflation.update(under)
     except Exception as e:  # noqa: BLE001
         errors["under"] = str(e)
+    grow = previous_macro.get("growth") or {}
+    try:
+        grow = growth.update(grow)
+    except Exception as e:  # noqa: BLE001
+        errors["growth"] = str(e)
     risk = previous_macro.get("risk") or {}
     try:
         risk = auto_cards.risk_env()
@@ -351,11 +389,12 @@ def build_macro_block(previous_macro=None):
             yoy = auto_cards.cpi_yoy(releases, c, i)
             infl = calendar_actuals.num(yoy["a"]) if yoy else (i or {}).get("latest")
             hot = infl is not None and infl > auto_cards.TARGET[c][1] + 0.2
-            u = under_view(c, (under.get("data") or {}).get(c))
+            own = {k: v for k, v in ((under.get("data") or {}).get(c) or {}).items() if v}
+            u = under_view(c, {**((grow.get("data") or {}).get(c) or {}), **own})
             if u["deep"] is not None:      # core e servizi dicono di più dell'headline (bootcamp giorno 5)
                 # anche più bassa, ma con core o servizi in accelerazione: possibile sorpresa hawkish
                 hot = u["deep"] > auto_cards.TARGET[c][1] + 0.2 or (bool(u["accel"]) and u["deep"] >= auto_cards.TARGET[c][1])
-            surprises = dict(calendar_actuals.surprise_index(releases, c, hot, u["unemp_neutral"]), under=u)
+            surprises = dict(calendar_actuals.surprise_index(releases, c, hot, headline_check(c, u["data"], u["unemp_neutral"], releases)), under=u)
         except Exception as e:  # noqa: BLE001
             errors["sorprese " + c] = str(e)
             surprises = old.get("surprises") or surprises
@@ -375,6 +414,7 @@ def build_macro_block(previous_macro=None):
     return {
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "under": under,
+        "growth": grow,
         "currencies": currencies,
         "calendar": calendar,
         "actuals": actuals,

@@ -46,6 +46,8 @@ FAMILIES = [
     ("pil", r"^(german )?gdp$", 1, 1),
     ("consumi", r"^(german |core )?retail sales$", 1, 1),
     ("pmi", r"(manufacturing|services|composite|non-manufacturing) pmi$", 1.5, 1),
+    # peso 0: non entrano nell'indice, dicono se l'ISM sale per gli ordini o per i prezzi (bootcamp giorno 7)
+    ("pmi_det", r"^ism (non-)?manufacturing (new orders( index)?|prices|employment)$", 0, 1),
 ]
 
 
@@ -205,7 +207,7 @@ def to_release(r):
         return None
     for fam, rx, w, sense in FAMILIES:
         if re.search(rx, r["name"].lower()):
-            d = None if f is None else round(a - f, 6)
+            d = None if f is None or not w else round(a - f, 6)
             return {"t": r["t"], "cur": r["cur"], "country": r["country"], "name": r["name"], "fam": fam, "w": w, "a": r["a"], "f": r["f"],
                     "p": r["p"], "k": r.get("k", ""), "src": r.get("src", ""), "s": None if d is None else sense * ((d > 0) - (d < 0))}
     return None
@@ -237,10 +239,12 @@ def revision(x, releases):
     return None if a is None or p is None else round(p - a, 6)
 
 
-def surprise_index(releases, cur, hot=False, unemp_neutral=False):
+def surprise_index(releases, cur, hot=False, mute=None):
     """Media pesata delle sorprese (cap. 9 del libro): effettivo - consenso, più la revisione
     del precedente. hot = inflazione sopra l'obiettivo: core e salari pesano il doppio, l'headline no
-    (se sale solo per l'energia la banca può attendere)."""
+    (se sale solo per l'energia la banca può attendere). mute(pubblicazione, sorpresa) restituisce il
+    motivo per cui il titolo inganna e deve valere 0, altrimenti None."""
+    muted = []
     groups, revised = {}, 0
     for x in releases:
         if x["cur"] != cur or x["s"] is None:
@@ -248,11 +252,13 @@ def surprise_index(releases, cur, hot=False, unemp_neutral=False):
         rev = revision(x, releases)
         sense = -1 if "unemployment" in x["name"].lower() else 1
         d = round(num(x["a"]) - num(x["f"]) + (rev or 0), 6)
-        if unemp_neutral and sense < 0:
-            d = 0       # disoccupazione mossa dalla partecipazione, non da licenziamenti (bootcamp giorno 6)
+        why = mute(x, d) if mute and d else None
+        if why:
+            d = 0
+            muted.append({"t": x["t"], "name": x["name"], "why": why})
         revised += bool(rev)
         groups.setdefault((x["t"], x["country"], x["fam"]), []).append((sense * ((d > 0) - (d < 0)), x["w"]))
-    out = {"index": None, "n": len(groups), "revised": revised, "hot": hot, "score": None}
+    out = {"index": None, "n": len(groups), "revised": revised, "hot": hot, "score": None, "muted": muted}
     if len(groups) < MIN_RELEASES:
         return out
     tot = den = 0
@@ -269,6 +275,7 @@ def surprise_index(releases, cur, hot=False, unemp_neutral=False):
 
 
 VERSION = 2
+DETAIL_V = 1              # si alza quando FAMILIES raccoglie nomi nuovi
 SEED = os.path.join(os.path.dirname(os.path.abspath(__file__)), "web", "actuals_seed.json")
 BUDGET = 14               # richieste massime per giro: lo storico si riempie un po' alla volta
 MAX_TRIES = 60            # i vuoti possono durare ore; oltre (festivi) si smette
@@ -288,6 +295,8 @@ def update(calendar, previous_macro):
     today = now.astimezone(EST).date()
     first = today - timedelta(days=WINDOW_DAYS)
     done, tries = {d for d in st.get("days", []) if d >= first.isoformat()}, dict(st.get("tries", {}))
+    if st.get("dv") != DETAIL_V:                      # nuovi dati da raccogliere: si rileggono i giorni già fatti
+        done, tries = set(), {}
     fresh = [today, today - timedelta(days=1)]
     todo = [d for d in (today - timedelta(days=i) for i in range(2, WINDOW_DAYS + 1))
             if d.weekday() != 5 and d.isoformat() not in done
@@ -328,7 +337,7 @@ def update(calendar, previous_macro):
     rel = [x for x in st.get("releases", []) if day_of(x) >= first and
            (same(x) not in got if x.get("src") == "rss" else day_of(x) not in pages)] + new
     rel = [retag(x) for x in rel]
-    better = {(x["t"], x["cur"], x["fam"]) for x in rel if x.get("src") == "rss"}
+    better = {(x["t"], x["cur"], x["fam"]) for x in rel if x.get("src") == "rss" and x["fam"] != "pmi_det"}
     rel = [x for x in rel if x.get("src") == "rss" or (x["t"], x["cur"], x["fam"]) not in better]
     rel.sort(key=lambda x: x["t"])
 
@@ -339,7 +348,7 @@ def update(calendar, previous_macro):
                 dec[r["cur"]] = {"t": r["t"], "rate": num(r["a"]), "consensus": num(r["f"]), "previous": num(r["p"])}
     done |= {d.isoformat() for d in pages if d < today - timedelta(days=1)}
     keep = {k: v for k, v in tries.items() if k >= first.isoformat() and k not in done}
-    out = {"v": VERSION, "releases": rel, "days": sorted(done), "tries": keep, "decisions": dec}
+    out = {"v": VERSION, "dv": DETAIL_V, "releases": rel, "days": sorted(done), "tries": keep, "decisions": dec}
     if n and not pages and not live:
         out["error"] = f"effettivi: nessuna fonte risponde ({last_err})"
     return out
