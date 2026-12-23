@@ -14,6 +14,7 @@ Regole (esempio SHORT; il LONG è specchiato):
   6. Uscita solo a stop o take profit (la perdita del filtro non chiude l'operazione).
   7. Niente entrate nuove da 60 minuti prima a 30 dopo una decisione sui tassi di una delle due valute
      (lo applica cloud_runner.py; le operazioni già aperte restano a stop e take profit).
+  8. Niente entrate nuove che comprano una valuta con ultima decisione dovish (bootcamp giorno 9), come il 3/3.
 Una sola operazione aperta per coppia; al massimo un'entrata per coppia per settimana.
 """
 from datetime import datetime, timedelta, timezone

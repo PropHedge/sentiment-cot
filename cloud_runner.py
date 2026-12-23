@@ -572,8 +572,8 @@ def main():
         print(f"ERR  segnali 3/3 per MT5: {e}")
     try:
         dani_filter = strategy_dani.filters({c: cur_score(data, c) for c in macro_fetcher.CURRENCIES}, (data.get("sentiment") or {}).get("pairs") or {})
-        # vicino a una decisione sui tassi niente entrate nuove (sito e bot MT5); le aperte restano a stop e target
-        dani_filter = {p: d for p, d in dani_filter.items() if not rate_blackout(data, p)}
+        # vicino a una decisione sui tassi, o se la valuta da comprare ha avuto un esito dovish, niente entrate nuove (sito e bot MT5); le aperte restano a stop e target
+        dani_filter = {p: d for p, d in dani_filter.items() if not rate_blackout(data, p) and not adverse_outcome(data, p, d)}
         save_ea_signals(data, dani_filter)
         dani_events = strategy_dani.run(state, dani_filter, now_iso(), cost_table(data))
         print(f"Strategia Dani: {len(dani_events)} eventi · aperte {list(state['dani']['open'])}")
