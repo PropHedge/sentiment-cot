@@ -233,7 +233,7 @@ def _sign_threshold(x, thr):
     return 1 if x > thr else -1 if x < -thr else 0
 
 
-def score_currency(policy, y2, cpi, surprises=None):
+def score_currency(policy, y2, cpi, surprises=None, outcome=None):
     reasons = []
     # 1) Ciclo/tono della banca (-2..+2): ultima mossa recente + cosa prezza il 2Y
     tone = 0
@@ -241,10 +241,15 @@ def score_currency(policy, y2, cpi, surprises=None):
         lm = policy["last_move"]
         days = (datetime.now() - datetime.strptime(lm["date"], "%Y-%m-%d")).days
         if days <= RECENT_MOVE_DAYS:
-            tone += 1 if lm["delta"] > 0 else -1
+            side = 1 if lm["delta"] > 0 else -1
+            against = (outcome or {}).get("read") == -side   # rialzo dovish, taglio hawkish, pausa che smentisce il ciclo
+            tone += 0 if against else side
             reasons.append(f"ultima mossa {'rialzo' if lm['delta'] > 0 else 'taglio'} di {abs(lm['delta'])*100:.0f}bp il {lm['date']}")
         else:
             reasons.append(f"tassi fermi da {lm['date']}")
+            against = False
+        if against:
+            reasons.append(f"ma {outcome['move']} {'dovish' if side > 0 else 'hawkish'} il {outcome['date']}: 2Y {outcome['bp']:+.0f}bp, la mossa vale 0")
     spread = None
     if policy and y2:
         spread = y2["value"] - policy["rate"]
@@ -401,11 +406,13 @@ def build_macro_block(previous_macro=None):
         except Exception as e:  # noqa: BLE001
             errors["sorprese " + c] = str(e)
             surprises = old.get("surprises") or surprises
+        out = auto_cards.outcome(c, decisions.get(c), y)
         currencies[c] = {
+            "outcome": out,
             "policy": p,
             "y2": y,
             "cpi": i,
-            "auto": score_currency(p, y, i, surprises),
+            "auto": score_currency(p, y, i, surprises, out),
             "surprises": surprises,
         }
     for c in CURRENCIES:

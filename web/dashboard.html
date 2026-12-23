@@ -2525,13 +2525,27 @@ function surpriseBox(c){
     ${underBox(x.under)}
     ${rel.length?`<div style="margin-top:8px">${rel.map(r=>`<div><span class="dim">${fmtDateOnly(r.t.slice(0,10))}</span> ${escTxt(r.name)}: <b class="${cls(r.s)}">${escTxt(r.a)}</b> <span class="dim">vs ${escTxt(r.f)} atteso</span></div>`).join('')}</div>`:''}</div>`;
 }
+function outcomeBox(c, r){
+  const m = autoMacro(c), o = m?.outcome;
+  if(!o) return '';
+  const w = o.read > 0 ? 'hawkish' : o.read < 0 ? 'dovish' : null, sp = m.auto?.pricing_spread;
+  const t = r?.tone?.v, p = r?.prev?.tone, bp = v=>`${v>0?'+':''}${Math.round(v)} bp`;
+  const name = o.move[0].toUpperCase() + o.move.slice(1);
+  return `<div class="info-box"><span class="stat-label">Esito della decisione · ${fmtDateOnly(o.date)}</span>
+    <span class="stat-big ${cls(o.read||0)}">${name}${w ? ' '+w : o.read === 0 ? ' in linea' : ''}</span>
+    <div>1. Era scontata? <b>${o.vs == null ? 'consenso non disponibile' : o.vs === 0 ? 'sì, come da attese' : `no, ${bp(o.vs)} rispetto alle attese`}</b></div>
+    <div>2. Percorso atteso: <b>${o.bp == null ? escTxt(o.wait || 'non misurabile') : `2 anni ${bp(o.bp)}`}</b>${o.bp == null ? '' : ` <span class="dim">fino al giorno dopo · conta oltre ±${Math.round(o.usual)} bp</span>`}</div>
+    ${t == null ? '' : `<div>Messaggio: <b>${toneWord(t)}</b>${p == null ? '' : ` <span class="dim">(prima ${toneWord(p)})</span>`}</div>`}
+    ${sp == null ? '' : `<div>3. Adesso il mercato sconta: <b>${sp > .25 ? 'altri rialzi' : sp < -.25 ? 'tagli' : 'tassi quasi fermi'}</b> <span class="dim">2 anni ${bp(sp*100)} rispetto al tasso</span></div>`}
+    <div class="dim" style="margin-top:6px">Conta come cambia il percorso atteso, non la mossa: se il mercato la legge al contrario, l'ultima mossa vale 0 nel punteggio.</div></div>`;
+}
 function toneWord(v){ return v > 0.2 ? 'hawkish' : v < -0.2 ? 'dovish' : 'neutro'; }
 function reportBox(c){
   const r = COT_DATA?.macro?.reports?.banks?.[c];
   if(!r) return '';
   const lk = (u, t)=>/^https:\/\//.test(u||'') ? `<a href="${escTxt(u)}" target="_blank" rel="noopener">${t}</a>` : '';
   const dec = {rialzo:'▲ Rialzo', taglio:'▼ Taglio', pausa:'= Pausa'}[r.decision] || 'Decisione non riconosciuta';
-  const head = `<h3 class="sec">Report della banca centrale</h3>`;
+  const head = `<h3 class="sec">Report della banca centrale</h3>` + outcomeBox(c, r);
   if(r.status === 'link') return head + `<div class="info-box">Il sito di questa banca non permette la lettura automatica: ${lk(r.link,'apri le decisioni ufficiali ↗')} </div>`;
   if(r.status === 'breve') return head + `<div class="info-box"><div class="rep-h"><i>1</i>Decisione</div><b>${dec}</b> · ${fmtDateOnly(r.date)}${r.rate!=null?` · tasso <b>${r.rate.toFixed(2)}%</b>${r.previous!=null&&r.previous!==r.rate?` (prima ${r.previous.toFixed(2)}%)`:''}`:''}${r.consensus!=null?`<br>Atteso ${r.consensus.toFixed(2)}%: <b>${escTxt(r.surprise)}</b>`:''}<br><span class="dim">Il sito di questa banca non permette la lettura automatica del testo: diagnosi, voto e tono non sono disponibili.</span> ${lk(r.url||r.link,'Apri il sito ufficiale ↗')}</div>`;
   const v = r.vote || {}, none = t=>`<span class="dim">${t}</span>`;

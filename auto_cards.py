@@ -56,6 +56,36 @@ def apply_decision(cur, policy, dec):
     return out
 
 
+OUTCOME_MIN_BP = 5                 # sotto questa mossa del 2Y l'esito resta "in linea"
+
+
+def outcome(cur, dec, y2):
+    """Rialzo, pausa o taglio: hawkish o dovish? Lo dice il percorso atteso, non la mossa (bootcamp giorno 9).
+    Misura: 2Y dalla chiusura prima della decisione a quella del giorno dopo. Conta solo se supera la mossa
+    abituale di quella valuta (80 volte su 100 il 2Y si muove meno in due giorni): soglia scelta da noi."""
+    if not dec or dec.get("previous") is None:
+        return None
+    d, when = round(dec["rate"] - dec["previous"], 3), local_date(dec["t"], cur)
+    out = {"date": when, "move": "rialzo" if d > 0 else "taglio" if d < 0 else "pausa", "bp": None, "usual": None, "read": None,
+           "vs": None if dec.get("consensus") is None else round((dec["rate"] - dec["consensus"]) * 100)}
+    h = [x for x in (y2 or {}).get("history") or [] if datetime.strptime(x["date"], "%Y-%m-%d").weekday() < 5]
+    w = datetime.strptime(when, "%Y-%m-%d").date()
+    nxt = w + timedelta(days={4: 3, 5: 2}.get(w.weekday(), 1))
+    before = [x for x in h if x["date"] < when]
+    if len(before) < 20 or (w - datetime.strptime(before[-1]["date"], "%Y-%m-%d").date()).days > 5:
+        out["wait"] = "storico del 2 anni troppo corto"
+        return out
+    after = [x for x in h if when <= x["date"] <= nxt.isoformat()]   # se manca il giorno dopo vale la chiusura del giorno stesso
+    if datetime.now(timezone.utc).date() <= nxt or not after:
+        out["wait"] = "si misura alla chiusura del giorno dopo"
+        return out
+    moves = sorted(abs(b["value"] - a["value"]) * 100 for a, b in zip(h, h[2:]))
+    out["bp"] = round((after[-1]["value"] - before[-1]["value"]) * 100, 1)
+    out["usual"] = round(max(OUTCOME_MIN_BP, moves[int(len(moves) * .8)]), 1)
+    out["read"] = 0 if abs(out["bp"]) < out["usual"] else 1 if out["bp"] > 0 else -1
+    return out
+
+
 def decision_row(cur, dec):
     """Per le banche il cui sito non è leggibile: decisione, tasso e sorpresa dal calendario."""
     if not dec or dec.get("previous") is None:

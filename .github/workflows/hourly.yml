@@ -18,6 +18,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main               # i dati di adesso, non quelli di quando il giro è stato messo in coda
 
       - uses: actions/setup-python@v5
         with:
