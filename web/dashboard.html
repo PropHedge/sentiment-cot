@@ -2537,7 +2537,7 @@ function outcomeBox(c, r){
     <div>2. Percorso atteso: <b>${o.bp == null ? escTxt(o.wait || 'non misurabile') : `2 anni ${bp(o.bp)}`}</b>${o.bp == null ? '' : ` <span class="dim">fino al giorno dopo · conta oltre ±${Math.round(o.usual)} bp</span>`}</div>
     ${t == null ? '' : `<div>Messaggio: <b>${toneWord(t)}</b>${p == null ? '' : ` <span class="dim">(prima ${toneWord(p)})</span>`}</div>`}
     ${sp == null ? '' : `<div>3. Adesso il mercato sconta: <b>${sp > .25 ? 'altri rialzi' : sp < -.25 ? 'tagli' : 'tassi quasi fermi'}</b> <span class="dim">2 anni ${bp(sp*100)} rispetto al tasso</span></div>`}
-    <div class="dim" style="margin-top:6px">Conta come cambia il percorso atteso, non la mossa: se il mercato la legge al contrario, l'ultima mossa vale 0 nel punteggio.</div></div>`;
+    <div class="dim" style="margin-top:6px">Conta come cambia il percorso atteso, non la mossa: se il mercato la legge al contrario, l'ultima mossa vale 0 nel punteggio.${o.read < 0 ? ` <b>Niente 3/3 che comprano ${c}</b> fino alla prossima decisione.` : ''}</div></div>`;
 }
 function toneWord(v){ return v > 0.2 ? 'hawkish' : v < -0.2 ? 'dovish' : 'neutro'; }
 function reportBox(c){

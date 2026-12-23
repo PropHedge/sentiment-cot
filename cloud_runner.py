@@ -170,6 +170,19 @@ def rate_blackout(data, pair, now=None):
     return None
 
 
+def adverse_outcome(data, pair, d, held=None):
+    """La valuta comprata ha appena avuto un esito dovish (rialzo dovish, pausa dovish, taglio): si esce e si
+    resta fuori fino alla sua decisione successiva (bootcamp giorno 9). held = blocco già attivo sulla coppia:
+    resta valido finché non arriva una decisione nuova, anche se il dato manca o oscilla attorno alla soglia."""
+    if not d:
+        return None
+    c = pair[:3] if d > 0 else pair[3:]
+    o = (auto_macro(data, c) or {}).get("outcome") or {}
+    if held and held.get("kind") == "esito" and held["cur"] == c and (o.get("date") or "") <= held["at"]:
+        return held
+    return {"kind": "esito", "cur": c, "at": o["date"], "move": o["move"]} if o.get("read") == -1 else None
+
+
 def track_trade(state, data, pair, d, n, ag):
     T = state.setdefault("trades", {"open": {}, "closed": []})
     px = ((data.get("prices") or {}).get("pairs") or {}).get(pair)
@@ -192,11 +205,29 @@ def track_trade(state, data, pair, d, n, ag):
                               f"Decisione alle {hhmm}: uscita {dir_word(o['dir'])} {fmt_pips(closed['pips'])} pips. Se resta 3/3 rientra {AFTER_MIN} min dopo.", pair))
             return closed
         return None
+    held = paused.get(pair)
+    bad = adverse_outcome(data, pair, o["dir"] if o else d if full else 0, held)
+    if bad and o:
+        closed = {**o, "exit": px, "exitAt": at, "why": f"{bad['move']} dovish {bad['cur']}", **costs.net(o, px, at, cost_table(data))}
+        T["closed"].append(closed)
+        del T["open"][pair]
+        paused[pair] = bad
+        NEWS_MSGS.append((f"🛑 {P} chiusa: {bad['move']} dovish {bad['cur']}",
+                          f"Uscita {dir_word(o['dir'])} {fmt_pips(closed['pips'])} pips. Non si compra {bad['cur']} fino alla prossima decisione della sua banca.", pair))
+        return closed
+    if bad:
+        if held != bad:
+            paused[pair] = bad
+            NEWS_MSGS.append((f"🛑 {P} {dir_word(d)}: 3/3 ma non si entra",
+                              f"Ultima decisione {bad['cur']}: {bad['move']} dovish. Si aspetta la prossima decisione della sua banca.", pair))
+        return None
+    if held and held.get("kind") == "esito" and not o and not full:
+        return None                             # non è più 3/3: il blocco resta in memoria, senza messaggi
     if pair in paused and not o:
         b = paused.pop(pair)
         if full:
             T["open"][pair] = {"id": f"{pair}@{at}", "pair": pair, "dir": d, "entry": px, "entryAt": at}
-            NEWS_MSGS.append((f"▶️ {P} {dir_word(d)} · rientro 3/3", f"Passata la decisione {b['cur']}: ancora 3/3, entrata a {px}", pair))
+            NEWS_MSGS.append((f"▶️ {P} {dir_word(d)} · rientro 3/3", f"{'Non vale più il blocco' if b.get('kind') else 'Passata la decisione'} {b['cur']}: 3/3, entrata a {px}", pair))
         return None
     paused.pop(pair, None)
     closed = None
