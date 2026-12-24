@@ -2539,6 +2539,21 @@ function outcomeBox(c, r){
     ${sp == null ? '' : `<div>3. Adesso il mercato sconta: <b>${sp > .25 ? 'altri rialzi' : sp < -.25 ? 'tagli' : 'tassi quasi fermi'}</b> <span class="dim">2 anni ${bp(sp*100)} rispetto al tasso</span></div>`}
     <div class="dim" style="margin-top:6px">Conta come cambia il percorso atteso, non la mossa: se il mercato la legge al contrario, l'ultima mossa vale 0 nel punteggio.${o.read < 0 ? ` <b>Niente 3/3 che comprano ${c}</b> fino alla prossima decisione.` : ''}</div></div>`;
 }
+function pricingBox(c){
+  const m = autoMacro(c), p = m?.pricing, k = p?.check;
+  if(!k) return '';
+  const bp = v=>v == null ? '—' : `${v>0?'+':''}${(Math.round(v*10)/10).toLocaleString('it-IT')} bp`, pc = v=>v == null ? '—' : `${v>0?'+':''}${v.toFixed(2).replace('.', ',')}%`;
+  const prob = p.bp == null ? null : Math.min(100, Math.round(Math.abs(p.bp) / 25 * 100));
+  const what = p.bp == null ? '' : Math.abs(p.bp) < 2.5 ? 'nessun cambio atteso' : `${p.bp>0?'rialzo':'taglio'} di 25 bp, probabilità circa ${prob}%`;
+  const s = k.signals, ar = d=>d == null ? '<span class="dim">manca</span>' : d > 0 ? '<b class="pos">sale</b>' : d < 0 ? '<b class="neg">scende</b>' : '<b>ferma</b>';
+  const row = (t, x, f)=>x[0] == null && t.startsWith('Cambio') && c === 'USD' ? '' : `<div>${t}: ${ar(x[1])} <span class="dim">${x[0] == null ? '' : f(x[0])}</span></div>`;
+  const v = {concordi: [k.dir > 0 ? 'pos' : 'neg', `Segnali concordi: ${c} ${k.dir > 0 ? 'più forte' : 'più debole'}`], indaga: ['neg', 'Non concordano: indaga'], fermi: ['', 'Nessun segnale netto']}[k.verdict] || ['', 'Dati insufficienti'];
+  return `<div class="info-box"><span class="stat-label">Pricing dei tassi${p.meeting ? ` · riunione del ${fmtDateOnly(p.meeting)}` : ''}</span>
+    ${p.bp == null ? '<span class="dim">Tasso atteso alla prossima riunione: nessuna fonte gratuita, o non misurabile adesso.</span>' : `<span class="stat-big ${cls(Math.abs(p.bp) < 2.5 ? 0 : p.bp)}">${bp(p.bp)}</span><span class="dim">${what} · dato del ${fmtDateOnly(p.date)}${p.chg == null ? '' : ` · ${bp(p.chg)} dal ${fmtDateOnly(p.chg_from)}`}${c === 'EUR' || c === 'GBP' ? ' · stima' : ''}. È una probabilità, non una certezza.</span>`}
+    <div style="margin-top:8px"><span class="stat-label">Controllo incrociato · ultima settimana</span>
+    ${row('Tasso atteso', s.rate, bp)}${row('Rendimento a 2 anni', s.y2, bp)}${row('Cambio con il dollaro', s.usd, pc)}${row(`Indice ${c} contro le altre 7`, s.index, pc)}
+    <div style="margin-top:4px"><b class="${v[0]}">${v[1]}</b>${k.verdict === 'indaga' ? '<br><span class="dim">Guarda: posizionamento (COT), risk-on o risk-off, notizia già prezzata, fattori propri della valuta.</span>' : ''}</div></div></div>`;
+}
 function toneWord(v){ return v > 0.2 ? 'hawkish' : v < -0.2 ? 'dovish' : 'neutro'; }
 function reportBox(c){
   const r = COT_DATA?.macro?.reports?.banks?.[c];
@@ -2597,7 +2612,7 @@ function renderSchedaAuto(c){
     <div class="info-box"><span class="stat-label">Punteggio macro</span><span class="stat-big ${cls(curScore(c)||0)}">${curScore(c)!=null?fmtSigned(curScore(c)):'—'}</span>ciclo/tono ${part('tone')} · dati ${part('surprise')} · repricing ${part('repricing')}<br>
       <span class="dim">${a.reasons.join(' · ')}</span><br>
       <span class="dim" style="font-size:12px;">I punteggi automatici sono un'approssimazione con dati gratuiti: il tono è letto dall'ultima mossa della banca e da cosa prezza il 2Y rispetto al tasso, i "dati" dalle sorprese degli ultimi 45 giorni (effettivo meno consenso, più le revisioni). Se dal report vedi altro, imposta il valore a mano qui sotto.</span></div>
-    ${surpriseBox(c)}
+    ${pricingBox(c)}${surpriseBox(c)}
     ${reportBox(c)}
     <h3 class="sec">Calendario ${c} questa settimana</h3>
     ${calendarTable(calendarFor([c]))}`;

@@ -37,6 +37,7 @@ import costs
 import calendar_actuals
 import growth
 import labour_inflation
+import rate_pricing
 
 HEADERS = {"User-Agent": "Mozilla/5.0"}
 TIMEOUT = 30
@@ -415,7 +416,14 @@ def build_macro_block(previous_macro=None):
             "auto": score_currency(p, y, i, surprises, out),
             "surprises": surprises,
         }
+    pricing = previous_macro.get("pricing") or {}
+    try:
+        pricing = rate_pricing.update(pricing, {c: (banks.get(c) or {}).get("meetings") for c in CURRENCIES},
+                                      {c: (auto_cards.local_date(d["t"], c), d["previous"], d["rate"]) for c, d in decisions.items() if d.get("previous") is not None})
+    except Exception as e:  # noqa: BLE001
+        errors["pricing"] = str(e)
     for c in CURRENCIES:
+        currencies[c]["pricing"] = dict((pricing.get("data") or {}).get(c) or {}, check=rate_pricing.cross_check(c, pricing, currencies[c]["y2"]))
         try:
             currencies[c]["card"] = auto_cards.build(c, currencies[c], banks.get(c) or {}, decisions.get(c), releases, calendar, risk)
         except Exception as e:  # noqa: BLE001
@@ -425,6 +433,7 @@ def build_macro_block(previous_macro=None):
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "under": under,
         "growth": grow,
+        "pricing": pricing,
         "currencies": currencies,
         "calendar": calendar,
         "actuals": actuals,
