@@ -1,7 +1,7 @@
 {
   "generated_at": "2026-09-12T11:48:09.149441+00:00",
   "cot": {
-    "generated_at": "2026-12-25T14:01:31.253870+00:00",
+    "generated_at": "2026-12-25T14:16:06.936908+00:00",
     "by_currency": {
       "EUR": [
         {
@@ -25672,7 +25672,7 @@
     }
   },
   "sentiment": {
-    "generated_at": "2026-12-25T14:01:21.730920+00:00",
+    "generated_at": "2026-12-25T14:15:56.400707+00:00",
     "pairs": {
       "AUDJPY": {
         "long": 70.0,
@@ -25680,8 +25680,8 @@
         "source": "myfxbook"
       },
       "AUDUSD": {
-        "long": 66.0,
-        "short": 34.0,
+        "long": 67.0,
+        "short": 33.0,
         "source": "myfxbook"
       },
       "EURAUD": {
@@ -25690,13 +25690,13 @@
         "source": "myfxbook"
       },
       "EURGBP": {
-        "long": 67.0,
-        "short": 33.0,
+        "long": 66.0,
+        "short": 34.0,
         "source": "myfxbook"
       },
       "EURJPY": {
-        "long": 62.0,
-        "short": 38.0,
+        "long": 61.0,
+        "short": 39.0,
         "source": "myfxbook"
       },
       "EURUSD": {
@@ -25730,8 +25730,8 @@
         "source": "myfxbook"
       },
       "USDJPY": {
-        "long": 39.0,
-        "short": 61.0,
+        "long": 40.0,
+        "short": 60.0,
         "source": "myfxbook"
       },
       "XAGUSD": {
@@ -25750,25 +25750,25 @@
         "source": "myfxbook"
       },
       "EURCHF": {
-        "long": 77.0,
-        "short": 23.0,
+        "long": 76.0,
+        "short": 24.0,
         "source": "myfxbook"
       }
     },
     "currencies": {
       "EUR": {
-        "long": 65.0,
-        "short": 35.0,
+        "long": 64.4,
+        "short": 35.6,
         "n_pairs": 5
       },
       "GBP": {
-        "long": 59.0,
-        "short": 41.0,
+        "long": 59.2,
+        "short": 40.8,
         "n_pairs": 4
       },
       "AUD": {
-        "long": 61.3,
-        "short": 38.7,
+        "long": 61.7,
+        "short": 38.3,
         "n_pairs": 3
       },
       "NZD": {
@@ -25787,8 +25787,8 @@
         "n_pairs": 1
       },
       "CHF": {
-        "long": 34.7,
-        "short": 65.3,
+        "long": 35.0,
+        "short": 65.0,
         "n_pairs": 3
       },
       "JPY": {
@@ -25799,14 +25799,14 @@
     }
   },
   "macro": {
-    "generated_at": "2026-12-25T14:02:23.060866+00:00",
+    "generated_at": "2026-12-25T14:16:34.966502+00:00",
     "under": {
-      "fetched_at": "2026-12-25T14:02:01.692339+00:00",
+      "fetched_at": "2026-12-25T14:16:31.864812+00:00",
       "at": {
-        "USD": "2026-12-25T14:02:01.692339+00:00",
+        "USD": "2026-12-25T14:16:31.864812+00:00",
         "EUR": "2026-12-25T10:46:34.541645+00:00",
         "GBP": "2026-12-25T07:46:18.337573+00:00",
-        "CAD": "2026-12-25T14:02:01.692339+00:00",
+        "CAD": "2026-12-25T14:16:31.864812+00:00",
         "AUD": "2026-12-25T01:49:10.998255+00:00",
         "CHF": "2026-12-25T08:21:19.044370+00:00"
       },
@@ -25950,8 +25950,7 @@
         }
       },
       "errors": {
-        "AUD": "503 Server Error: Service Temporarily Unavailable for url: https://data.api.abs.gov.au/rest/data/ABS,LF,1.0.0/M12.3.1599.20.AUS.M?lastNObservations=3&format=csvfile",
-        "CAD": "Expecting value: line 1 column 1 (char 0)"
+        "AUD": "503 Server Error: Service Temporarily Unavailable for url: https://data.api.abs.gov.au/rest/data/ABS,LF,1.0.0/M12.3.1599.20.AUS.M?lastNObservations=3&format=csvfile"
       }
     },
     "growth": {
@@ -29875,6 +29874,10 @@
           "chg_4w_bp": 14.4,
           "history": [
             {
+              "date": "2026-09-05",
+              "value": 1.833
+            },
+            {
               "date": "2026-09-07",
               "value": 1.847
             },
@@ -29909,10 +29912,6 @@
             {
               "date": "2026-09-16",
               "value": 1.851
-            },
-            {
-              "date": "2026-09-17",
-              "value": 1.867
             },
             {
               "date": "2026-09-18",
@@ -33373,7 +33372,7 @@
         }
       },
       "ok_at": {
-        "myfxbook": "2026-12-25T14:01:36.854917+00:00"
+        "myfxbook": "2026-12-25T14:16:10.636225+00:00"
       },
       "last_error": "HTTPSConnectionPool(host='api.nasdaq.com', port=443): Read timed out. (read timeout=10)"
     },
@@ -34344,7 +34343,7 @@
     }
   },
   "prices": {
-    "generated_at": "2026-12-25T14:01:18.708616+00:00",
+    "generated_at": "2026-12-25T14:15:53.728890+00:00",
     "pairs": {
       "EURGBP": 0.8356,
       "EURAUD": 1.6395,
