@@ -152,6 +152,7 @@ except Exception:  # noqa: BLE001  (Windows senza tzdata)
     ROME = timezone(timedelta(hours=1))
 RATE_RX = re.compile(r"official bank rate|main refinancing rate|federal funds rate|policy rate|cash rate|overnight rate|rate decision", re.I)
 BEFORE_MIN, AFTER_MIN = 60, 30
+FX_MIN = 0.3            # % sotto cui un cambio è fermo, come nella pagina
 NEWS_MSGS = []          # (titolo, testo, tag) da mandare a fine giro
 
 
@@ -181,6 +182,45 @@ def adverse_outcome(data, pair, d, held=None):
     if held and held.get("kind") == "esito" and held["cur"] == c and (o.get("date") or "") <= held["at"]:
         return held
     return {"kind": "esito", "cur": c, "at": o["date"], "move": o["move"]} if o.get("read") == -1 else None
+
+
+def bias_points(data, pair, d, dirs=None):
+    """Punti a favore e contro la direzione d (copia di thesisPoints in dashboard.html, senza scelte manuali):
+    (n a favore, n contro, testi contro). Bootcamp giorno 13: "se i punti a sfavore non battono i punti a
+    favore, allora la posso operare". Un dato mancante non conta né a favore né contro."""
+    A, B = pair[:3], pair[3:]
+    a, b = auto_macro(data, A) or {}, auto_macro(data, B) or {}
+    fx = ((data.get("macro") or {}).get("pricing") or {}).get("fx") or {}
+    cut = lambda v, k: 0 if abs(v) < k else sign(v)  # noqa: E731
+    pts = []
+    for k, name in (("tone", "banca centrale"), ("surprise", "dati contro attese")):
+        x, y = (a.get("auto") or {}).get(k), (b.get("auto") or {}).get(k)
+        if x is not None and y is not None:
+            pts.append((sign(x - y), name))
+    x, y = (a.get("pricing") or {}).get("bp"), (b.get("pricing") or {}).get("bp")
+    if x is not None and y is not None:
+        pts.append((cut(x - y, 5), "prossima riunione"))
+    dirs = dirs or analyze(data, pair)["dirs"]
+    pts += [(dirs["y2"], "rendimenti a 2 anni"), (dirs["cot"], "COT"), (dirs["retail"], "retail")]
+    wk = {c: 0 if c == "USD" else (fx.get(c) or {}).get("usd") for c in macro_fetcher.CURRENCIES}
+    if fx and all(v is not None for v in wk.values()):
+        def side(c):
+            up = sum(wk[c] - v >= FX_MIN for o, v in wk.items() if o != c)
+            down = sum(v - wk[c] >= FX_MIN for o, v in wk.items() if o != c)
+            return 1 if up >= 4 else -1 if down >= 4 else 0
+        pts.append((sign(side(A) - side(B)), "reazione dei cross"))
+
+    def context(c, row):
+        e = row.get("env") or {}
+        return sign(((e.get("risk") or {}).get("expect") or 0) + sum(-g["dir"] if c == "EUR" else g["dir"] for g in e.get("goods") or []))
+    pts.append((sign(context(A, a) - context(B, b)), "rischio e materie prime"))
+    x, y = (fx.get(A) or {}).get("m20"), (fx.get(B) or {}).get("m20")
+    if x is not None and y is not None:
+        pts.append((cut(x - y, FX_MIN), "struttura di prezzo"))
+    for c, row, k in ((A, a, 1), (B, b, -1)):
+        pts += [(s["dir"] * k, f"{c}: {s['title'].lower()}") for s in (row.get("env") or {}).get("situations") or []]
+    con = [t for v, t in pts if v == -d]
+    return sum(v == d for v, _ in pts), len(con), con
 
 
 def track_trade(state, data, pair, d, n, ag):
@@ -223,11 +263,22 @@ def track_trade(state, data, pair, d, n, ag):
         return None
     if held and held.get("kind") == "esito" and not o and not full:
         return None                             # non è più 3/3: il blocco resta in memoria, senza messaggi
+    # solo entrate nuove: se i punti contro battono quelli a favore non si entra (giorno 13)
+    weak = None
+    if full and not (o and o["dir"] == d):
+        pro, con, why = bias_points(data, pair, d, dict.fromkeys(KEYS, d))
+        weak = {"kind": "punti", "cur": pair, "dir": d} if con > pro else None
+    if weak and not o:
+        if held != weak:
+            paused[pair] = weak
+            NEWS_MSGS.append((f"✋ {P} {dir_word(d)}: 3/3 ma non si entra",
+                              f"Punti contro {con}, a favore {pro}: {', '.join(why)}. Si entra se i punti contro non battono più quelli a favore.", pair))
+        return None
     if pair in paused and not o:
         b = paused.pop(pair)
         if full:
             T["open"][pair] = {"id": f"{pair}@{at}", "pair": pair, "dir": d, "entry": px, "entryAt": at}
-            NEWS_MSGS.append((f"▶️ {P} {dir_word(d)} · rientro 3/3", f"{'Non vale più il blocco' if b.get('kind') else 'Passata la decisione'} {b['cur']}: 3/3, entrata a {px}", pair))
+            NEWS_MSGS.append((f"▶️ {P} {dir_word(d)} · rientro 3/3", ("I punti contro non battono più quelli a favore" if b.get("kind") == "punti" else f"{'Non vale più il blocco' if b.get('kind') else 'Passata la decisione'} {b['cur']}") + f": 3/3, entrata a {px}", pair))
         return None
     paused.pop(pair, None)
     closed = None
@@ -235,7 +286,10 @@ def track_trade(state, data, pair, d, n, ag):
         closed = {**o, "exit": px, "exitAt": at, **costs.net(o, px, at, cost_table(data))}
         T["closed"].append(closed)
         del T["open"][pair]
-        if full:   # girato: rientra al contrario
+        if weak:
+            paused[pair] = weak
+            NEWS_MSGS.append((f"✋ {P} {dir_word(d)}: 3/3 ma non si entra", f"Punti contro {con}, a favore {pro}: {', '.join(why)}.", pair))
+        elif full:   # girato: rientra al contrario
             T["open"][pair] = {"id": f"{pair}@{at}", "pair": pair, "dir": d, "entry": px, "entryAt": at}
     elif not o and full:
         T["open"][pair] = {"id": f"{pair}@{at}", "pair": pair, "dir": d, "entry": px, "entryAt": at}
@@ -324,6 +378,8 @@ def update_signals(state, data):
         closed = track_trade(state, data, pair, D, n, ag)
         if closed and events and events[-1]["pair"] == pair:
             events[-1]["closed"] = {k: closed[k] for k in ("dir", "entry", "exit", "pips")}
+        if events and events[-1]["pair"] == pair and is_full(events[-1]["to"]) and pair not in ((state.get("trades") or {}).get("open") or {}):
+            events[-1]["blocked"] = True        # 3/3 ma il bot non entra: il motivo arriva nel messaggio a parte
     state["events"] = (state.get("events") or []) + events
     state["events"] = state["events"][-400:]
     return events
@@ -385,6 +441,8 @@ def discord_embed(e):
     else:
         c = e.get("closed")
         action = "**⬅️ Segnale di USCITA**" + (f" · {c['entry']} → {c['exit']} = **{fmt_pips(c['pips'])} pips netti**" if c else "")
+    if up and e.get("blocked"):
+        action = action.replace("**➡️ Segnale di ENTRATA", "**✋ 3/3 ma NON si entra").replace("**➡️ Entrata", "**✋ NON si entra")
     why_lines = [f"• **{KEY_NAME[c['k']]}**: {dir_word(c['from'])} → {dir_word(c['to'])}" for c in e["keys"]]
     if e["from"]["dir"] and not e["to"]["dir"]:
         why_lines.append("• **Macro**: le due valute ora hanno la stessa forza → nessun bias")
@@ -423,9 +481,9 @@ def push_text(e):
     pips = f" · {fmt_pips(c['pips'])} pips netti" if c else ""
     price = f" · prezzo {e['price']}" if e.get("price") is not None else ""
     if flip:
-        return f"🔄 {P} gira {dir_word(d)} 3/3", f"Chiusa la {dir_word(e['from']['dir'])}{pips}. Entrata {dir_word(d)}{price}"
+        return f"🔄 {P} gira {dir_word(d)} 3/3", f"Chiusa la {dir_word(e['from']['dir'])}{pips}. {'NON si entra' if e.get('blocked') else 'Entrata'} {dir_word(d)}{price}"
     if up:
-        return f"🟢 {P} {dir_word(d)} · 3/3", f"Conferma piena (da {e['from']['n']}/3). Entrata{price}"
+        return f"🟢 {P} {dir_word(d)} · 3/3", f"Conferma piena (da {e['from']['n']}/3). {'NON si entra' if e.get('blocked') else 'Entrata'}{price}"
     return f"🔴 {P} esce dal 3/3", f"Ora {e['to']['n']}/3. Uscita {dir_word(d)}{pips}"
 
 
@@ -509,7 +567,7 @@ def mt5_trade(events):
         sym = e["pair"] + suffix
         if is_full(e["from"]):                                  # esce dal 3/3 (o gira): chiude
             n += send({"actionType": "POSITIONS_CLOSE_SYMBOL", "symbol": sym})
-        if is_full(e["to"]):                                    # entra nel 3/3: apre nella direzione
+        if is_full(e["to"]) and not e.get("blocked"):           # entra nel 3/3: apre nella direzione
             n += send({"actionType": "ORDER_TYPE_BUY" if e["to"]["dir"] > 0 else "ORDER_TYPE_SELL",
                        "symbol": sym, "volume": lot, "comment": "Sentiment COT 3/3"})
     return n
@@ -574,6 +632,8 @@ def main():
         dani_filter = strategy_dani.filters({c: cur_score(data, c) for c in macro_fetcher.CURRENCIES}, (data.get("sentiment") or {}).get("pairs") or {})
         # vicino a una decisione sui tassi, o se la valuta da comprare ha avuto un esito dovish, niente entrate nuove (sito e bot MT5); le aperte restano a stop e target
         dani_filter = {p: d for p, d in dani_filter.items() if not rate_blackout(data, p) and not adverse_outcome(data, p, d)}
+        # e niente entrate se i punti contro battono quelli a favore (bootcamp giorno 13)
+        dani_filter = {p: d for p, d in dani_filter.items() if (lambda x: x[1] <= x[0])(bias_points(data, p, d))}
         save_ea_signals(data, dani_filter)
         dani_events = strategy_dani.run(state, dani_filter, now_iso(), cost_table(data))
         print(f"Strategia Dani: {len(dani_events)} eventi · aperte {list(state['dani']['open'])}")
