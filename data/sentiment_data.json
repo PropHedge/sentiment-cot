@@ -1,7 +1,7 @@
 {
   "generated_at": "2026-09-12T11:48:09.149441+00:00",
   "cot": {
-    "generated_at": "2026-12-26T17:01:27.673379+00:00",
+    "generated_at": "2026-12-26T17:16:01.598573+00:00",
     "by_currency": {
       "EUR": [
         {
@@ -25672,7 +25672,7 @@
     }
   },
   "sentiment": {
-    "generated_at": "2026-12-26T17:01:19.424662+00:00",
+    "generated_at": "2026-12-26T17:15:54.032977+00:00",
     "pairs": {
       "AUDJPY": {
         "long": 70.0,
@@ -25799,7 +25799,7 @@
     }
   },
   "macro": {
-    "generated_at": "2026-12-26T17:01:55.595720+00:00",
+    "generated_at": "2026-12-26T17:16:30.694053+00:00",
     "under": {
       "fetched_at": "2026-12-26T14:46:24.770457+00:00",
       "at": {
@@ -26259,41 +26259,95 @@
       "fx": {
         "EUR": {
           "usd": -0.25,
-          "index": -0.85
+          "index": -0.82,
+          "m20": -0.75
         },
         "GBP": {
           "usd": 0.03,
-          "index": -0.53
+          "index": -0.51,
+          "m20": -0.87
         },
         "AUD": {
           "usd": 1.74,
-          "index": 1.42
+          "index": 1.45,
+          "m20": -0.58
         },
         "NZD": {
           "usd": 1.16,
-          "index": 0.76
+          "index": 0.78,
+          "m20": -0.27
         },
         "CAD": {
           "usd": 0.79,
-          "index": 0.35
+          "index": 0.37,
+          "m20": -0.25
         },
         "CHF": {
-          "usd": 0.66,
-          "index": 0.19
+          "usd": 0.5,
+          "index": 0.03,
+          "m20": -0.46
         },
         "JPY": {
           "usd": -0.19,
-          "index": -0.78
+          "index": -0.75,
+          "m20": -0.4
         },
         "USD": {
           "usd": null,
-          "index": -0.56
+          "index": -0.54,
+          "m20": 0.0
         }
       },
-      "at": "2026-12-26T16:31:48.215288+00:00",
+      "at": "2026-12-26T17:16:28.212958+00:00",
       "errors": {
         "CAD": "non misurabile adesso"
       }
+    },
+    "goods": {
+      "data": {
+        "wti": {
+          "name": "Petrolio WTI",
+          "date": "2026-12-24",
+          "last": 80.93,
+          "d5": -0.7,
+          "d20": -3.3,
+          "dir": 0
+        },
+        "brent": {
+          "name": "Petrolio Brent",
+          "date": "2026-12-24",
+          "last": 88.22,
+          "d5": -1.6,
+          "d20": -6.8,
+          "dir": -1
+        },
+        "gas": {
+          "name": "Gas europeo",
+          "date": "2026-12-24",
+          "last": 63.87,
+          "d5": -8.5,
+          "d20": -26.8,
+          "dir": -1
+        },
+        "copper": {
+          "name": "Rame",
+          "date": "2026-12-24",
+          "last": 5.51,
+          "d5": 1.9,
+          "d20": 3.4,
+          "dir": 0
+        },
+        "iron": {
+          "name": "Minerale di ferro",
+          "date": "2026-12-24",
+          "last": 88.81,
+          "d5": -0.9,
+          "d20": -2.0,
+          "dir": 0
+        }
+      },
+      "errors": {},
+      "at": "2026-12-26T17:16:30.509208+00:00"
     },
     "currencies": {
       "EUR": {
@@ -26301,7 +26355,7 @@
           "date": "2026-12-17",
           "move": "rialzo",
           "bp": 11.1,
-          "usual": 6.7,
+          "usual": 6.5,
           "read": 1,
           "vs": 0
         },
@@ -26322,18 +26376,6 @@
           "chg_1w_bp": 5.0,
           "chg_4w_bp": 1.4,
           "history": [
-            {
-              "date": "2026-09-11",
-              "value": 3.174
-            },
-            {
-              "date": "2026-09-12",
-              "value": 3.195
-            },
-            {
-              "date": "2026-09-13",
-              "value": 3.195
-            },
             {
               "date": "2026-09-14",
               "value": 3.276
@@ -26503,6 +26545,10 @@
               "value": 3.013
             },
             {
+              "date": "2026-11-02",
+              "value": 3.017
+            },
+            {
               "date": "2026-11-03",
               "value": 3.018
             },
@@ -26607,6 +26653,10 @@
               "value": 3.087
             },
             {
+              "date": "2026-12-01",
+              "value": 3.159
+            },
+            {
               "date": "2026-12-02",
               "value": 3.141
             },
@@ -26633,6 +26683,10 @@
             {
               "date": "2026-12-09",
               "value": 3.048
+            },
+            {
+              "date": "2026-12-10",
+              "value": 3.049
             },
             {
               "date": "2026-12-11",
@@ -26823,7 +26877,7 @@
                 0
               ],
               "index": [
-                -0.85,
+                -0.82,
                 -1
               ]
             },
@@ -26847,6 +26901,47 @@
           "keyData": "nessun dato importante nel resto della settimana",
           "riskEnv": "Risk-on",
           "priced": "2Y +35bp rispetto al tasso: prezzati rialzi"
+        },
+        "env": {
+          "risk": {
+            "role": null,
+            "expect": 0,
+            "agrees": null
+          },
+          "goods": [
+            {
+              "name": "Petrolio Brent",
+              "date": "2026-12-24",
+              "last": 88.22,
+              "d5": -1.6,
+              "d20": -6.8,
+              "dir": -1
+            },
+            {
+              "name": "Gas europeo",
+              "date": "2026-12-24",
+              "last": 63.87,
+              "d5": -8.5,
+              "d20": -26.8,
+              "dir": -1
+            }
+          ],
+          "cause": null,
+          "asia": [],
+          "situations": [
+            {
+              "n": 1,
+              "title": "Inflazione alta, ma da energia e con domanda debole",
+              "dir": -1,
+              "why": "inflazione 3.7% ma core 2.4%; PIL gonfiato dalle scorte"
+            },
+            {
+              "n": 4,
+              "title": "Disoccupazione in aumento per più partecipazione",
+              "dir": 0,
+              "why": "disoccupazione 6.5% → 6.6%, partecipazione 75.9% → 76.1%: segnale meno negativo"
+            }
+          ]
         }
       },
       "GBP": {
@@ -27382,7 +27477,7 @@
                 0
               ],
               "index": [
-                -0.53,
+                -0.51,
                 -1
               ]
             },
@@ -27406,6 +27501,24 @@
           "keyData": "nessun dato importante nel resto della settimana",
           "riskEnv": "Risk-on",
           "priced": "2Y +65bp rispetto al tasso: prezzati rialzi"
+        },
+        "env": {
+          "risk": {
+            "role": null,
+            "expect": 0,
+            "agrees": null
+          },
+          "goods": [],
+          "cause": null,
+          "asia": [],
+          "situations": [
+            {
+              "n": 6,
+              "title": "Tassi fermi, ma linguaggio hawkish",
+              "dir": 0,
+              "why": "reazione mista: decide il 2 anni, +1 bp"
+            }
+          ]
         }
       },
       "AUD": {
@@ -27932,7 +28045,7 @@
                 1
               ],
               "index": [
-                1.42,
+                1.45,
                 1
               ]
             },
@@ -27956,6 +28069,79 @@
           "keyData": "nessun dato importante nel resto della settimana",
           "riskEnv": "Risk-on",
           "priced": "2Y -26bp rispetto al tasso: prezzati tagli"
+        },
+        "env": {
+          "risk": {
+            "role": "ciclica",
+            "expect": 1,
+            "index": 1.45,
+            "agrees": true
+          },
+          "goods": [
+            {
+              "name": "Rame",
+              "date": "2026-12-24",
+              "last": 5.51,
+              "d5": 1.9,
+              "d20": 3.4,
+              "dir": 0
+            },
+            {
+              "name": "Minerale di ferro",
+              "date": "2026-12-24",
+              "last": 88.81,
+              "d5": -0.9,
+              "d20": -2.0,
+              "dir": 0
+            }
+          ],
+          "cause": null,
+          "asia": [
+            {
+              "t": "2026-12-15T02:00:00+00:00",
+              "cur": "CNY",
+              "name": "Retail Sales",
+              "a": "0.5%",
+              "f": "0.8%",
+              "p": "0.4%",
+              "k": ""
+            },
+            {
+              "t": "2026-12-15T02:00:00+00:00",
+              "cur": "CNY",
+              "name": "Industrial Production",
+              "a": "4.6%",
+              "f": "5.0%",
+              "p": "4.8%",
+              "k": ""
+            },
+            {
+              "t": "2026-12-08T02:30:00+00:00",
+              "cur": "CNY",
+              "name": "Exports",
+              "a": "30.2%",
+              "f": "30.5%",
+              "p": "35.2%",
+              "k": ""
+            },
+            {
+              "t": "2026-12-01T01:45:00+00:00",
+              "cur": "CNY",
+              "name": "RatingDog Manufacturing PMI",
+              "a": "51.6",
+              "f": "51.4",
+              "p": "52.0",
+              "k": ""
+            }
+          ],
+          "situations": [
+            {
+              "n": 3,
+              "title": "Occupati in aumento, ma sotto le attese e con revisioni negative",
+              "dir": -1,
+              "why": "17.9K contro 25.0K atteso; mese prima rivisto a -43.9K"
+            }
+          ]
         }
       },
       "NZD": {
@@ -28201,7 +28387,7 @@
                 1
               ],
               "index": [
-                0.76,
+                0.78,
                 1
               ]
             },
@@ -28225,6 +28411,64 @@
           "keyData": "nessun dato importante nel resto della settimana",
           "riskEnv": "Risk-on",
           "priced": "2Y +92bp rispetto al tasso: prezzati rialzi"
+        },
+        "env": {
+          "risk": {
+            "role": "ciclica",
+            "expect": 1,
+            "index": 0.78,
+            "agrees": true
+          },
+          "goods": [],
+          "cause": null,
+          "asia": [
+            {
+              "t": "2026-12-15T14:00:00+00:00",
+              "cur": "NZD",
+              "name": "GlobalDairyTrade Price Index",
+              "a": "-3.0%",
+              "f": "",
+              "p": "-3.6%",
+              "k": ""
+            },
+            {
+              "t": "2026-12-15T02:00:00+00:00",
+              "cur": "CNY",
+              "name": "Retail Sales",
+              "a": "0.5%",
+              "f": "0.8%",
+              "p": "0.4%",
+              "k": ""
+            },
+            {
+              "t": "2026-12-15T02:00:00+00:00",
+              "cur": "CNY",
+              "name": "Industrial Production",
+              "a": "4.6%",
+              "f": "5.0%",
+              "p": "4.8%",
+              "k": ""
+            },
+            {
+              "t": "2026-12-08T02:30:00+00:00",
+              "cur": "CNY",
+              "name": "Exports",
+              "a": "30.2%",
+              "f": "30.5%",
+              "p": "35.2%",
+              "k": ""
+            },
+            {
+              "t": "2026-12-01T01:45:00+00:00",
+              "cur": "CNY",
+              "name": "RatingDog Manufacturing PMI",
+              "a": "51.6",
+              "f": "51.4",
+              "p": "52.0",
+              "k": ""
+            }
+          ],
+          "situations": []
         }
       },
       "USD": {
@@ -28751,7 +28995,7 @@
                 null
               ],
               "index": [
-                -0.56,
+                -0.54,
                 -1
               ]
             },
@@ -28775,6 +29019,18 @@
           "keyData": "nessun dato importante nel resto della settimana",
           "riskEnv": "Risk-on",
           "priced": "2Y +73bp rispetto al tasso: prezzati rialzi"
+        },
+        "env": {
+          "risk": {
+            "role": "rifugio",
+            "expect": -1,
+            "index": -0.54,
+            "agrees": true
+          },
+          "goods": [],
+          "cause": null,
+          "asia": [],
+          "situations": []
         }
       },
       "CAD": {
@@ -29301,7 +29557,7 @@
                 1
               ],
               "index": [
-                0.35,
+                0.37,
                 1
               ]
             },
@@ -29325,6 +29581,39 @@
           "keyData": "nessun dato importante nel resto della settimana",
           "riskEnv": "Risk-on",
           "priced": "2Y +49bp rispetto al tasso: prezzati rialzi"
+        },
+        "env": {
+          "risk": {
+            "role": null,
+            "expect": 0,
+            "agrees": null
+          },
+          "goods": [
+            {
+              "name": "Petrolio WTI",
+              "date": "2026-12-24",
+              "last": 80.93,
+              "d5": -0.7,
+              "d20": -3.3,
+              "dir": 0
+            }
+          ],
+          "cause": null,
+          "asia": [],
+          "situations": [
+            {
+              "n": 5,
+              "title": "Rialzo già prezzato e messaggio dovish",
+              "dir": -1,
+              "why": "il 2 anni ha fatto -15 bp"
+            },
+            {
+              "n": 8,
+              "title": "Dati deboli, ma la valuta sale",
+              "dir": 0,
+              "why": "GDP; CAD +0.4% in 5 sedute. Il mercato si aspettava di peggio, o short affollati"
+            }
+          ]
         }
       },
       "CHF": {
@@ -29332,7 +29621,7 @@
           "date": "2026-12-10",
           "move": "pausa",
           "bp": -9.9,
-          "usual": 6.0,
+          "usual": 6.1,
           "read": -1,
           "vs": 0
         },
@@ -29513,6 +29802,10 @@
               "value": 0.203
             },
             {
+              "date": "2026-10-21",
+              "value": 0.209
+            },
+            {
               "date": "2026-10-22",
               "value": 0.198
             },
@@ -29582,10 +29875,6 @@
             },
             {
               "date": "2026-11-16",
-              "value": 0.289
-            },
-            {
-              "date": "2026-11-17",
               "value": 0.289
             },
             {
@@ -29683,10 +29972,6 @@
             {
               "date": "2026-12-21",
               "value": 0.238
-            },
-            {
-              "date": "2026-12-22",
-              "value": 0.229
             },
             {
               "date": "2026-12-23",
@@ -29814,11 +30099,11 @@
                 0
               ],
               "usd": [
-                0.66,
+                0.5,
                 1
               ],
               "index": [
-                0.19,
+                0.03,
                 0
               ]
             },
@@ -29842,6 +30127,25 @@
           "keyData": "nessun dato importante nel resto della settimana",
           "riskEnv": "Risk-on",
           "priced": "2Y +26bp rispetto al tasso: prezzati rialzi"
+        },
+        "env": {
+          "risk": {
+            "role": "rifugio",
+            "expect": -1,
+            "index": 0.03,
+            "agrees": null
+          },
+          "goods": [],
+          "cause": null,
+          "asia": [],
+          "situations": [
+            {
+              "n": 6,
+              "title": "Tassi fermi, ma linguaggio hawkish",
+              "dir": -1,
+              "why": "reazione mista: decide il 2 anni, -10 bp"
+            }
+          ]
         }
       },
       "JPY": {
@@ -29870,6 +30174,10 @@
           "chg_1w_bp": 3.6,
           "chg_4w_bp": 14.4,
           "history": [
+            {
+              "date": "2026-09-07",
+              "value": 1.847
+            },
             {
               "date": "2026-09-08",
               "value": 1.842
@@ -29901,10 +30209,6 @@
             {
               "date": "2026-09-16",
               "value": 1.851
-            },
-            {
-              "date": "2026-09-17",
-              "value": 1.867
             },
             {
               "date": "2026-09-18",
@@ -30357,7 +30661,7 @@
                 0
               ],
               "index": [
-                -0.78,
+                -0.75,
                 -1
               ]
             },
@@ -30381,6 +30685,18 @@
           "keyData": "nessun dato importante nel resto della settimana",
           "riskEnv": "Risk-on",
           "priced": "2Y +40bp rispetto al tasso: prezzati rialzi"
+        },
+        "env": {
+          "risk": {
+            "role": "rifugio a volte",
+            "expect": -1,
+            "index": -0.75,
+            "agrees": true
+          },
+          "goods": [],
+          "cause": null,
+          "asia": [],
+          "situations": []
         }
       }
     },
@@ -33343,8 +33659,109 @@
           "previous": 0.0
         }
       },
+      "asia": [
+        {
+          "t": "2026-11-16T02:00:00+00:00",
+          "cur": "CNY",
+          "name": "Industrial Production",
+          "a": "4.8%",
+          "f": "5.3%",
+          "p": "5.5%",
+          "k": ""
+        },
+        {
+          "t": "2026-11-16T02:00:00+00:00",
+          "cur": "CNY",
+          "name": "Retail Sales",
+          "a": "0.4%",
+          "f": "0.8%",
+          "p": "1.1%",
+          "k": ""
+        },
+        {
+          "t": "2026-11-17T14:30:00+00:00",
+          "cur": "NZD",
+          "name": "GlobalDairyTrade Price Index",
+          "a": "0.0%",
+          "f": "",
+          "p": "3.0%",
+          "k": ""
+        },
+        {
+          "t": "2026-11-30T01:30:00+00:00",
+          "cur": "CNY",
+          "name": "Manufacturing PMI",
+          "a": "49.4",
+          "f": "49.4",
+          "p": "49.3",
+          "k": ""
+        },
+        {
+          "t": "2026-11-30T01:30:00+00:00",
+          "cur": "CNY",
+          "name": "Non-Manufacturing PMI",
+          "a": "49.7",
+          "f": "49.6",
+          "p": "49.7",
+          "k": ""
+        },
+        {
+          "t": "2026-12-01T01:45:00+00:00",
+          "cur": "CNY",
+          "name": "RatingDog Manufacturing PMI",
+          "a": "51.6",
+          "f": "51.4",
+          "p": "52.0",
+          "k": ""
+        },
+        {
+          "t": "2026-12-01T12:00:00+00:00",
+          "cur": "NZD",
+          "name": "GlobalDairyTrade Price Index",
+          "a": "-3.6%",
+          "f": "",
+          "p": "0.0%",
+          "k": ""
+        },
+        {
+          "t": "2026-12-08T02:30:00+00:00",
+          "cur": "CNY",
+          "name": "Exports",
+          "a": "30.2%",
+          "f": "30.5%",
+          "p": "35.2%",
+          "k": ""
+        },
+        {
+          "t": "2026-12-15T02:00:00+00:00",
+          "cur": "CNY",
+          "name": "Industrial Production",
+          "a": "4.6%",
+          "f": "5.0%",
+          "p": "4.8%",
+          "k": ""
+        },
+        {
+          "t": "2026-12-15T02:00:00+00:00",
+          "cur": "CNY",
+          "name": "Retail Sales",
+          "a": "0.5%",
+          "f": "0.8%",
+          "p": "0.4%",
+          "k": ""
+        },
+        {
+          "t": "2026-12-15T14:00:00+00:00",
+          "cur": "NZD",
+          "name": "GlobalDairyTrade Price Index",
+          "a": "-3.0%",
+          "f": "",
+          "p": "-3.6%",
+          "k": ""
+        }
+      ],
       "ok_at": {
-        "myfxbook": "2026-12-26T17:01:31.552700+00:00"
+        "myfxbook": "2026-12-26T17:16:06.619581+00:00"
       },
       "last_error": "HTTPSConnectionPool(host='api.nasdaq.com', port=443): Read timed out. (read timeout=10)"
     },
@@ -34315,7 +34732,7 @@
     }
   },
   "prices": {
-    "generated_at": "2026-12-26T17:01:17.354806+00:00",
+    "generated_at": "2026-12-26T17:15:52.055987+00:00",
     "pairs": {
       "EURGBP": 0.8356,
       "EURAUD": 1.6395,
