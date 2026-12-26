@@ -601,6 +601,7 @@
   .rep-bar span{ position:absolute; top:-5px; width:6px; height:22px; border-radius:3px; background:var(--text); transform:translateX(-50%); }
   .rep-bar span.old{ opacity:.4; }
   .rep-src a{ color:#8fb7ef; text-decoration:none; border-bottom:1px solid rgba(143,183,239,0.3); }
+  #tab-bias textarea[data-th]{ min-height:150px; resize:vertical; }
   #tab-schede textarea.sc-auto{ min-height:62px; resize:vertical; }
   .sc-src{ margin-left:8px; font-size:10px; font-weight:600; padding:1px 7px; border-radius:999px; background:rgba(var(--tint),0.07); color:var(--faint); cursor:help; }
   .sc-src.mine{ background:rgba(143,183,239,0.18); color:#8fb7ef; }
@@ -854,7 +855,8 @@
 
       <div id="bias-risk"></div>
 
-      <h3 class="sec">Scrivi la tesi</h3>
+      <h3 class="sec">La tesi</h3>
+      <div class="sub">Si scrive e si aggiorna da sola. Se scrivi qualcosa di tuo e salvi, vale il tuo testo finché non lo svuoti.</div>
       <div class="grid2">
         <div class="fld"><label>Scenario centrale (con il dato che lo sostiene)</label><textarea data-th="central"></textarea></div>
         <div class="fld"><label>Scenario alternativo — quale evento cambierebbe idea?</label><textarea data-th="alt"></textarea></div>
@@ -2335,6 +2337,87 @@ const MANUAL_CONF = [
   {k:'price', nm:'Struttura di prezzo', ds:'Il grafico mostra un comportamento coerente o il prezzo rifiuta la direzione?'},
 ];
 
+// ---------------------------------------------------------------------------
+// Tesi automatica (bootcamp giorno 13): scenario centrale, alternativo, invalidazione, e i punti a favore
+// contro quelli a sfavore. "Se i punti a sfavore non battono i punti a favore, allora la posso operare."
+// Solo lettura: le operazioni 3/3 seguono sempre macro + 2Y + COT + retail.
+// ---------------------------------------------------------------------------
+const FX_MIN = 0.3;   // % sotto cui un cambio è fermo (soglia nostra)
+const sgn = (v, k)=> v == null || Math.abs(v) < k ? 0 : v > 0 ? 1 : -1;
+const itPc = v=>`${v>0?'+':''}${v.toFixed(1).replace('.', ',')}%`;
+function fxOf(c){ const f = COT_DATA?.macro?.pricing?.fx?.[c]; return f ? {wk: c === 'USD' ? 0 : f.usd, m20: f.m20} : null; }
+// contro quante delle altre 7 la valuta sale e scende nell'ultima settimana
+function crossCount(c){
+  const me = fxOf(c); if(!me || me.wk == null) return null;
+  const o = MAJORS.filter(x=>x!==c).map(x=>fxOf(x)?.wk); if(o.some(x=>x == null)) return null;
+  return {up: o.filter(x=>me.wk - x >= FX_MIN).length, down: o.filter(x=>x - me.wk >= FX_MIN).length};
+}
+// ogni lettura: {d: +1 favorisce A, -1 favorisce B, 0 neutra, ds: testo}
+function autoManual(A, B){
+  const a = crossCount(A), b = crossCount(B), out = {};
+  if(a && b){
+    const s = x=>x.up >= 4 ? 1 : x.down >= 4 ? -1 : 0, d = Math.sign(s(a) - s(b));
+    out.cross = {d, ds: `Nell'ultima settimana ${A} sale contro ${a.up} valute su 7 e scende contro ${a.down}; ${B} sale contro ${b.up} e scende contro ${b.down}.`};
+  } else out.cross = {d:0, ds:'Cambi non disponibili.'};
+  const ctx = c=>{
+    const e = autoMacro(c)?.env, t = []; let v = e?.risk?.expect || 0;
+    if(v) t.push(`${COT_DATA.macro.risk.state} ${v>0?'aiuta':'pesa su'} ${c}`);
+    (e?.goods || []).forEach(g=>{ const k = c === 'EUR' ? -g.dir : g.dir; if(k){ v += k; t.push(`${g.name} ${itPc(g.d20)} ${k>0?'aiuta':'pesa su'} ${c}`); } });
+    return {v: Math.sign(v), t};
+  };
+  const ca = ctx(A), cb = ctx(B), t = [...ca.t, ...cb.t];
+  out.commodity = {d: Math.sign(ca.v - cb.v), ds: t.length ? t.join(' · ') + '.' : 'Nessuna spinta da rischio o materie prime.'};
+  const fa = fxOf(A), fb = fxOf(B);
+  if(fa?.m20 != null && fb?.m20 != null){
+    const v = fa.m20 - fb.m20, d = sgn(v, FX_MIN);
+    out.price = {d, ds: d ? `Prezzo ${itPc(Math.abs(v)).slice(1)} ${d>0?'sopra':'sotto'} la media di 20 sedute.` : 'Prezzo vicino alla media di 20 sedute.'};
+  } else out.price = {d:0, ds:'Prezzi non disponibili.'};
+  return out;
+}
+function thesisPoints(r, manual){
+  const {A, B} = r, p = [], add = (d, t)=>{ if(d) p.push({d, t}); };
+  const part = (k, nm)=>{ const a = scorePart(A,k)?.v, b = scorePart(B,k)?.v; if(a != null && b != null) add(Math.sign(a-b), `${nm}: ${A} ${fmtSigned(a)}, ${B} ${fmtSigned(b)}`); };
+  part('tone', 'Banca centrale'); part('surprise', 'Dati contro attese');
+  const pa = autoMacro(A)?.pricing?.bp, pb = autoMacro(B)?.pricing?.bp;
+  if(pa != null && pb != null) add(sgn(pa-pb, 5), `Prossima riunione: ${A} ${fmtSigned(Math.round(pa))} bp, ${B} ${fmtSigned(Math.round(pb))} bp`);
+  add(r.yDir, `Rendimenti a 2 anni: differenziale ${r.diffChg == null ? '' : fmtSigned(r.diffChg*100)} bp`);
+  add(r.cotDir, `COT ${r.cot == null ? '' : Math.round(r.cot)}/100`);
+  add(r.retailDir, `Retail ${r.retailLong == null ? '' : Math.round(r.retailLong)}% long`);
+  manual.forEach(m=>add(m.v, `${m.nm}: ${m.mine ? 'impostata da te' : m.auto.ds.replace(/\.$/, '')}`));
+  [[A,1],[B,-1]].forEach(([c, k])=>(autoMacro(c)?.env?.situations || []).forEach(s=>add(s.dir*k, `${c}: ${s.title.toLowerCase()}`)));
+  return {pro: p.filter(x=>x.d === r.dir), con: p.filter(x=>x.d === -r.dir)};
+}
+function autoThesis(r, pts){
+  if(!r.dir) return {};
+  const {A, B} = r, S = r.dir>0 ? A : B, W = r.dir>0 ? B : A, ss = r.dir>0 ? r.sa : r.sb, sw = r.dir>0 ? r.sb : r.sa;
+  const today = new Date().toISOString().slice(0,10);
+  const meet = c=>(cardOf(c).nextMeeting || '') >= today ? cardOf(c).nextMeeting : '';
+  const evs = calendarFor([A,B]).filter(e=>e.forecast && new Date(e.date) > new Date()).slice(0,3);
+  const role = c=>autoMacro(c)?.env?.risk?.role || '', st = COT_DATA?.macro?.risk?.state;
+  const alt = [];
+  evs.forEach(e=>{ const inv = /unemployment|claims/i.test(e.title), weak = e.country === S; alt.push(`${e.country} ${e.title} (${fmtEvDate(e.date)}) ${weak !== inv ? 'sotto' : 'sopra'} ${e.forecast}`); });
+  if(meet(S)) alt.push(`${CUR_INFO[S].bank} meno aggressiva il ${fmtDateOnly(meet(S))}`);
+  if(meet(W)) alt.push(`${CUR_INFO[W].bank} più aggressiva il ${fmtDateOnly(meet(W))}`);
+  if(role(S) === 'ciclica' && role(W) !== 'ciclica') alt.push(st === 'Risk-off' ? `il risk-off continua (pesa su ${S})` : `si passa in risk-off (pesa su ${S})`);
+  if(role(W) === 'ciclica' && role(S) !== 'ciclica') alt.push(st === 'Risk-on' ? `il risk-on continua (aiuta ${W})` : `si passa in risk-on (aiuta ${W})`);
+  if(role(W).startsWith('rifugio') && !role(S).startsWith('rifugio') && st !== 'Risk-off') alt.push(`si passa in risk-off (aiuta ${W})`);
+  if(['AUD','NZD'].includes(W)) alt.push(`dati cinesi in ripresa (aiutano ${W})`);
+  if(['AUD','NZD'].includes(S)) alt.push(`dati cinesi in peggioramento (pesano su ${S})`);
+  const gap = Math.abs(r.macro), dy = r.diffChg == null ? null : r.diffChg*100*r.dir;
+  const inval = [`il vantaggio macro si azzera: oggi ${S} ${fmtSigned(ss)} contro ${W} ${fmtSigned(sw)}, ${gap === 1 ? 'basta 1 punto' : `servono ${gap} punti`}`];
+  if(dy != null) inval.push(dy > 2 ? `il 2 anni gira a favore di ${W}: oggi il differenziale è ${fmtSigned(Math.round(dy))} bp per ${S}` : `il 2 anni resta contro: oggi ${fmtSigned(Math.round(dy))} bp per ${S}`);
+  inval.push(`una decisione ${CUR_INFO[S].bank} letta come dovish dal 2 anni`);
+  const why = pts.pro.slice(0,3).map(x=>x.t).join('; '), edge = pts.pro.length - pts.con.length;
+  return {
+    central: `Mi aspetto ${S} più forte di ${W} perché il percorso atteso dei tassi di ${S} è migliore di quello di ${W}. ${why}.`,
+    alt: alt.length ? `Cambierei idea se: ${alt.slice(0,6).join('; ')}.` : '',
+    invalid: `La tesi è sbagliata se: ${inval.join('; ')}.`,
+    risk: `${S}: ${CUR_INFO[S].risk}\n${W}: ${CUR_INFO[W].risk}`,
+    horizon: '1-4 settimane (pricing, dati, sentiment)',
+    confidence: edge >= 4 ? 'Alta' : edge >= 1 ? 'Media' : 'Bassa',
+  };
+}
+
 const BIAS_CHECKS = [
   'Ho confrontato due economie (non una sola)?',
   'Ho scelto il cross in cui le due storie si sommano?',
@@ -2355,7 +2438,8 @@ function renderThesis(){
   const {A, B} = r;
 
   // conferme manuali (+1 = conferma la base forte, -1 = conferma quote forte)
-  const manual = MANUAL_CONF.map(m=>({...m, v: +(th['conf_'+m.k]||0)}));
+  const am = autoManual(A, B);
+  const manual = MANUAL_CONF.map(m=>{ const mine = +(th['conf_'+m.k]||0); return {...m, auto: am[m.k], mine, v: mine || am[m.k].d}; });
   const autoConf = [
     {nm:'Rendimenti relativi (2Y)', d:r.yDir, ds: r.diffChg==null ? `Storico 2Y non ancora disponibile per ${A} o ${B} (si accumula ad ogni aggiornamento).` : `2Y ${A} ${autoMacro(A).y2.value.toFixed(2)}% vs ${B} ${autoMacro(B).y2.value.toFixed(2)}% — differenziale ${fmtSigned(r.diffChg*100,0)} bp (${y2Window(A)}).`},
     {nm:'COT (speculatori)', d:r.cotDir, ds: r.cot==null ? 'Nessun dato COT: premi "↻ COT".' : `COT Index ${r.cot.toFixed(1)}/100 — ${r.cot>55?'speculatori dalla parte di '+A:r.cot<45?'speculatori dalla parte di '+B:'neutro'}.`},
@@ -2364,6 +2448,9 @@ function renderThesis(){
   const all = [...autoConf.map(c=>c.d), ...manual.map(m=>m.v)];
   const confirms = r.dir ? all.filter(x=>x===r.dir).length : 0;
   const against = r.dir ? all.filter(x=>x===-r.dir).length : 0;
+
+  const pts = r.dir ? thesisPoints(r, manual) : {pro:[], con:[]}, beaten = pts.con.length > pts.pro.length;
+  const auto = autoThesis(r, pts);
 
   // verdetto
   let vcls = 'neutral', big, small;
@@ -2377,9 +2464,11 @@ function renderThesis(){
     vcls = r.dir>0 ? 'bull' : 'bear';
     const strong = r.dir>0 ? A : B, weak = r.dir>0 ? B : A;
     big = `${r.dir>0?'▲ RIALZISTA':'▼ RIBASSISTA'} ${A}/${B} — ${strong} più forte di ${weak}`;
-    const op = confirms>=2 && against<=1;
+    const op = confirms>=2 && !beaten;
     small = `Macro ${A} ${fmtSigned(r.sa)} vs ${B} ${fmtSigned(r.sb)} = ${fmtSigned(r.macro)}. Conferme: <b>${confirms}</b> a favore, ${against} contro. ` +
-      (op ? '<b>Bias operativo</b>: le conferme ci sono, ora serve l\'invalidazione scritta.' : '<b>Solo bias, non ancora operativo</b>: servono almeno 2 conferme indipendenti.');
+      (op ? '<b>Bias operativo</b>: le conferme ci sono e i punti contro non battono quelli a favore.' : beaten ? '<b>Da non operare</b>: i punti contro battono quelli a favore.' : '<b>Solo bias, non ancora operativo</b>: servono almeno 2 conferme indipendenti.');
+    const li = (x, k)=>x.map(p=>`<div><span class="st ${k}" style="display:inline-block;vertical-align:-1px"></span> ${escTxt(p.t)}</div>`).join('') || '<span class="dim">nessuno</span>';
+    small += `<div class="grid2" style="margin-top:12px;font-size:12.5px"><div><span class="stat-label">A favore · ${pts.pro.length}</span>${li(pts.pro,'ok')}</div><div><span class="stat-label">Contro · ${pts.con.length}</span>${li(pts.con,'no')}</div></div>`;
   }
   // perché: le ragioni automatiche delle due valute
   const why = [A,B].map(c=>{
@@ -2421,9 +2510,9 @@ function renderThesis(){
   }
   document.getElementById('bias-confirmations').innerHTML = summary +
     autoConf.map((c,i)=>`<div class="conf">${ic(c.d)}<div class="nm">${c.nm}<small>auto · ${word(c.d)}</small></div><div class="ds">${c.ds}</div><div class="when">${whenAuto(AUTO_CONF_KEYS[i])}</div></div>`).join('') +
-    manual.map(m=>`<div class="conf">${ic(m.v)}<div class="nm">${m.nm}<small>manuale · ${word(m.v)}</small></div><div class="ds">${m.ds}<br>
-      <select data-conf="${m.k}"><option value="0"${m.v===0?' selected':''}>non verificato / neutro</option><option value="1"${m.v===1?' selected':''}>favorisce ${A}</option><option value="-1"${m.v===-1?' selected':''}>favorisce ${B}</option></select></div>
-      <div class="when">${th['conf_'+m.k+'_at'] ? `Impostata ${fmtStamp(th['conf_'+m.k+'_at'], true)}<div class="age${ageDays(th['conf_'+m.k+'_at'])>=2?' old':''}">${fmtAge(th['conf_'+m.k+'_at'])}</div>` : '<span class="dim">mai verificata</span>'}</div></div>`).join('');
+    manual.map(m=>`<div class="conf">${ic(m.v)}<div class="nm">${m.nm}<small>${m.mine?'tua':'auto'} · ${word(m.v)}</small></div><div class="ds">${m.auto.ds}<br>
+      <select data-conf="${m.k}"><option value="0"${!m.mine?' selected':''}>automatica</option><option value="1"${m.mine===1?' selected':''}>favorisce ${A}</option><option value="-1"${m.mine===-1?' selected':''}>favorisce ${B}</option></select></div>
+      <div class="when">${th['conf_'+m.k+'_at'] ? `Impostata ${fmtStamp(th['conf_'+m.k+'_at'], true)}<div class="age${ageDays(th['conf_'+m.k+'_at'])>=2?' old':''}">${fmtAge(th['conf_'+m.k+'_at'])}</div>` : '<span class="dim">si aggiorna da sola</span>'}</div></div>`).join('');
   document.querySelectorAll('#bias-confirmations select[data-conf]').forEach(s=>s.addEventListener('change', ()=>{
     th['conf_'+s.dataset.conf] = +s.value;
     th['conf_'+s.dataset.conf+'_at'] = new Date().toISOString();
@@ -2433,9 +2522,10 @@ function renderThesis(){
   const ia = CUR_INFO[A], ib = CUR_INFO[B];
   document.getElementById('bias-risk').innerHTML = `<div class="risk-box"><span class="stat-label" style="color:var(--sell)">Rischi nascosti</span>${FLAGS[A]} ${ia.risk}<br>${FLAGS[B]} ${ib.risk}</div>`;
 
-  document.querySelectorAll('#tab-bias [data-th]').forEach(el=>{ el.value = th[el.dataset.th] || ''; });
-  const chk = th.checks || {};
-  document.getElementById('bias-checklist').innerHTML = BIAS_CHECKS.map((t,i)=>`<label><input type="checkbox" data-bc="${i}"${chk[i]?' checked':''}> ${t}</label>`).join('');
+  document.querySelectorAll('#tab-bias [data-th]').forEach(el=>{ el.value = th[el.dataset.th] || auto[el.dataset.th] || ''; el.dataset.auto = auto[el.dataset.th] || ''; el.title = el.value; });
+  const chk = th.checks || {}, has = k=>!!(th[k] || auto[k]);
+  const okc = [r.macro != null, !!r.dir && Math.max(r.sa, r.sb) > 0 && Math.min(r.sa, r.sb) < 0, has('central') && has('alt') && has('risk'), has('invalid'), has('horizon'), confirms >= 2, has('confidence')];
+  document.getElementById('bias-checklist').innerHTML = BIAS_CHECKS.map((t,i)=>`<label><input type="checkbox" data-bc="${i}"${okc[i]?' data-auto="1"':''}${chk[i] || okc[i]?' checked':''}> ${t}</label>`).join('');
 }
 
 // Schede: ogni campo si compila da solo (macro.currencies[c].card); quello che scrivi tu ha la precedenza
@@ -2920,9 +3010,9 @@ function initMethodUi(){
 
   document.getElementById('bias-save').addEventListener('click', async ()=>{
     const th = thesisOf(pairSel.value);
-    document.querySelectorAll('#tab-bias [data-th]').forEach(el=>{ if(el.dataset.th!=='updated') th[el.dataset.th] = el.value; });
+    document.querySelectorAll('#tab-bias [data-th]').forEach(el=>{ if(el.dataset.th!=='updated') th[el.dataset.th] = el.value === el.dataset.auto ? '' : el.value; });
     th.checks = {};
-    document.querySelectorAll('#bias-checklist input[data-bc]').forEach(cb=>{ th.checks[cb.dataset.bc] = cb.checked; });
+    document.querySelectorAll('#bias-checklist input[data-bc]').forEach(cb=>{ th.checks[cb.dataset.bc] = cb.checked && !cb.dataset.auto; });
     th.updated = new Date().toLocaleString('it-IT');
     await saveMacro(document.getElementById('bias-save-note'));
     renderThesis();

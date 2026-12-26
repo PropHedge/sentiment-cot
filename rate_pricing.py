@@ -200,16 +200,18 @@ FX = {"EUR": ("EURUSD=X", 1), "GBP": ("GBPUSD=X", 1), "AUD": ("AUDUSD=X", 1), "N
 
 
 def fx_week():
-    """{valuta: {usd: variazione % in 5 sedute contro dollaro, index: media contro le altre sette}}"""
+    """{valuta: {usd: variazione % in 5 sedute contro dollaro, index: media contro le altre sette,
+    m20: distanza % dalla media di 20 sedute contro dollaro}}"""
     def one(c):
         s, sign = FX[c]
         v = [x for d, x in sorted(_yahoo(s).items()) if date.fromisoformat(d).weekday() < 5]
-        return c, ((v[-1] / v[-6]) ** sign - 1) * 100
+        return c, ((v[-1] / v[-6]) ** sign - 1) * 100, ((v[-1] * 20 / sum(v[-20:])) ** sign - 1) * 100
     with ThreadPoolExecutor(4) as p:
-        ch = dict(p.map(one, FX))
-    ch["USD"] = 0.0
+        rows = list(p.map(one, FX))
+    ch, m20 = {c: x for c, x, _ in rows}, {c: m for c, _, m in rows}
+    ch["USD"] = m20["USD"] = 0.0
     tot = sum(ch.values())
-    return {c: {"usd": None if c == "USD" else round(x, 2), "index": round((8 * x - tot) / 7, 2)} for c, x in ch.items()}
+    return {c: {"usd": None if c == "USD" else round(x, 2), "index": round((8 * x - tot) / 7, 2), "m20": round(m20[c], 2)} for c, x in ch.items()}
 
 
 # ---------------------------------------------------------------- blocco
@@ -217,7 +219,7 @@ def update(previous, meetings, moves=None):
     """meetings = {valuta: [date ISO]}; moves = {valuta: (data decisione, tasso prima, tasso dopo)}. Una volta l'ora."""
     prev = previous or {}
     now = datetime.now(timezone.utc)
-    if prev.get("at") and (now - datetime.fromisoformat(prev["at"])).total_seconds() < REFRESH_MIN * 60:
+    if prev.get("at") and "m20" in ((prev.get("fx") or {}).get("USD") or {}) and (now - datetime.fromisoformat(prev["at"])).total_seconds() < REFRESH_MIN * 60:
         return prev
     today = now.date()
     data, errors = {c: dict(v) for c, v in (prev.get("data") or {}).items()}, {}
