@@ -27,7 +27,8 @@ URL = "https://api.nasdaq.com/api/calendar/economicevents"
 HEADERS = {"User-Agent": "Mozilla/5.0"}
 EST = timezone(timedelta(hours=-5))
 COUNTRY = {"United States": "USD", "Euro Zone": "EUR", "Germany": "EUR", "France": "EUR", "United Kingdom": "GBP",
-           "Japan": "JPY", "Canada": "CAD", "Australia": "AUD", "New Zealand": "NZD", "Switzerland": "CHF"}
+           "Japan": "JPY", "Canada": "CAD", "Australia": "AUD", "New Zealand": "NZD", "Switzerland": "CHF",
+           "China": "CNY"}        # la Cina serve solo per AUD e NZD (bootcamp giorno 12)
 WINDOW_DAYS = 45
 MIN_RELEASES = 3          # meno di 3 pubblicazioni: indice non calcolato
 THRESHOLD = 0.2
@@ -49,6 +50,19 @@ FAMILIES = [
     # peso 0: non entrano nell'indice, dicono se l'ISM sale per gli ordini o per i prezzi (bootcamp giorno 7)
     ("pmi_det", r"^ism (non-)?manufacturing (new orders( index)?|prices|employment)$", 0, 1),
 ]
+
+
+ASIA = re.compile(r"^(Chinese |Caixin |NBS |RatingDog )?(GDP|Industrial Production|Retail Sales|(Non-)?Manufacturing PMI|Exports)$|^Global ?Dairy ?Trade Price Index$", re.I)
+ASIA_SEED = os.path.join(os.path.dirname(os.path.abspath(__file__)), "web", "asia_seed.json")
+
+
+def asia_rows(rows, old, first):
+    """Ultime uscite cinesi e aste del latte, senza doppioni."""
+    out = {(x["t"], x["name"], x["a"]): x for x in old}
+    for r in rows:
+        if num(r["a"]) is not None and ASIA.search(r["name"]) and (r["name"] != "Exports" or "%" in r["a"]) and (r["cur"] == "CNY" or "airy" in r["name"]):
+            out[(r["t"], r["name"], r["a"])] = {k: r.get(k, "") for k in ("t", "cur", "name", "a", "f", "p", "k")}
+    return sorted((x for x in out.values() if x["t"][:10] >= first.isoformat()), key=lambda x: x["t"])
 
 
 def num(s):
@@ -336,6 +350,15 @@ def update(calendar, previous_macro):
     except Exception as e:  # noqa: BLE001
         live, last_err = [], e
     rows = live + rows
+    old_asia = st.get("asia")
+    if old_asia is None:
+        try:
+            with open(ASIA_SEED, encoding="utf-8") as f:
+                old_asia = json.load(f)
+        except (OSError, ValueError):
+            old_asia = []
+    asia = asia_rows(rows, old_asia, first)
+    rows = [r for r in rows if r["cur"] != "CNY"]
     if pages:
         ok_at["nasdaq"] = now.isoformat()
 
@@ -366,7 +389,7 @@ def update(calendar, previous_macro):
                 dec[r["cur"]] = {"t": r["t"], "rate": num(r["a"]), "consensus": num(r["f"]), "previous": num(r["p"])}
     done |= {d.isoformat() for d in pages if d < today - timedelta(days=1)}
     keep = {k: v for k, v in tries.items() if k >= first.isoformat() and k not in done}
-    out = {"v": VERSION, "dv": DETAIL_V, "releases": rel, "days": sorted(done), "tries": keep, "decisions": dec, "ok_at": ok_at,
+    out = {"v": VERSION, "dv": DETAIL_V, "releases": rel, "days": sorted(done), "tries": keep, "decisions": dec, "asia": asia, "ok_at": ok_at,
            "last_error": str(last_err)[:200] if last_err else None}
     if n and not pages and not live:
         out["error"] = f"effettivi: nessuna fonte risponde ({last_err})"

@@ -37,6 +37,7 @@ import costs
 import calendar_actuals
 import growth
 import labour_inflation
+import market_env
 import rate_pricing
 
 HEADERS = {"User-Agent": "Mozilla/5.0"}
@@ -422,6 +423,11 @@ def build_macro_block(previous_macro=None):
                                       {c: (auto_cards.local_date(d["t"], c), d["previous"], d["rate"]) for c, d in decisions.items() if d.get("previous") is not None})
     except Exception as e:  # noqa: BLE001
         errors["pricing"] = str(e)
+    goods = previous_macro.get("goods") or {}
+    try:
+        goods = market_env.goods(goods)
+    except Exception as e:  # noqa: BLE001
+        errors["goods"] = str(e)
     for c in CURRENCIES:
         currencies[c]["pricing"] = dict((pricing.get("data") or {}).get(c) or {}, check=rate_pricing.cross_check(c, pricing, currencies[c]["y2"]))
         try:
@@ -429,11 +435,17 @@ def build_macro_block(previous_macro=None):
         except Exception as e:  # noqa: BLE001
             errors["scheda " + c] = str(e)
             currencies[c]["card"] = (prev_cur.get(c) or {}).get("card") or {}
+        try:
+            currencies[c]["env"] = market_env.view(c, currencies[c], banks.get(c), releases, auto_cards.TARGET[c][1], risk,
+                                                   (pricing.get("fx") or {}).get(c), goods, actuals.get("asia"))
+        except Exception as e:  # noqa: BLE001
+            errors["contesto " + c] = str(e)
     return {
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "under": under,
         "growth": grow,
         "pricing": pricing,
+        "goods": goods,
         "currencies": currencies,
         "calendar": calendar,
         "actuals": actuals,

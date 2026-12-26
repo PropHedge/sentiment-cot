@@ -2554,6 +2554,26 @@ function pricingBox(c){
     ${row('Tasso atteso', s.rate, bp)}${row('Rendimento a 2 anni', s.y2, bp)}${row('Cambio con il dollaro', s.usd, pc)}${row(`Indice ${c} contro le altre 7`, s.index, pc)}
     <div style="margin-top:4px"><b class="${v[0]}">${v[1]}</b>${k.verdict === 'indaga' ? '<br><span class="dim">Guarda: posizionamento (COT), risk-on o risk-off, notizia già prezzata, fattori propri della valuta.</span>' : ''}</div></div></div>`;
 }
+function envBox(c){
+  const e = autoMacro(c)?.env, k = COT_DATA?.macro?.risk;
+  if(!e) return '';
+  const pc = v=>`${v>0?'+':''}${v.toLocaleString('it-IT')}%`, r = e.risk || {}, st = k?.state;
+  const role = {ciclica:'valuta ciclica: di solito sale in risk-on', rifugio:'valuta rifugio: di solito sale in risk-off', 'rifugio a volte':'spesso rifugio in risk-off, ma dipende dalla crisi'}[r.role] || 'né rifugio né ciclica pura: dipende dalla causa';
+  const fit = !r.expect ? '' : ` Il contesto ${r.expect>0?'<b class="pos">la aiuta</b>':'<b class="neg">le pesa</b>'}${r.agrees == null ? '' : r.agrees ? ', e la valuta si muove così' : `, ma la valuta va al contrario (${pc(r.index)} in 5 sedute)`}.`;
+  const idx = (COT_DATA?.cot?.by_currency?.[c] || []).slice(-1)[0]?.index;
+  const sit = (e.situations || []).map(s=>{
+    const crowd = idx == null ? '' : s.n === 7 ? ` <span class="dim">COT ${Math.round(idx)}/100${idx>=80?': long affollati':': long non affollati'}</span>` : s.n === 8 ? ` <span class="dim">COT ${Math.round(idx)}/100${idx<=20?': short affollati':': short non affollati'}</span>` : '';
+    return `<div style="margin-top:4px"><b class="${cls(s.dir)}">${escTxt(s.title)}</b>${s.dir ? ` → ${s.dir>0?'valuta forte':'possibile debolezza'}` : ''}<br><span class="dim">${escTxt(s.why)}.</span>${crowd}</div>`; }).join('');
+  const cause = {domanda:'Si muove con rame e borsa: sembra una questione di domanda.', offerta:'Va contro rame e borsa: sembra una questione di offerta.', incerta:'Causa non chiara: domanda o offerta?'}[e.cause] || '';
+  const goods = (e.goods || []).map(g=>`<div>${escTxt(g.name)}: <b class="${c==='EUR'?cls(-g.dir):cls(g.dir)}">${pc(g.d20)}</b> <span class="dim">in 20 sedute · ${pc(g.d5)} in 5</span></div>`).join('');
+  const up = (e.goods || []).some(g=>g.dir>0), dn = (e.goods || []).some(g=>g.dir<0);
+  const note = c === 'EUR' ? (up && !dn ? 'Energia importata più cara: alza l’inflazione ma toglie reddito. Inflazione alta non vuol dire euro forte.' : dn && !up ? 'Energia importata meno cara: meno inflazione e più reddito da spendere.' : '') : cause;
+  const asia = (e.asia || []).map(a=>`<div><span class="dim">${fmtDateOnly(a.t.slice(0,10))}</span> ${a.cur==='CNY'?'Cina, '+escTxt(a.name.replace(/^Chinese /,'')):'Asta del latte'}${a.k?' '+escTxt(a.k):''}: <b>${escTxt(a.a)}</b> <span class="dim">${a.f?'atteso '+escTxt(a.f)+' · ':''}prec ${escTxt(a.p||'—')}</span></div>`).join('');
+  return `<div class="info-box"><span class="stat-label">Contesto · rischio e materie prime</span>
+    <div><b>${escTxt(st||'—')}</b>${k?.vix ? ` <span class="dim">VIX ${k.vix.toLocaleString('it-IT')} · S&amp;P 500 ${pc(k.spx5)} in 5 sedute</span>` : ''}</div><div class="dim">${c}: ${role}.${fit}</div>
+    ${goods||asia ? `<div style="margin-top:8px"><span class="stat-label">${{CAD:'Petrolio', AUD:'Metalli e Cina', NZD:'Latte e Cina', EUR:'Energia importata'}[c]||'Materie prime'}</span>${goods}${note?`<div class="dim">${note}</div>`:''}${asia}</div>` : ''}
+    <div style="margin-top:8px"><span class="stat-label">Situazioni che ingannano · ${(e.situations||[]).length} su 8 adesso</span>${sit || '<span class="dim">Nessuna delle 8 situazioni riconosciuta adesso.</span>'}</div></div>`;
+}
 function toneWord(v){ return v > 0.2 ? 'hawkish' : v < -0.2 ? 'dovish' : 'neutro'; }
 function reportBox(c){
   const r = COT_DATA?.macro?.reports?.banks?.[c];
@@ -2612,7 +2632,7 @@ function renderSchedaAuto(c){
     <div class="info-box"><span class="stat-label">Punteggio macro</span><span class="stat-big ${cls(curScore(c)||0)}">${curScore(c)!=null?fmtSigned(curScore(c)):'—'}</span>ciclo/tono ${part('tone')} · dati ${part('surprise')} · repricing ${part('repricing')}<br>
       <span class="dim">${a.reasons.join(' · ')}</span><br>
       <span class="dim" style="font-size:12px;">I punteggi automatici sono un'approssimazione con dati gratuiti: il tono è letto dall'ultima mossa della banca e da cosa prezza il 2Y rispetto al tasso, i "dati" dalle sorprese degli ultimi 45 giorni (effettivo meno consenso, più le revisioni). Se dal report vedi altro, imposta il valore a mano qui sotto.</span></div>
-    ${pricingBox(c)}${surpriseBox(c)}
+    ${pricingBox(c)}${envBox(c)}${surpriseBox(c)}
     ${reportBox(c)}
     <h3 class="sec">Calendario ${c} questa settimana</h3>
     ${calendarTable(calendarFor([c]))}`;
