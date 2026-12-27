@@ -1,7 +1,7 @@
 {
   "generated_at": "2026-09-12T11:48:09.149441+00:00",
   "cot": {
-    "generated_at": "2026-12-27T14:31:26.502131+00:00",
+    "generated_at": "2026-12-27T14:46:05.688899+00:00",
     "by_currency": {
       "EUR": [
         {
@@ -25672,7 +25672,7 @@
     }
   },
   "sentiment": {
-    "generated_at": "2026-12-27T14:31:17.853453+00:00",
+    "generated_at": "2026-12-27T14:45:57.117380+00:00",
     "pairs": {
       "AUDJPY": {
         "long": 70.0,
@@ -25799,14 +25799,14 @@
     }
   },
   "macro": {
-    "generated_at": "2026-12-27T14:31:50.961658+00:00",
+    "generated_at": "2026-12-27T14:46:32.453475+00:00",
     "under": {
-      "fetched_at": "2026-12-27T11:02:00.064442+00:00",
+      "fetched_at": "2026-12-27T14:46:29.637844+00:00",
       "at": {
-        "USD": "2026-12-26T14:46:24.770457+00:00",
+        "USD": "2026-12-27T14:46:29.637844+00:00",
         "EUR": "2026-12-27T11:02:00.064442+00:00",
         "GBP": "2026-12-27T07:48:37.220920+00:00",
-        "CAD": "2026-12-26T14:46:24.770457+00:00",
+        "CAD": "2026-12-27T14:46:29.637844+00:00",
         "AUD": "2026-12-27T02:16:22.107336+00:00",
         "CHF": "2026-12-27T08:31:43.412178+00:00"
       },
@@ -25950,8 +25950,7 @@
         }
       },
       "errors": {
-        "AUD": "503 Server Error: Service Temporarily Unavailable for url: https://data.api.abs.gov.au/rest/data/ABS,LF,1.0.0/M12.3.1599.20.AUS.M?lastNObservations=3&format=csvfile",
-        "CAD": "Expecting value: line 1 column 1 (char 0)"
+        "AUD": "503 Server Error: Service Temporarily Unavailable for url: https://data.api.abs.gov.au/rest/data/ABS,LF,1.0.0/M12.3.1599.20.AUS.M?lastNObservations=3&format=csvfile"
       }
     },
     "growth": {
@@ -27525,8 +27524,8 @@
         "outcome": {
           "date": "2026-12-08",
           "move": "pausa",
-          "bp": -9.0,
-          "usual": 6.5,
+          "bp": -8.0,
+          "usual": 6.3,
           "read": -1,
           "vs": 0
         },
@@ -27546,14 +27545,6 @@
           "chg_1w_bp": 4.9,
           "chg_4w_bp": -11.1,
           "history": [
-            {
-              "date": "2026-09-19",
-              "value": 4.963
-            },
-            {
-              "date": "2026-09-20",
-              "value": 5.011
-            },
             {
               "date": "2026-09-21",
               "value": 4.983
@@ -27855,6 +27846,10 @@
               "value": 4.671
             },
             {
+              "date": "2026-12-09",
+              "value": 4.681
+            },
+            {
               "date": "2026-12-10",
               "value": 4.679
             },
@@ -27881,6 +27876,10 @@
             {
               "date": "2026-12-17",
               "value": 4.526
+            },
+            {
+              "date": "2026-12-18",
+              "value": 4.551
             },
             {
               "date": "2026-12-19",
@@ -27951,7 +27950,7 @@
           "pricing_spread": -0.249,
           "reasons": [
             "ultima mossa rialzo di 25bp il 2026-11-04",
-            "ma pausa dovish il 2026-12-08: 2Y -9bp, la mossa vale 0",
+            "ma pausa dovish il 2026-12-08: 2Y -8bp, la mossa vale 0",
             "2Y 4.60% vs tasso 4.85% → il mercato prezza tassi stabili",
             "sorprese +0.56 su 8 pubblicazioni",
             "CPI 3.9% a/a (-0.0 pt in 3 mesi)",
@@ -29794,6 +29793,10 @@
               "value": 0.203
             },
             {
+              "date": "2026-10-21",
+              "value": 0.209
+            },
+            {
               "date": "2026-10-22",
               "value": 0.198
             },
@@ -29863,10 +29866,6 @@
             },
             {
               "date": "2026-11-16",
-              "value": 0.289
-            },
-            {
-              "date": "2026-11-17",
               "value": 0.289
             },
             {
@@ -29964,10 +29963,6 @@
             {
               "date": "2026-12-21",
               "value": 0.238
-            },
-            {
-              "date": "2026-12-22",
-              "value": 0.229
             },
             {
               "date": "2026-12-23",
@@ -33654,7 +33649,7 @@
         }
       ],
       "ok_at": {
-        "myfxbook": "2026-12-27T14:31:29.629872+00:00"
+        "myfxbook": "2026-12-27T14:46:08.539446+00:00"
       },
       "last_error": "HTTPSConnectionPool(host='api.nasdaq.com', port=443): Read timed out. (read timeout=10)"
     },
@@ -34625,7 +34620,7 @@
     }
   },
   "prices": {
-    "generated_at": "2026-12-27T14:31:14.971482+00:00",
+    "generated_at": "2026-12-27T14:45:54.330699+00:00",
     "pairs": {
       "EURGBP": 0.8356,
       "EURAUD": 1.6395,
