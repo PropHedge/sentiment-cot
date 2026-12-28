@@ -152,6 +152,7 @@ except Exception:  # noqa: BLE001  (Windows senza tzdata)
     ROME = timezone(timedelta(hours=1))
 RATE_RX = re.compile(r"official bank rate|main refinancing rate|federal funds rate|policy rate|cash rate|overnight rate|rate decision", re.I)
 BEFORE_MIN, AFTER_MIN = 60, 30
+MIN_GAP = strategy_dani.MACRO_GAP      # "vado di una valuta forte contro una debole" (giorno 15): stessa soglia della Strategia Dani
 FX_MIN = 0.3            # % sotto cui un cambio è fermo, come nella pagina
 NEWS_MSGS = []          # (titolo, testo, tag) da mandare a fine giro
 
@@ -263,22 +264,29 @@ def track_trade(state, data, pair, d, n, ag):
         return None
     if held and held.get("kind") == "esito" and not o and not full:
         return None                             # non è più 3/3: il blocco resta in memoria, senza messaggi
-    # solo entrate nuove: se i punti contro battono quelli a favore non si entra (giorno 13)
+    # solo entrate nuove: valuta forte contro debole (giorno 15) e punti contro che non battono quelli a favore (giorno 13)
     weak = None
     if full and not (o and o["dir"] == d):
         pro, con, why = bias_points(data, pair, d, dict.fromkeys(KEYS, d))
-        weak = {"kind": "punti", "cur": pair, "dir": d} if con > pro else None
+        sa, sb = cur_score(data, pair[:3]), cur_score(data, pair[3:])
+        gap = MIN_GAP if sa is None or sb is None else abs(sa - sb)
+        no = []
+        if gap < MIN_GAP:
+            no.append(f"Forza troppo simile: {pair[:3]} {sa:+d}, {pair[3:]} {sb:+d}. Servono almeno {MIN_GAP} punti di differenza.")
+        if con > pro:
+            no.append(f"Punti contro {con}, a favore {pro}: {', '.join(why)}.")
+        weak = {"kind": "punti", "cur": pair, "dir": d} if no else None
     if weak and not o:
         if held != weak:
             paused[pair] = weak
             NEWS_MSGS.append((f"✋ {P} {dir_word(d)}: 3/3 ma non si entra",
-                              f"Punti contro {con}, a favore {pro}: {', '.join(why)}. Si entra se i punti contro non battono più quelli a favore.", pair))
+                              " ".join(no) + " Se cambia ed è ancora 3/3, si entra.", pair))
         return None
     if pair in paused and not o:
         b = paused.pop(pair)
         if full:
             T["open"][pair] = {"id": f"{pair}@{at}", "pair": pair, "dir": d, "entry": px, "entryAt": at}
-            NEWS_MSGS.append((f"▶️ {P} {dir_word(d)} · rientro 3/3", ("I punti contro non battono più quelli a favore" if b.get("kind") == "punti" else f"{'Non vale più il blocco' if b.get('kind') else 'Passata la decisione'} {b['cur']}") + f": 3/3, entrata a {px}", pair))
+            NEWS_MSGS.append((f"▶️ {P} {dir_word(d)} · rientro 3/3", ("Ora è forte contro debole e i punti contro non battono quelli a favore" if b.get("kind") == "punti" else f"{'Non vale più il blocco' if b.get('kind') else 'Passata la decisione'} {b['cur']}") + f": 3/3, entrata a {px}", pair))
         return None
     paused.pop(pair, None)
     closed = None
@@ -288,7 +296,7 @@ def track_trade(state, data, pair, d, n, ag):
         del T["open"][pair]
         if weak:
             paused[pair] = weak
-            NEWS_MSGS.append((f"✋ {P} {dir_word(d)}: 3/3 ma non si entra", f"Punti contro {con}, a favore {pro}: {', '.join(why)}.", pair))
+            NEWS_MSGS.append((f"✋ {P} {dir_word(d)}: 3/3 ma non si entra", " ".join(no), pair))
         elif full:   # girato: rientra al contrario
             T["open"][pair] = {"id": f"{pair}@{at}", "pair": pair, "dir": d, "entry": px, "entryAt": at}
     elif not o and full:
