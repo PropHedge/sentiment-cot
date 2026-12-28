@@ -2426,6 +2426,10 @@ const BIAS_CHECKS = [
   "Ho definito l'orizzonte temporale?",
   'Ho almeno due conferme indipendenti?',
   'Ho assegnato un livello di confidenza?',
+  'Ho letto il report della banca e il precedente?',
+  'Ho segnato le proiezioni?',
+  'Ho confrontato dati e consenso?',
+  'Ho controllato il pricing e il rendimento a 2 anni?',
 ];
 
 function thesisOf(pair){ return MACRO.theses[pair] || (MACRO.theses[pair] = {}); }
@@ -2524,7 +2528,8 @@ function renderThesis(){
 
   document.querySelectorAll('#tab-bias [data-th]').forEach(el=>{ el.value = th[el.dataset.th] || auto[el.dataset.th] || ''; el.dataset.auto = auto[el.dataset.th] || ''; el.title = el.value; });
   const chk = th.checks || {}, has = k=>!!(th[k] || auto[k]);
-  const okc = [r.macro != null, !!r.dir && Math.max(r.sa, r.sb) > 0 && Math.min(r.sa, r.sb) < 0, has('central') && has('alt') && has('risk'), has('invalid'), has('horizon'), confirms >= 2, has('confidence')];
+  const okc = [r.macro != null, !!r.dir && Math.max(r.sa, r.sb) > 0 && Math.min(r.sa, r.sb) < 0, has('central') && has('alt') && has('risk'), has('invalid'), has('horizon'), confirms >= 2, has('confidence'),
+    [A,B].every(c=>COT_DATA?.macro?.reports?.banks?.[c]?.prev?.date), [A,B].every(c=>/\d/.test(cardOf(c).inflProj || '')), [A,B].every(c=>autoMacro(c)?.surprises?.index != null), [A,B].every(c=>autoMacro(c)?.y2 && autoMacro(c)?.pricing)];
   document.getElementById('bias-checklist').innerHTML = BIAS_CHECKS.map((t,i)=>`<label><input type="checkbox" data-bc="${i}"${okc[i]?' data-auto="1"':''}${chk[i] || okc[i]?' checked':''}> ${t}</label>`).join('');
 }
 
@@ -2613,7 +2618,7 @@ function surpriseBox(c){
     ${x.muted?.length?`<div style="margin-top:8px"><span class="stat-label">Titoli che ingannano: valgono 0</span>${x.muted.map(m=>`<div><span class="dim">${fmtDateOnly(m.t.slice(0,10))}</span> ${escTxt(m.name)} <span class="dim">· ${escTxt(m.why)}</span></div>`).join('')}</div>`:''}
     ${chainBox(c)}
     ${underBox(x.under)}
-    ${rel.length?`<div style="margin-top:8px">${rel.map(r=>`<div><span class="dim">${fmtDateOnly(r.t.slice(0,10))}</span> ${escTxt(r.name)}: <b class="${cls(r.s)}">${escTxt(r.a)}</b> <span class="dim">vs ${escTxt(r.f)} atteso</span></div>`).join('')}</div>`:''}</div>`;
+    ${rel.length?`<div style="margin-top:8px">${rel.map(r=>`<div><span class="dim">${fmtDateOnly(r.t.slice(0,10))}</span> ${escTxt(r.name)}: <b class="${cls(r.s)}">${escTxt(r.a)}</b> <span class="dim">vs ${escTxt(r.f)} atteso${r.m == null || !r.s ? '' : r.m >= 1.5 ? ' · sorpresa grande' : r.m < .75 ? ' · sorpresa piccola' : ''}</span></div>`).join('')}</div>`:''}</div>`;
 }
 function outcomeBox(c, r){
   const m = autoMacro(c), o = m?.outcome;
@@ -2643,6 +2648,33 @@ function pricingBox(c){
     <div style="margin-top:8px"><span class="stat-label">Controllo incrociato · ultima settimana</span>
     ${row('Tasso atteso', s.rate, bp)}${row('Rendimento a 2 anni', s.y2, bp)}${row('Cambio con il dollaro', s.usd, pc)}${row(`Indice ${c} contro le altre 7`, s.index, pc)}
     <div style="margin-top:4px"><b class="${v[0]}">${v[1]}</b>${k.verdict === 'indaga' ? '<br><span class="dim">Guarda: posizionamento (COT), risk-on o risk-off, notizia già prezzata, fattori propri della valuta.</span>' : ''}</div></div></div>`;
+}
+// Tre scenari per valuta (bootcamp giorno 15): cosa la farebbe salire, cosa la farebbe scendere, e il rischio nascosto
+// che la muove contro la tesi anche se i dati danno ragione. Ogni scenario vuole almeno 2 conferme indipendenti.
+function scenarioBox(c){
+  const m = autoMacro(c), i = CUR_INFO[c]; if(!m) return '';
+  const n1 = v=>v.toFixed(1).replace('.', ','), bp = v=>`${v>0?'+':''}${Math.round(v)} bp`, u = m.surprises?.under?.data || {}, e = m.env || {}, pr = m.pricing || {};
+  const conf = [], add = (d, t)=>{ if(d) conf.push({d, t}); };
+  const tone = scorePart(c, 'tone')?.v, ix = m.surprises?.index;
+  add(Math.sign(tone || 0), `banca centrale ${tone > 0 ? 'hawkish' : 'dovish'} (${fmtSigned(tone || 0)})`);
+  add(m.surprises?.score || 0, `dati ${ix > 0 ? 'sopra' : 'sotto'} le attese (${fmtSigned(ix || 0, 2)})`);
+  add(sgn(m.y2?.chg_4w_bp, 10), `2 anni ${bp(m.y2?.chg_4w_bp || 0)} in 4 settimane`);
+  add(sgn(pr.chg, 3), `tasso atteso alla prossima riunione ${bp(pr.chg || 0)}`);
+  const up = conf.filter(x=>x.d>0), dn = conf.filter(x=>x.d<0);
+  const evs = calendarFor([c]).filter(x=>x.forecast && new Date(x.date) > new Date()).slice(0,2);
+  const ev = s=>evs.map(x=>{ const inv = /unemployment|claims/i.test(x.title); return `${escTxt(x.title)} ${(s>0) !== inv ? 'sopra' : 'sotto'} ${escTxt(x.forecast)}`; }).join(', ') || `sorprese ${s>0?'hawkish':'dovish'} su ${escTxt(i.data)}`;
+  const core = u.core?.yoy, un = u.unemp?.v, meet = cardOf(c).nextMeeting;
+  const lv = s=>[core != null ? `core ${s>0?'sopra':'sotto'} ${n1(core)}%` : '', un != null ? `disoccupazione ${s>0?'sotto':'sopra'} ${n1(un)}%` : ''].filter(Boolean).join(' e ');
+  const cnt = (a, s)=>`<div><b class="${a.length>=2?(s>0?'pos':'neg'):'dim'}">${a.length} conferm${a.length===1?'a':'e'} adesso${a.length>=2?'':' · ne servono 2'}</b>${a.length?` <span class="dim">${a.map(x=>x.t).join(' · ')}</span>`:''}</div>`;
+  // il rischio nascosto è già in movimento?
+  const gd = e.goods || [], live = [];
+  gd.forEach(g=>{ const k = c === 'EUR' ? -g.dir : g.dir; if(k) live.push([k, `${g.name} ${itPc(g.d20)} in 20 sedute`]); });
+  if(e.risk?.expect) live.push([e.risk.expect, COT_DATA.macro.risk.state]);
+  const lt = live.length ? live.map(([k,t])=>`${escTxt(t)} <b class="${cls(k)}">${k>0?'aiuta':'pesa'}</b>`).join(' · ') : 'niente in movimento adesso';
+  return `<div class="info-box"><span class="stat-label">Tre scenari${meet?` · prossima riunione ${fmtDateOnly(meet)}`:''}</span>
+    <div style="margin-top:4px"><b class="pos">Bullish: tassi attesi più alti</b><br>${ev(1)}${lv(1)?` <span class="dim">· ${lv(1)}: la banca sarebbe troppo prudente</span>`:''}${cnt(up,1)}</div>
+    <div style="margin-top:8px"><b class="neg">Bearish: tassi attesi più bassi</b><br>${ev(-1)}${lv(-1)?` <span class="dim">· ${lv(-1)}: la banca sarebbe troppo aggressiva</span>`:''}${cnt(dn,-1)}</div>
+    <div style="margin-top:8px"><b>Rischio nascosto: ${escTxt(i.ext)}</b><br><span class="dim">La muove anche se i dati danno ragione alla tesi. Adesso:</span> ${lt}<br><span class="dim">Dazi, guerre e interventi sul cambio non sono nei dati: vanno seguiti sulle notizie.</span></div></div>`;
 }
 function envBox(c){
   const e = autoMacro(c)?.env, k = COT_DATA?.macro?.risk;
@@ -2722,7 +2754,7 @@ function renderSchedaAuto(c){
     <div class="info-box"><span class="stat-label">Punteggio macro</span><span class="stat-big ${cls(curScore(c)||0)}">${curScore(c)!=null?fmtSigned(curScore(c)):'—'}</span>ciclo/tono ${part('tone')} · dati ${part('surprise')} · repricing ${part('repricing')}<br>
       <span class="dim">${a.reasons.join(' · ')}</span><br>
       <span class="dim" style="font-size:12px;">I punteggi automatici sono un'approssimazione con dati gratuiti: il tono è letto dall'ultima mossa della banca e da cosa prezza il 2Y rispetto al tasso, i "dati" dalle sorprese degli ultimi 45 giorni (effettivo meno consenso, più le revisioni). Se dal report vedi altro, imposta il valore a mano qui sotto.</span></div>
-    ${pricingBox(c)}${envBox(c)}${surpriseBox(c)}
+    ${scenarioBox(c)}${pricingBox(c)}${envBox(c)}${surpriseBox(c)}
     ${reportBox(c)}
     <h3 class="sec">Calendario ${c} questa settimana</h3>
     ${calendarTable(calendarFor([c]))}`;

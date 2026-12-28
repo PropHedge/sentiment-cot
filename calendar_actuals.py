@@ -227,11 +227,29 @@ def to_release(r):
     return None
 
 
+# Quanto è grande una sorpresa (bootcamp giorno 15): "più è vicino al consenso, più la sorpresa è piccola".
+# Metro: la sorpresa tipica (mediana di un anno) di quell'indicatore. 1 = tipica, tetto a 2.
+try:
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "web", "surprise_scale.json"), encoding="utf-8") as _f:
+        SCALE = json.load(_f)
+except (OSError, ValueError):
+    SCALE = {}
+
+
+def size(x, d):
+    """Peso 0-2 della distanza d dal consenso; 1 se per quell'indicatore non c'è una misura."""
+    unit = "%" if "%" in (x["a"] or "") else "n"
+    typ = SCALE.get(f"{x['cur']}|{x['name']}|{unit}") or SCALE.get(f"{x['cur']}|{x['fam']}|{unit}") or (SCALE.get(f"*|{x['fam']}|{unit}") if x["fam"] != "lavoro" or unit == "%" else None)
+    return min(2.0, abs(d) / typ) if typ else 1.0
+
+
 def retag(x):
     """Famiglia e peso dalla tabella attuale, anche per le pubblicazioni salvate prima di un cambio."""
     for fam, rx, w, _ in FAMILIES:
         if re.search(rx, x["name"].lower()):
             x["fam"], x["w"] = fam, w
+            if x["s"]:
+                x["m"] = round(size(x, num(x["a"]) - num(x["f"])), 2)
             break
     return x
 
@@ -255,7 +273,7 @@ def revision(x, releases):
 
 def surprise_index(releases, cur, hot=False, mute=None):
     """Media pesata delle sorprese (cap. 9 del libro): effettivo - consenso, più la revisione
-    del precedente. hot = inflazione sopra l'obiettivo: core e salari pesano il doppio, l'headline no
+    del precedente, in proporzione a quanto il dato si allontana dalle attese (giorno 15). hot = inflazione sopra l'obiettivo: core e salari pesano il doppio, l'headline no
     (se sale solo per l'energia la banca può attendere). mute(pubblicazione, sorpresa) restituisce il
     motivo per cui il titolo inganna e deve valere 0, altrimenti None."""
     muted = []
@@ -271,7 +289,7 @@ def surprise_index(releases, cur, hot=False, mute=None):
             d = 0
             muted.append({"t": x["t"], "name": x["name"], "why": why})
         revised += bool(rev)
-        groups.setdefault((x["t"], x["country"], x["fam"]), []).append((sense * ((d > 0) - (d < 0)), x["w"]))
+        groups.setdefault((x["t"], x["country"], x["fam"]), []).append((sense * ((d > 0) - (d < 0)) * size(x, d), x["w"]))
     out = {"index": None, "n": len(groups), "revised": revised, "hot": hot, "score": None, "muted": muted}
     if len(groups) < MIN_RELEASES:
         return out
