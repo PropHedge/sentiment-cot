@@ -1,7 +1,7 @@
 {
   "generated_at": "2026-09-12T11:48:09.149441+00:00",
   "cot": {
-    "generated_at": "2026-12-29T03:01:38.630523+00:00",
+    "generated_at": "2026-12-29T03:31:20.863303+00:00",
     "by_currency": {
       "EUR": [
         {
@@ -25672,7 +25672,7 @@
     }
   },
   "sentiment": {
-    "generated_at": "2026-12-29T03:01:29.386931+00:00",
+    "generated_at": "2026-12-29T03:31:12.090023+00:00",
     "pairs": {
       "AUDJPY": {
         "long": 66.0,
@@ -25685,8 +25685,8 @@
         "source": "myfxbook"
       },
       "EURAUD": {
-        "long": 54.0,
-        "short": 46.0,
+        "long": 53.0,
+        "short": 47.0,
         "source": "myfxbook"
       },
       "EURGBP": {
@@ -25700,8 +25700,8 @@
         "source": "myfxbook"
       },
       "EURUSD": {
-        "long": 71.0,
-        "short": 29.0,
+        "long": 72.0,
+        "short": 28.0,
         "source": "myfxbook"
       },
       "GBPJPY": {
@@ -25720,8 +25720,8 @@
         "source": "myfxbook"
       },
       "USDCAD": {
-        "long": 35.0,
-        "short": 65.0,
+        "long": 34.0,
+        "short": 66.0,
         "source": "myfxbook"
       },
       "USDCHF": {
@@ -25730,23 +25730,23 @@
         "source": "myfxbook"
       },
       "USDJPY": {
-        "long": 33.0,
-        "short": 67.0,
+        "long": 34.0,
+        "short": 66.0,
         "source": "myfxbook"
       },
       "XAGUSD": {
-        "long": 72.0,
-        "short": 28.0,
+        "long": 71.0,
+        "short": 29.0,
         "source": "myfxbook"
       },
       "XAUUSD": {
-        "long": 61.0,
-        "short": 39.0,
+        "long": 62.0,
+        "short": 38.0,
         "source": "myfxbook"
       },
       "GBPCHF": {
-        "long": 67.0,
-        "short": 33.0,
+        "long": 66.0,
+        "short": 34.0,
         "source": "myfxbook"
       },
       "EURCHF": {
@@ -25762,13 +25762,13 @@
         "n_pairs": 5
       },
       "GBP": {
-        "long": 58.8,
-        "short": 41.2,
+        "long": 58.5,
+        "short": 41.5,
         "n_pairs": 4
       },
       "AUD": {
-        "long": 60.0,
-        "short": 40.0,
+        "long": 60.3,
+        "short": 39.7,
         "n_pairs": 3
       },
       "NZD": {
@@ -25777,29 +25777,29 @@
         "n_pairs": 1
       },
       "USD": {
-        "long": 32.3,
-        "short": 67.7,
+        "long": 32.1,
+        "short": 67.9,
         "n_pairs": 7
       },
       "CAD": {
-        "long": 65.0,
-        "short": 35.0,
+        "long": 66.0,
+        "short": 34.0,
         "n_pairs": 1
       },
       "CHF": {
-        "long": 35.7,
-        "short": 64.3,
+        "long": 36.0,
+        "short": 64.0,
         "n_pairs": 3
       },
       "JPY": {
-        "long": 45.0,
-        "short": 55.0,
+        "long": 44.8,
+        "short": 55.2,
         "n_pairs": 4
       }
     }
   },
   "macro": {
-    "generated_at": "2026-12-29T03:02:07.107396+00:00",
+    "generated_at": "2026-12-29T03:31:49.449741+00:00",
     "under": {
       "fetched_at": "2026-12-29T01:46:25.913001+00:00",
       "at": {
@@ -26261,47 +26261,47 @@
       },
       "fx": {
         "EUR": {
-          "usd": -0.04,
-          "index": -0.23,
-          "m20": -0.89
+          "usd": -0.11,
+          "index": -0.21,
+          "m20": -0.95
         },
         "GBP": {
-          "usd": -0.02,
-          "index": -0.2,
-          "m20": -0.86
+          "usd": -0.11,
+          "index": -0.22,
+          "m20": -0.95
         },
         "AUD": {
-          "usd": 0.7,
+          "usd": 0.62,
           "index": 0.63,
-          "m20": -0.28
+          "m20": -0.35
         },
         "NZD": {
-          "usd": 0.4,
-          "index": 0.29,
-          "m20": -0.07
+          "usd": 0.24,
+          "index": 0.18,
+          "m20": -0.23
         },
         "CAD": {
-          "usd": 0.44,
-          "index": 0.32,
-          "m20": -0.12
+          "usd": 0.37,
+          "index": 0.33,
+          "m20": -0.19
         },
         "CHF": {
-          "usd": 0.39,
-          "index": 0.27,
-          "m20": -0.58
+          "usd": 0.26,
+          "index": 0.21,
+          "m20": -0.7
         },
         "JPY": {
-          "usd": -0.64,
-          "index": -0.9,
-          "m20": -0.87
+          "usd": -0.65,
+          "index": -0.83,
+          "m20": -0.88
         },
         "USD": {
           "usd": null,
-          "index": -0.18,
+          "index": -0.09,
           "m20": 0.0
         }
       },
-      "at": "2026-12-29T02:16:36.745551+00:00",
+      "at": "2026-12-29T03:31:46.382935+00:00",
       "errors": {}
     },
     "goods": {
@@ -26309,17 +26309,17 @@
         "wti": {
           "name": "Petrolio WTI",
           "date": "2026-12-29",
-          "last": 80.49,
-          "d5": -1.8,
-          "d20": -2.3,
+          "last": 80.81,
+          "d5": -1.4,
+          "d20": -1.9,
           "dir": 0
         },
         "brent": {
           "name": "Petrolio Brent",
           "date": "2026-12-29",
-          "last": 88.59,
-          "d5": -2.2,
-          "d20": -7.4,
+          "last": 88.97,
+          "d5": -1.8,
+          "d20": -7.0,
           "dir": -1
         },
         "gas": {
@@ -26333,9 +26333,9 @@
         "copper": {
           "name": "Rame",
           "date": "2026-12-29",
-          "last": 5.47,
-          "d5": 1.0,
-          "d20": 0.1,
+          "last": 5.49,
+          "d5": 1.4,
+          "d20": 0.5,
           "dir": 0
         },
         "iron": {
@@ -26348,7 +26348,7 @@
         }
       },
       "errors": {},
-      "at": "2026-12-29T02:16:39.324703+00:00"
+      "at": "2026-12-29T03:31:49.196783+00:00"
     },
     "currencies": {
       "EUR": {
@@ -26356,7 +26356,7 @@
           "date": "2026-12-17",
           "move": "rialzo",
           "bp": 11.1,
-          "usual": 6.4,
+          "usual": 6.7,
           "read": 1,
           "vs": 0
         },
@@ -26375,8 +26375,20 @@
           "value": 3.074,
           "date": "2026-12-29",
           "chg_1w_bp": 0.0,
-          "chg_4w_bp": -8.5,
+          "chg_4w_bp": -1.3,
           "history": [
+            {
+              "date": "2026-09-12",
+              "value": 3.195
+            },
+            {
+              "date": "2026-09-13",
+              "value": 3.195
+            },
+            {
+              "date": "2026-09-14",
+              "value": 3.276
+            },
             {
               "date": "2026-09-15",
               "value": 3.236
@@ -26542,10 +26554,6 @@
               "value": 3.013
             },
             {
-              "date": "2026-11-02",
-              "value": 3.017
-            },
-            {
               "date": "2026-11-03",
               "value": 3.018
             },
@@ -26650,10 +26658,6 @@
               "value": 3.087
             },
             {
-              "date": "2026-12-01",
-              "value": 3.159
-            },
-            {
               "date": "2026-12-02",
               "value": 3.141
             },
@@ -26680,10 +26684,6 @@
             {
               "date": "2026-12-09",
               "value": 3.048
-            },
-            {
-              "date": "2026-12-10",
-              "value": 3.049
             },
             {
               "date": "2026-12-11",
@@ -26785,7 +26785,7 @@
             "2Y 3.07% vs tasso 2.75% → il mercato prezza rialzi",
             "sorprese -0.18 su 26 pubblicazioni",
             "CPI 4.0% a/a (+1.1 pt in 3 mesi)",
-            "2Y -8bp in 4 settimane"
+            "2Y -1bp in 4 settimane"
           ]
         },
         "surprises": {
@@ -26874,11 +26874,11 @@
                 0
               ],
               "usd": [
-                -0.04,
+                -0.11,
                 0
               ],
               "index": [
-                -0.23,
+                -0.21,
                 0
               ]
             },
@@ -26913,9 +26913,9 @@
             {
               "name": "Petrolio Brent",
               "date": "2026-12-29",
-              "last": 88.59,
-              "d5": -2.2,
-              "d20": -7.4,
+              "last": 88.97,
+              "d5": -1.8,
+              "d20": -7.0,
               "dir": -1
             },
             {
@@ -27463,11 +27463,11 @@
                 0
               ],
               "usd": [
-                -0.02,
+                -0.11,
                 0
               ],
               "index": [
-                -0.2,
+                -0.22,
                 0
               ]
             },
@@ -27531,10 +27531,10 @@
         },
         "y2": {
           "symbol": "AU2Y-AU",
-          "value": 4.608,
+          "value": 4.612,
           "date": "2026-12-29",
-          "chg_1w_bp": 3.3,
-          "chg_4w_bp": -14.2,
+          "chg_1w_bp": 3.7,
+          "chg_4w_bp": -13.8,
           "history": [
             {
               "date": "2026-09-21",
@@ -27894,7 +27894,7 @@
             },
             {
               "date": "2026-12-29",
-              "value": 4.608
+              "value": 4.612
             }
           ]
         },
@@ -27938,7 +27938,7 @@
           "tone": 0,
           "surprise": 0,
           "repricing": -1,
-          "pricing_spread": -0.242,
+          "pricing_spread": -0.238,
           "reasons": [
             "ultima mossa rialzo di 25bp il 2026-11-04",
             "ma pausa dovish il 2026-12-08: 2Y -8bp, la mossa vale 0",
@@ -28027,11 +28027,11 @@
                 null
               ],
               "y2": [
-                3.3,
+                3.7,
                 0
               ],
               "usd": [
-                0.7,
+                0.62,
                 1
               ],
               "index": [
@@ -28071,9 +28071,9 @@
             {
               "name": "Rame",
               "date": "2026-12-29",
-              "last": 5.47,
-              "d5": 1.0,
-              "d20": 0.1,
+              "last": 5.49,
+              "d5": 1.4,
+              "d20": 0.5,
               "dir": 0
             },
             {
@@ -28385,11 +28385,11 @@
                 0
               ],
               "usd": [
-                0.4,
-                1
+                0.24,
+                0
               ],
               "index": [
-                0.29,
+                0.18,
                 0
               ]
             },
@@ -28418,7 +28418,7 @@
           "risk": {
             "role": "ciclica",
             "expect": 1,
-            "index": 0.29,
+            "index": 0.18,
             "agrees": null
           },
           "goods": [],
@@ -28493,10 +28493,10 @@
         },
         "y2": {
           "symbol": "US2Y",
-          "value": 4.874,
+          "value": 4.879,
           "date": "2026-12-29",
-          "chg_1w_bp": 2.2,
-          "chg_4w_bp": 4.1,
+          "chg_1w_bp": 2.7,
+          "chg_4w_bp": 4.6,
           "history": [
             {
               "date": "2026-08-31",
@@ -28832,7 +28832,7 @@
             },
             {
               "date": "2026-12-29",
-              "value": 4.874
+              "value": 4.879
             }
           ]
         },
@@ -28872,13 +28872,13 @@
           "tone": 2,
           "surprise": 0,
           "repricing": 0,
-          "pricing_spread": 0.749,
+          "pricing_spread": 0.754,
           "reasons": [
             "ultima mossa rialzo di 25bp il 2026-12-10",
-            "2Y 4.87% vs tasso 4.12% → il mercato prezza rialzi",
+            "2Y 4.88% vs tasso 4.12% → il mercato prezza rialzi",
             "sorprese -0.07 su 17 pubblicazioni",
             "CPI 3.7% a/a (+0.2 pt in 3 mesi)",
-            "2Y +4bp in 4 settimane"
+            "2Y +5bp in 4 settimane"
           ]
         },
         "surprises": {
@@ -28991,7 +28991,7 @@
                 0
               ],
               "y2": [
-                2.2,
+                2.7,
                 0
               ],
               "usd": [
@@ -28999,7 +28999,7 @@
                 null
               ],
               "index": [
-                -0.18,
+                -0.09,
                 0
               ]
             },
@@ -29028,7 +29028,7 @@
           "risk": {
             "role": "rifugio",
             "expect": -1,
-            "index": -0.18,
+            "index": -0.09,
             "agrees": null
           },
           "goods": [],
@@ -29554,11 +29554,11 @@
                 0
               ],
               "usd": [
-                0.44,
+                0.37,
                 1
               ],
               "index": [
-                0.32,
+                0.33,
                 1
               ]
             },
@@ -29593,9 +29593,9 @@
             {
               "name": "Petrolio WTI",
               "date": "2026-12-29",
-              "last": 80.49,
-              "d5": -1.8,
-              "d20": -2.3,
+              "last": 80.81,
+              "d5": -1.4,
+              "d20": -1.9,
               "dir": 0
             }
           ],
@@ -30100,11 +30100,11 @@
                 1
               ],
               "usd": [
-                0.39,
-                1
+                0.26,
+                0
               ],
               "index": [
-                0.27,
+                0.21,
                 0
               ]
             },
@@ -30133,7 +30133,7 @@
           "risk": {
             "role": "rifugio",
             "expect": -1,
-            "index": 0.27,
+            "index": 0.21,
             "agrees": null
           },
           "goods": [],
@@ -30176,6 +30176,10 @@
           "chg_4w_bp": 9.5,
           "history": [
             {
+              "date": "2026-09-09",
+              "value": 1.837
+            },
+            {
               "date": "2026-09-10",
               "value": 1.832
             },
@@ -30198,10 +30202,6 @@
             {
               "date": "2026-09-16",
               "value": 1.851
-            },
-            {
-              "date": "2026-09-17",
-              "value": 1.867
             },
             {
               "date": "2026-09-18",
@@ -30659,11 +30659,11 @@
                 0
               ],
               "usd": [
-                -0.64,
+                -0.65,
                 -1
               ],
               "index": [
-                -0.9,
+                -0.83,
                 -1
               ]
             },
@@ -30692,7 +30692,7 @@
           "risk": {
             "role": "rifugio a volte",
             "expect": -1,
-            "index": -0.9,
+            "index": -0.83,
             "agrees": true
           },
           "goods": [],
@@ -33758,7 +33758,7 @@
         }
       ],
       "ok_at": {
-        "myfxbook": "2026-12-29T03:01:42.029313+00:00"
+        "myfxbook": "2026-12-29T03:31:24.616458+00:00"
       },
       "last_error": "HTTPSConnectionPool(host='api.nasdaq.com', port=443): Read timed out. (read timeout=10)"
     },
@@ -34603,7 +34603,7 @@
           0.11
         ],
         "GBPUSD": [
-          -0.394,
+          -0.393,
           -0.306
         ],
         "AUDUSD": [
@@ -34624,7 +34624,7 @@
         ],
         "GBPJPY": [
           0.854,
-          -1.993
+          -1.992
         ],
         "AUDJPY": [
           0.681,
@@ -34632,7 +34632,7 @@
         ],
         "NZDJPY": [
           0.12,
-          -0.599
+          -0.598
         ],
         "CADJPY": [
           0.078,
@@ -34648,18 +34648,18 @@
         ],
         "USDCAD": [
           0.148,
-          -0.934
+          -0.935
         ],
         "USDCHF": [
           0.741,
-          -1.215
+          -1.216
         ],
         "EURAUD": [
           -1.392,
           0.494
         ],
         "EURNZD": [
-          -0.679,
+          -0.68,
           -0.408
         ],
         "EURCAD": [
@@ -34667,8 +34667,8 @@
           -0.42
         ],
         "EURCHF": [
-          0.442,
-          -0.948
+          0.443,
+          -0.949
         ],
         "GBPAUD": [
           -0.995,
@@ -34691,7 +34691,7 @@
           -0.945
         ],
         "AUDCAD": [
-          0.282,
+          0.281,
           -0.793
         ],
         "AUDCHF": [
@@ -34699,7 +34699,7 @@
           -0.902
         ],
         "NZDCAD": [
-          -0.159,
+          -0.158,
           -0.264
         ],
         "NZDCHF": [
@@ -34729,36 +34729,36 @@
     }
   },
   "prices": {
-    "generated_at": "2026-12-29T03:01:27.053392+00:00",
+    "generated_at": "2026-12-29T03:31:09.664614+00:00",
     "pairs": {
-      "EURGBP": 0.8347,
-      "EURAUD": 1.6387,
-      "EURNZD": 1.984,
-      "EURUSD": 1.0668,
-      "EURCAD": 1.5318,
-      "EURCHF": 0.9229,
+      "EURGBP": 0.835,
+      "EURAUD": 1.6395,
+      "EURNZD": 1.9857,
+      "EURUSD": 1.0665,
+      "EURCAD": 1.5322,
+      "EURCHF": 0.9234,
       "EURJPY": 173.55,
-      "GBPAUD": 1.9628,
-      "GBPNZD": 2.3759,
-      "GBPUSD": 1.2775,
-      "GBPCAD": 1.8344,
-      "GBPCHF": 1.1052,
-      "GBPJPY": 207.82,
-      "AUDNZD": 1.21,
-      "AUDUSD": 0.6506,
-      "AUDCAD": 0.9342,
+      "GBPAUD": 1.9625,
+      "GBPNZD": 2.3768,
+      "GBPUSD": 1.2766,
+      "GBPCAD": 1.8341,
+      "GBPCHF": 1.1053,
+      "GBPJPY": 207.74,
+      "AUDNZD": 1.2104,
+      "AUDUSD": 0.6501,
+      "AUDCAD": 0.934,
       "AUDCHF": 0.5629,
-      "AUDJPY": 105.84,
-      "NZDUSD": 0.5374,
-      "NZDCAD": 0.7717,
-      "NZDCHF": 0.4649,
-      "NZDJPY": 87.42,
-      "USDCAD": 1.4359,
-      "USDCHF": 0.8651,
-      "USDJPY": 162.68,
-      "CADCHF": 0.6024,
-      "CADJPY": 113.27,
-      "CHFJPY": 187.94
+      "AUDJPY": 105.79,
+      "NZDUSD": 0.5368,
+      "NZDCAD": 0.7712,
+      "NZDCHF": 0.4648,
+      "NZDJPY": 87.35,
+      "USDCAD": 1.4367,
+      "USDCHF": 0.8658,
+      "USDJPY": 162.73,
+      "CADCHF": 0.6025,
+      "CADJPY": 113.23,
+      "CHFJPY": 187.89
     }
   }
 }
