@@ -8727,8 +8727,10 @@
    "price": 0.9205
   }
  ],
- "updated_at": "2026-12-31T00:46:49.542229+00:00",
- "source_errors": {},
+ "updated_at": "2026-12-31T01:02:53.395135+00:00",
+ "source_errors": {
+  "sentiment": "HTTPSConnectionPool(host='fxssi.com', port=443): Read timed out. (read timeout=20)"
+ },
  "dani": {
   "open": {},
   "closed": [],
@@ -8736,15 +8738,15 @@
   "watch": {
    "AUDJPY": {
     "atr_pips": 91.4,
-    "rsi": 33.5,
+    "rsi": 32.5,
     "anomaly": true,
     "vwap_ok": false,
     "rsi_ok": false,
     "dir": -1,
-    "vwap": 105.32328
+    "vwap": 105.32193
    }
   },
-  "updated_at": "2026-12-31T00:46:49.542778+00:00"
+  "updated_at": "2026-12-31T01:02:53.396147+00:00"
  },
  "paused": {}
 }
