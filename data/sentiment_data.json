@@ -1,7 +1,7 @@
 {
   "generated_at": "2026-09-12T11:48:09.149441+00:00",
   "cot": {
-    "generated_at": "2026-12-31T19:46:40.393232+00:00",
+    "generated_at": "2026-12-31T20:01:32.327751+00:00",
     "by_currency": {
       "EUR": [
         {
@@ -25672,7 +25672,7 @@
     }
   },
   "sentiment": {
-    "generated_at": "2026-12-31T19:31:19.884760+00:00",
+    "generated_at": "2026-12-31T20:01:23.943320+00:00",
     "pairs": {
       "AUDJPY": {
         "long": 71.0,
@@ -25745,25 +25745,25 @@
         "source": "myfxbook"
       },
       "GBPCHF": {
-        "long": 61.0,
-        "short": 39.0,
+        "long": 62.0,
+        "short": 38.0,
         "source": "myfxbook"
       },
       "EURCHF": {
-        "long": 79.0,
-        "short": 21.0,
+        "long": 80.0,
+        "short": 20.0,
         "source": "myfxbook"
       }
     },
     "currencies": {
       "EUR": {
-        "long": 71.2,
-        "short": 28.8,
+        "long": 71.4,
+        "short": 28.6,
         "n_pairs": 5
       },
       "GBP": {
-        "long": 56.0,
-        "short": 44.0,
+        "long": 56.2,
+        "short": 43.8,
         "n_pairs": 4
       },
       "AUD": {
@@ -25787,8 +25787,8 @@
         "n_pairs": 1
       },
       "CHF": {
-        "long": 38.7,
-        "short": 61.3,
+        "long": 38.0,
+        "short": 62.0,
         "n_pairs": 3
       },
       "JPY": {
@@ -25799,7 +25799,7 @@
     }
   },
   "macro": {
-    "generated_at": "2026-12-31T19:47:05.134990+00:00",
+    "generated_at": "2026-12-31T20:02:04.482821+00:00",
     "under": {
       "fetched_at": "2026-12-31T14:46:24.781464+00:00",
       "at": {
@@ -33716,18 +33716,18 @@
         }
       ],
       "ok_at": {
-        "myfxbook": "2026-12-31T19:46:42.832464+00:00"
+        "myfxbook": "2026-12-31T20:01:41.067134+00:00"
       },
       "last_error": "HTTPSConnectionPool(host='api.nasdaq.com', port=443): Read timed out. (read timeout=10)"
     },
     "risk": {
       "state": "Neutro",
-      "vix": 18.5,
-      "spx5": -1.9
+      "vix": 18.4,
+      "spx5": -1.7
     },
     "reports": {
       "v": 2,
-      "checked_at": "2026-12-31T19:02:02.286111+00:00",
+      "checked_at": "2026-12-31T20:02:02.073831+00:00",
       "banks": {
         "USD": {
           "link": "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm",
@@ -34591,7 +34591,7 @@
         ],
         "NZDJPY": [
           0.119,
-          -0.593
+          -0.594
         ],
         "CADJPY": [
           0.077,
@@ -34610,8 +34610,8 @@
           -0.941
         ],
         "USDCHF": [
-          0.749,
-          -1.228
+          0.748,
+          -1.227
         ],
         "EURAUD": [
           -1.383,
@@ -34638,7 +34638,7 @@
           -1.304
         ],
         "GBPCAD": [
-          0.126,
+          0.125,
           -1.129
         ],
         "GBPCHF": [
@@ -34688,36 +34688,36 @@
     }
   },
   "prices": {
-    "generated_at": "2026-12-31T19:45:51.191768+00:00",
+    "generated_at": "2026-12-31T20:01:22.143074+00:00",
     "pairs": {
-      "EURGBP": 0.8318,
-      "EURAUD": 1.6279,
-      "EURNZD": 1.9808,
-      "EURUSD": 1.0542,
-      "EURCAD": 1.5246,
-      "EURCHF": 0.9217,
-      "EURJPY": 171.75,
-      "GBPAUD": 1.9565,
-      "GBPNZD": 2.3807,
-      "GBPUSD": 1.267,
-      "GBPCAD": 1.8323,
-      "GBPCHF": 1.1077,
-      "GBPJPY": 206.43,
-      "AUDNZD": 1.2163,
-      "AUDUSD": 0.6473,
+      "EURGBP": 0.8316,
+      "EURAUD": 1.6278,
+      "EURNZD": 1.9807,
+      "EURUSD": 1.0543,
+      "EURCAD": 1.5244,
+      "EURCHF": 0.9216,
+      "EURJPY": 171.76,
+      "GBPAUD": 1.9563,
+      "GBPNZD": 2.3804,
+      "GBPUSD": 1.2671,
+      "GBPCAD": 1.8321,
+      "GBPCHF": 1.1076,
+      "GBPJPY": 206.42,
+      "AUDNZD": 1.2162,
+      "AUDUSD": 0.6474,
       "AUDCAD": 0.9361,
       "AUDCHF": 0.5659,
-      "AUDJPY": 105.46,
-      "NZDUSD": 0.5318,
-      "NZDCAD": 0.7691,
+      "AUDJPY": 105.47,
+      "NZDUSD": 0.532,
+      "NZDCAD": 0.7692,
       "NZDCHF": 0.465,
-      "NZDJPY": 86.65,
-      "USDCAD": 1.4462,
-      "USDCHF": 0.8743,
-      "USDJPY": 162.93,
-      "CADCHF": 0.6044,
-      "CADJPY": 112.64,
-      "CHFJPY": 186.25
+      "NZDJPY": 86.67,
+      "USDCAD": 1.4459,
+      "USDCHF": 0.8741,
+      "USDJPY": 162.91,
+      "CADCHF": 0.6043,
+      "CADJPY": 112.63,
+      "CHFJPY": 186.29
     }
   }
 }
