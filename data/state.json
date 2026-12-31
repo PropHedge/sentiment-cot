@@ -8706,14 +8706,16 @@
    "blocked": true
   }
  ],
- "updated_at": "2026-12-31T21:16:52.431595+00:00",
- "source_errors": {},
+ "updated_at": "2026-12-31T21:32:25.624463+00:00",
+ "source_errors": {
+  "sentiment": "HTTPSConnectionPool(host='fxssi.com', port=443): Read timed out. (read timeout=20)"
+ },
  "dani": {
   "open": {},
   "closed": [],
   "last_week": {},
   "watch": {},
-  "updated_at": "2026-12-31T21:16:52.435146+00:00"
+  "updated_at": "2026-12-31T21:32:25.625307+00:00"
  },
  "paused": {
   "EURUSD": {
