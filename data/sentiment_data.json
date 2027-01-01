@@ -1,7 +1,7 @@
 {
   "generated_at": "2026-09-12T11:48:09.149441+00:00",
   "cot": {
-    "generated_at": "2027-01-01T08:31:15.418815+00:00",
+    "generated_at": "2027-01-01T08:46:41.852850+00:00",
     "by_currency": {
       "EUR": [
         {
@@ -25672,11 +25672,11 @@
     }
   },
   "sentiment": {
-    "generated_at": "2027-01-01T08:31:07.092628+00:00",
+    "generated_at": "2027-01-01T08:45:53.617810+00:00",
     "pairs": {
       "AUDJPY": {
-        "long": 72.0,
-        "short": 28.0,
+        "long": 73.0,
+        "short": 27.0,
         "source": "myfxbook"
       },
       "AUDUSD": {
@@ -25685,8 +25685,8 @@
         "source": "myfxbook"
       },
       "EURAUD": {
-        "long": 59.0,
-        "short": 41.0,
+        "long": 58.0,
+        "short": 42.0,
         "source": "myfxbook"
       },
       "EURGBP": {
@@ -25705,18 +25705,18 @@
         "source": "myfxbook"
       },
       "GBPJPY": {
-        "long": 68.0,
-        "short": 32.0,
+        "long": 69.0,
+        "short": 31.0,
         "source": "myfxbook"
       },
       "GBPUSD": {
-        "long": 68.0,
-        "short": 32.0,
+        "long": 69.0,
+        "short": 31.0,
         "source": "myfxbook"
       },
       "NZDUSD": {
-        "long": 86.0,
-        "short": 14.0,
+        "long": 87.0,
+        "short": 13.0,
         "source": "myfxbook"
       },
       "USDCAD": {
@@ -25757,28 +25757,28 @@
     },
     "currencies": {
       "EUR": {
-        "long": 71.6,
-        "short": 28.4,
+        "long": 71.4,
+        "short": 28.6,
         "n_pairs": 5
       },
       "GBP": {
-        "long": 56.2,
-        "short": 43.8,
+        "long": 56.8,
+        "short": 43.2,
         "n_pairs": 4
       },
       "AUD": {
-        "long": 61.3,
-        "short": 38.7,
+        "long": 62.0,
+        "short": 38.0,
         "n_pairs": 3
       },
       "NZD": {
-        "long": 86.0,
-        "short": 14.0,
+        "long": 87.0,
+        "short": 13.0,
         "n_pairs": 1
       },
       "USD": {
-        "long": 30.6,
-        "short": 69.4,
+        "long": 30.3,
+        "short": 69.7,
         "n_pairs": 7
       },
       "CAD": {
@@ -25792,14 +25792,14 @@
         "n_pairs": 3
       },
       "JPY": {
-        "long": 38.5,
-        "short": 61.5,
+        "long": 38.0,
+        "short": 62.0,
         "n_pairs": 4
       }
     }
   },
   "macro": {
-    "generated_at": "2027-01-01T08:31:39.434445+00:00",
+    "generated_at": "2027-01-01T08:47:08.115917+00:00",
     "under": {
       "fetched_at": "2027-01-01T08:16:27.082492+00:00",
       "at": {
@@ -26314,7 +26314,7 @@
           "m20": 0.0
         }
       },
-      "at": "2027-01-01T07:46:31.354192+00:00",
+      "at": "2027-01-01T08:47:05.144091+00:00",
       "errors": {
         "CAD": "non misurabile adesso"
       }
@@ -26363,7 +26363,7 @@
         }
       },
       "errors": {},
-      "at": "2027-01-01T07:46:33.577988+00:00"
+      "at": "2027-01-01T08:47:07.904454+00:00"
     },
     "currencies": {
       "EUR": {
@@ -33629,7 +33629,7 @@
         }
       ],
       "ok_at": {
-        "myfxbook": "2027-01-01T08:31:18.285058+00:00"
+        "myfxbook": "2027-01-01T08:46:43.673071+00:00"
       },
       "last_error": "HTTPSConnectionPool(host='api.nasdaq.com', port=443): Read timed out. (read timeout=10)"
     },
@@ -34601,7 +34601,7 @@
     }
   },
   "prices": {
-    "generated_at": "2027-01-01T08:31:04.818408+00:00",
+    "generated_at": "2027-01-01T08:45:51.019869+00:00",
     "pairs": {
       "EURGBP": 0.8314,
       "EURAUD": 1.6273,
