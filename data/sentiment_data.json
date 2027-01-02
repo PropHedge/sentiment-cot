@@ -1,7 +1,7 @@
 {
   "generated_at": "2026-09-12T11:48:09.149441+00:00",
   "cot": {
-    "generated_at": "2027-01-02T04:46:02.644379+00:00",
+    "generated_at": "2027-01-02T05:01:28.874609+00:00",
     "by_currency": {
       "EUR": [
         {
@@ -25672,7 +25672,7 @@
     }
   },
   "sentiment": {
-    "generated_at": "2027-01-02T04:45:54.709402+00:00",
+    "generated_at": "2027-01-02T05:01:21.842041+00:00",
     "pairs": {
       "AUDJPY": {
         "long": 73.0,
@@ -25799,7 +25799,7 @@
     }
   },
   "macro": {
-    "generated_at": "2027-01-02T04:46:31.375531+00:00",
+    "generated_at": "2027-01-02T05:01:58.493131+00:00",
     "under": {
       "fetched_at": "2027-01-02T01:46:25.807538+00:00",
       "at": {
@@ -26967,7 +26967,7 @@
           "date": "2026-12-17",
           "move": "pausa",
           "bp": 1.3,
-          "usual": 7.7,
+          "usual": 7.5,
           "read": 0,
           "vs": -25
         },
@@ -26987,6 +26987,10 @@
           "chg_1w_bp": 7.2,
           "chg_4w_bp": -18.3,
           "history": [
+            {
+              "date": "2026-09-28",
+              "value": 4.924
+            },
             {
               "date": "2026-09-29",
               "value": 4.919
@@ -27166,10 +27170,6 @@
             {
               "date": "2026-11-14",
               "value": 4.973
-            },
-            {
-              "date": "2026-11-16",
-              "value": 5.012
             },
             {
               "date": "2026-11-17",
@@ -27387,23 +27387,23 @@
         },
         "auto": {
           "tone": 2,
-          "surprise": 0,
+          "surprise": -1,
           "repricing": -1,
           "pricing_spread": 0.72,
           "reasons": [
             "ultima mossa rialzo di 25bp il 2026-11-05",
             "2Y 4.72% vs tasso 4.00% → il mercato prezza rialzi",
-            "sorprese -0.11 su 16 pubblicazioni",
+            "sorprese -0.35 su 14 pubblicazioni",
             "CPI 3.6% a/a (+0.8 pt in 3 mesi)",
             "2Y -18bp in 4 settimane"
           ]
         },
         "surprises": {
-          "index": -0.11,
-          "n": 16,
-          "revised": 2,
+          "index": -0.35,
+          "n": 14,
+          "revised": 0,
           "hot": true,
-          "score": 0,
+          "score": -1,
           "muted": [],
           "dilemma": false,
           "under": {
@@ -27504,7 +27504,7 @@
           "cpi": "prec 3.6% · att 3.7% · eff 3.6% (16 dic 2026)",
           "labour": "disoccupazione prec 4.6% · att 4.6% · eff 4.7% | occupati prec 156.0K · att 165.0K · eff 114.0K",
           "growth": "PIL y/y 1.8% (att 1.9%), q/q 0.6% (att 0.7%)",
-          "revisions": "Average Earnings Index +Bonus: 3.6% → 3.7%; Average Earnings ex Bonus: 3.5% → 3.6%",
+          "revisions": "non disponibile",
           "keyData": "nessun dato importante nel resto della settimana",
           "riskEnv": "Neutro",
           "priced": "2Y +72bp rispetto al tasso: prezzati rialzi"
@@ -27960,14 +27960,14 @@
             "ultima mossa rialzo di 25bp il 2026-11-04",
             "ma pausa dovish il 2026-12-08: 2Y -8bp, la mossa vale 0",
             "2Y 4.63% vs tasso 4.85% → il mercato prezza tassi stabili",
-            "sorprese +0.72 su 8 pubblicazioni",
+            "sorprese +0.60 su 7 pubblicazioni",
             "CPI 3.9% a/a (-0.0 pt in 3 mesi)",
             "2Y -12bp in 4 settimane"
           ]
         },
         "surprises": {
-          "index": 0.72,
-          "n": 8,
+          "index": 0.6,
+          "n": 7,
           "revised": 1,
           "hot": true,
           "score": 0,
@@ -28907,23 +28907,18 @@
           "reasons": [
             "ultima mossa rialzo di 25bp il 2026-12-10",
             "2Y 4.98% vs tasso 4.12% → il mercato prezza rialzi",
-            "sorprese -0.07 su 17 pubblicazioni",
+            "sorprese -0.08 su 16 pubblicazioni",
             "CPI 3.7% a/a (+0.2 pt in 3 mesi)",
             "2Y +18bp in 4 settimane"
           ]
         },
         "surprises": {
-          "index": -0.07,
-          "n": 17,
+          "index": -0.08,
+          "n": 16,
           "revised": 0,
           "hot": true,
           "score": 0,
           "muted": [
-            {
-              "t": "2026-11-17T13:30:00+00:00",
-              "name": "Retail Sales",
-              "why": "tolta l'inflazione i consumi calano"
-            },
             {
               "t": "2026-12-04T13:30:00+00:00",
               "name": "Unemployment Rate",
@@ -30757,106 +30752,6 @@
       "v": 2,
       "dv": 2,
       "releases": [
-        {
-          "t": "2026-11-17T07:00:00+00:00",
-          "cur": "GBP",
-          "country": "United Kingdom",
-          "name": "Average Earnings ex Bonus",
-          "fam": "salari",
-          "w": 3,
-          "a": "3.5%",
-          "f": "3.5%",
-          "p": "3.7%",
-          "s": 0
-        },
-        {
-          "t": "2026-11-17T07:00:00+00:00",
-          "cur": "GBP",
-          "country": "United Kingdom",
-          "name": "Average Earnings Index +Bonus",
-          "fam": "salari",
-          "w": 3,
-          "a": "3.6%",
-          "f": "",
-          "p": "3.8%",
-          "s": null
-        },
-        {
-          "t": "2026-11-17T07:00:00+00:00",
-          "cur": "GBP",
-          "country": "United Kingdom",
-          "name": "Unemployment Rate",
-          "fam": "lavoro",
-          "w": 2,
-          "a": "4.6%",
-          "f": "4.7%",
-          "p": "4.7%",
-          "s": 1,
-          "m": 1.0
-        },
-        {
-          "t": "2026-11-17T13:30:00+00:00",
-          "cur": "USD",
-          "country": "United States",
-          "name": "Core Retail Sales",
-          "fam": "consumi",
-          "w": 1,
-          "a": "0.6%",
-          "f": "0.4%",
-          "p": "1.1%",
-          "s": 1,
-          "m": 1.0
-        },
-        {
-          "t": "2026-11-17T13:30:00+00:00",
-          "cur": "USD",
-          "country": "United States",
-          "name": "Retail Sales",
-          "fam": "consumi",
-          "w": 1,
-          "a": "6.82%",
-          "f": "",
-          "p": "6.57%",
-          "s": null
-        },
-        {
-          "t": "2026-11-17T13:30:00+00:00",
-          "cur": "USD",
-          "country": "United States",
-          "name": "Retail Sales",
-          "fam": "consumi",
-          "w": 1,
-          "a": "0.2%",
-          "f": "0.1%",
-          "p": "0.8%",
-          "s": 1,
-          "m": 0.29
-        },
-        {
-          "t": "2026-11-18T00:30:00+00:00",
-          "cur": "AUD",
-          "country": "Australia",
-          "name": "Wage Price Index",
-          "fam": "salari",
-          "w": 3,
-          "a": "1.1%",
-          "f": "1.0%",
-          "p": "0.7%",
-          "s": 1,
-          "m": 1.0
-        },
-        {
-          "t": "2026-11-18T00:30:00+00:00",
-          "cur": "AUD",
-          "country": "Australia",
-          "name": "Wage Price Index",
-          "fam": "salari",
-          "w": 3,
-          "a": "3.5%",
-          "f": "",
-          "p": "3.2%",
-          "s": null
-        },
         {
           "t": "2026-11-18T07:00:00+00:00",
           "cur": "GBP",
@@ -33535,15 +33430,6 @@
       },
       "asia": [
         {
-          "t": "2026-11-17T14:30:00+00:00",
-          "cur": "NZD",
-          "name": "GlobalDairyTrade Price Index",
-          "a": "0.0%",
-          "f": "",
-          "p": "3.0%",
-          "k": ""
-        },
-        {
           "t": "2026-11-30T01:30:00+00:00",
           "cur": "CNY",
           "name": "Manufacturing PMI",
@@ -33626,7 +33512,7 @@
         }
       ],
       "ok_at": {
-        "myfxbook": "2027-01-02T04:46:07.885175+00:00"
+        "myfxbook": "2027-01-02T05:01:33.830187+00:00"
       },
       "last_error": "HTTPSConnectionPool(host='api.nasdaq.com', port=443): Read timed out. (read timeout=10)"
     },
@@ -33637,7 +33523,7 @@
     },
     "reports": {
       "v": 2,
-      "checked_at": "2027-01-02T04:01:51.245624+00:00",
+      "checked_at": "2027-01-02T05:01:54.914172+00:00",
       "banks": {
         "USD": {
           "link": "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm",
@@ -34598,7 +34484,7 @@
     }
   },
   "prices": {
-    "generated_at": "2027-01-02T04:45:51.976297+00:00",
+    "generated_at": "2027-01-02T05:01:19.983778+00:00",
     "pairs": {
       "EURGBP": 0.8314,
       "EURAUD": 1.6275,
